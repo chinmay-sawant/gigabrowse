@@ -1,0 +1,27 @@
+GigaBrowse
+Copyright 2026 jaywyawhare
+
+Licensed under the Mozilla Public License 2.0; see LICENSE.
+
+Third-party work (full credits and terms in src/shell/credits.c):
+
+- OpenSSL: Apache License 2.0
+- Unicode data: Unicode License v3
+- CLDR and ICU data: Unicode License v3
+- Public Suffix List: Mozilla Public License 2.0
+- Majestic Million: Creative Commons Attribution 3.0
+- Hyphenation patterns: Terms of the hyphenation patterns
+- BIP 39 word list: MIT License
+- HTML and Encoding standards: BSD 3-Clause License
+- Descriptions of web interfaces: BSD 3-Clause License
+- W3C standards: W3C Software and Document License
+- AV1 specification: Alliance for Open Media License
+- RFC 6386 and RFC 7932: BSD 3-Clause License
+- tz database: Terms of the tz database
+
+Artwork in assets/brand
+  Moon in the logo: LRO WAC Nearside Mosaic, NASA/GSFC/Arizona State University (public domain)
+  Typeface: Schibsted Grotesk (SIL Open Font License), converted to outlines
+
+The name GigaBrowse, its logo and the artwork in assets/brand are not covered by the
+Mozilla Public License and may not be used to present another product.
