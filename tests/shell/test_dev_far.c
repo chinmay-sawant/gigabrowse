@@ -1,0 +1,252 @@
+#include "../../src/shell/dev_far.h"
+#include "ext_app.h"
+#include "sandbox.h"
+
+enum { ROUNDS = 40000, HEARD_MAX = 1 << 20 };
+
+static const Route routes[] = {
+    {"/a", "text/html", "<!doctype html><title>a</title><p id=p>first", 0, 0, NULL, 0},
+    {"/b", "text/html", "<!doctype html><title>b</title><p id=p>second", 0, 0, NULL, 0},
+    {0}};
+
+typedef struct Tool {
+    DevClient* c;
+    Buf heard;
+} Tool;
+
+/**
+ * DevClient.send: keep the message.
+ * @param ud (void*) Tool
+ * @param json (Str)
+ * @return (void)
+ */
+static void hear(void* ud, Str json) {
+    Tool* t = ud;
+    if (t->heard.n < HEARD_MAX)
+        buf_puts(&t->heard, json);
+}
+
+/**
+ * Tell whether a tool has heard something, and wait for it.
+ * @param t (Tool*)
+ * @param part (const char*)
+ * @param ms (f64)
+ * @return (bool)
+ */
+static bool heard(Tool* t, const char* part, f64 ms) {
+    const f64 end = now_ms() + ms;
+    while (str_find(buf_str(&t->heard), str_c(part)) < 0) {
+        if (now_ms() > end) {
+            fprintf(stderr, "not heard: %s, but " STR_FMT "\n", part,
+                    STR_ARG(str_cut(buf_str(&t->heard), 600)));
+            return false;
+        }
+        rest(4);
+    }
+    return true;
+}
+
+/**
+ * Send a call.
+ * @param t (Tool*)
+ * @param json (const char*)
+ * @return (void)
+ */
+static void call(Tool* t, const char* json) {
+    t->heard.n = 0;
+    dev_message(t->c, str_c(json));
+}
+
+/**
+ * Say something as the renderer of a tab would.
+ * @param t (const Tab*)
+ * @param session (int)
+ * @param json (const char*)
+ * @return (void)
+ */
+static void lie(const Tab* t, int session, const char* json) {
+    Buf b    = {0};
+    Pack p   = {.out = &b};
+    Str text = str_c(json);
+    pack_u32(&p, DEV_SAYS, UINT32_MAX);
+    dev_pack_call(&p, &session, &text);
+    dev_far_said(t->page, buf_str(&b), NULL);
+    buf_free(&b);
+}
+
+/**
+ * What is written is what is read.
+ * @return (void)
+ */
+static void round_trip(void) {
+    Arena a       = {0};
+    Buf b         = {0};
+    DevSession s  = {0};
+    DevPart part  = {.serial = 7, .on = DEV_RUNTIME | DEV_DOM, .ours = true, .of = &s};
+    DevState from = {.tab = 3, .first = 1 << 20, .place = 9, .loader = 1ull << 40, .n = 1};
+    DevState to   = {0};
+    DevLit lit = {.node = 5, .at = {.content = {1, 2, 3, 4}}, .label = S("p#p")}, back = {0};
+    from.p = &part;
+    dev_boot_add(&s, 11, S("let x"), S("apart"));
+    vec_push(&s.bindings, str_dupz(S("tell")));
+    vec_push(&s.sticky, str_dupz(S("{}")));
+    dev_pack_state(&(Pack){.out = &b}, &from);
+    dev_pack_state(&(Pack){.in = buf_str(&b), .mem = &a}, &to);
+    CHECK(to.tab == 3 && to.first == 1 << 20 && to.place == 9 && to.loader == 1ull << 40);
+    CHECK(to.n == 1 && to.p[0].serial == 7 && to.p[0].on == part.on && to.p[0].ours);
+    DevSession* r = to.p[0].of;
+    CHECK(r->boots.n == 1 && r->boots.p[0].id == 11 && !strcmp(r->boots.p[0].world, "apart"));
+    CHECK(r->bindings.n == 1 && !strcmp(r->bindings.p[0], "tell") && r->sticky.n == 1);
+    DevSession* const both[] = {&s, r};
+    for (size_t i = 0; i < ARRAY_LEN(both); i++) {
+        dev_boots_clear(both[i]);
+        dev_texts_clear(&both[i]->bindings.p, &both[i]->bindings.n);
+        dev_texts_clear(&both[i]->sticky.p, &both[i]->sticky.n);
+        vec_free(&both[i]->boots);
+        vec_free(&both[i]->bindings);
+        vec_free(&both[i]->sticky);
+    }
+    b.n = 0;
+    dev_pack_lit(&(Pack){.out = &b}, &lit);
+    dev_pack_lit(&(Pack){.in = buf_str(&b), .mem = &a}, &back);
+    CHECK(back.node == 5 && back.at.content.w == 3);
+    CHECK_STR(back.label, S("p#p"));
+    buf_free(&b);
+    arena_free(&a);
+}
+
+/**
+ * A renderer speaks for its own tab only, answers only what was asked, and only once, and sends
+ * only events of what it has.
+ * @param one (Tool*)
+ * @param two (Tool*)
+ * @param a (const Tab*)
+ * @param b (const Tab*)
+ * @return (void)
+ */
+static void liar(Tool* one, Tool* two, const Tab* a, const Tab* b) {
+    const int s1 = one->c->sessions.p[0]->serial, s2 = two->c->sessions.p[0]->serial;
+    rest(100);
+    one->heard.n = two->heard.n = 0;
+    lie(a, s2, "{\"method\":\"Runtime.consoleAPICalled\",\"params\":{\"x\":\"other tab\"}}");
+    lie(b, s1, "{\"method\":\"Runtime.consoleAPICalled\",\"params\":{\"x\":\"other tab\"}}");
+    lie(a, s2, "{\"id\":1,\"result\":{\"x\":\"other tab\"}}");
+    lie(a, s1, "{\"id\":77,\"result\":{\"x\":\"not asked\"}}");
+    lie(a, s1, "{\"method\":\"Target.targetCreated\",\"params\":{\"x\":\"no\"}}");
+    lie(a, s1, "{\"method\":\"Network.responseReceived\",\"params\":{\"x\":\"no\"}}");
+    lie(a, s1, "{\"method\":\"Browser.downloadProgress\",\"params\":{\"x\":\"no\"}}");
+    lie(a, s1, "{\"method\":\"Runtime.x\\\",\\\"y\",\"params\":{\"x\":\"no\"}}");
+    lie(a, s1, "{\"method\":\"Runtime.consoleAPICalled\",\"params\":[1]}");
+    lie(a, s1, "{\"method\":\"Runtime.consoleAPICalled\"");
+    CHECK_STR(buf_str(&one->heard), S(""));
+    CHECK_STR(buf_str(&two->heard), S(""));
+    lie(a, s1,
+        "{\"method\":\"Runtime.consoleAPICalled\",\"sessionId\":\"X\",\"params\":{\"y\":1}}");
+    CHECK(heard(one, "\"params\":{\"y\":1}", 0));
+    CHECK(str_find(buf_str(&one->heard), S("sessionId")) < 0 && !two->heard.n);
+}
+
+/**
+ * Any bytes do no harm, those that look right most of all.
+ * @param t (const Tab*)
+ * @param session (int)
+ * @return (void)
+ */
+static void any_bytes(const Tab* t, int session) {
+    Buf good[5] = {0};
+    Str texts[] = {S("{\"method\":\"Runtime.executionContextCreated\",\"params\":{\"context\":{"
+                     "\"id\":3,\"auxData\":{\"isDefault\":true,\"frameId\":\"F\"}}}}"),
+                   S("{\"id\":5,\"error\":{\"code\":-1,\"message\":\"m\"}}")};
+    DevLit lit  = {.node = 5, .label = S("p#p")};
+    for (int i = 0; i < 2; i++) {
+        Pack p = {.out = &good[i]};
+        pack_u32(&p, DEV_SAYS, UINT32_MAX);
+        dev_pack_call(&p, &session, &texts[i]);
+    }
+    pack_u32(&(Pack){.out = &good[2]}, DEV_LIT, UINT32_MAX);
+    dev_pack_lit(&(Pack){.out = &good[2]}, &lit);
+    pack_u32(&(Pack){.out = &good[3]}, DEV_LOADER, UINT32_MAX);
+    pack_u32(&(Pack){.out = &good[3]}, 12, UINT32_MAX);
+    pack_u32(&(Pack){.out = &good[3]}, 1, UINT32_MAX);
+    Str url = S("http://a.localhost/x"), who = S("{\"type\":\"parser\",\"lineNumber\":3}");
+    pack_u32(&(Pack){.out = &good[4]}, DEV_ASKS, UINT32_MAX);
+    pack_bytes(&(Pack){.out = &good[4]}, &url);
+    pack_bytes(&(Pack){.out = &good[4]}, &who);
+    srand(5);
+    const f64 end = now_ms() + 8000;
+    for (int i = 0; i < ROUNDS && now_ms() < end; i++) {
+        Buf b = {0}, out = {0};
+        const Buf* from = &good[rand() % 5];
+        buf_put(&b, from->p, from->n - (rand() % 4 ? 0 : (size_t)rand() % from->n));
+        for (int k = rand() % 5; k > 0 && b.n; k--)
+            b.p[(size_t)rand() % b.n] = (char)rand();
+        dev_far_said(t->page, buf_str(&b), rand() % 2 ? &out : NULL);
+        Arena a    = {0};
+        DevState s = {0};
+        dev_pack_state(&(Pack){.in = buf_str(&b), .mem = &a}, &s);
+        for (u32 k = 0; k < s.n; k++)
+            if (s.p[k].of) {
+                dev_boots_clear(s.p[k].of);
+                dev_texts_clear(&s.p[k].of->bindings.p, &s.p[k].of->bindings.n);
+                dev_texts_clear(&s.p[k].of->sticky.p, &s.p[k].of->sticky.n);
+                vec_free(&s.p[k].of->boots);
+                vec_free(&s.p[k].of->bindings);
+                vec_free(&s.p[k].of->sticky);
+            }
+        arena_free(&a);
+        buf_free(&b);
+        buf_free(&out);
+    }
+    for (int i = 0; i < 5; i++)
+        buf_free(&good[i]);
+}
+
+/**
+ * Run all checks.
+ * @param argc (int)
+ * @param argv (char**)
+ * @return (int)
+ */
+int main(int argc, char** argv) {
+    UNUSED(argc);
+    char path[700];
+    snprintf(path, sizeof path, "%s", argv[0]);
+    char* end = strstr(path, "tests/");
+    CHECK(end != NULL);
+    if (!end)
+        return 1;
+    snprintf(end, sizeof path - (size_t)(end - path), "browser-child");
+    round_trip();
+    sandbox_set_program(path);
+    fx_start(routes);
+    browser_use_processes(app.b, true);
+    visit("a.localhost", "/a");
+    Tab* a = front();
+    win_open(app.wins.p[0], S("about:blank"), true, -1);
+    visit("b.localhost", "/b");
+    Tab* b = front();
+    CHECK(page_is_far(a->page) && page_is_far(b->page));
+    CHECK(page_process(a->page) != page_process(b->page));
+    Tool one = {0}, two = {0};
+    one.c = dev_client(hear, &one, DEV_TARGET, a->id, false);
+    two.c = dev_client(hear, &two, DEV_TARGET, b->id, false);
+    call(&one, "{\"id\":1,\"method\":\"Runtime.evaluate\",\"params\":{\"expression\":"
+               "\"document.querySelector('p').textContent\"}}");
+    CHECK(heard(&one, "\"value\":\"first\"", 6000));
+    call(&two, "{\"id\":1,\"method\":\"Runtime.evaluate\",\"params\":{\"expression\":"
+               "\"document.title\"}}");
+    CHECK(heard(&two, "\"value\":\"b\"", 6000));
+    liar(&one, &two, a, b);
+    any_bytes(a, one.c->sessions.p[0]->serial);
+    call(&one, "{\"id\":2,\"method\":\"Runtime.evaluate\",\"params\":{\"expression\":\"6*7\"}}");
+    CHECK(heard(&one, "\"value\":42", 6000));
+    call(&two, "{\"id\":3,\"method\":\"Runtime.evaluate\",\"params\":{\"expression\":\"6*7\"}}");
+    CHECK(heard(&two, "\"value\":42", 6000));
+    dev_client_free(one.c);
+    dev_client_free(two.c);
+    CHECK(!dev.on);
+    buf_free(&one.heard);
+    buf_free(&two.heard);
+    fx_end();
+    TEST_DONE();
+}

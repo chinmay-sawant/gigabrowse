@@ -1,0 +1,427 @@
+#include "filter.h"
+#include "window_priv.h"
+#include "os.h"
+#include <limits.h>
+#include <math.h>
+#include <openssl/evp.h>
+#include <stdio.h>
+
+#define LIST_BYTES_MAX (32u << 20)
+#define HOUR 3600e3
+#define DAY (24 * HOUR)
+#define LOOK_AGAIN 300.
+#define FIRST_WAIT 25e3
+#define STALE (30 * DAY)
+
+#define UASSETS "https://ublockorigin.github.io/uAssets/"
+#define ADGUARD "https://filters.adtidy.org/extension/ublock/filters/"
+
+static const ListSource sources[] = {
+    {"easylist.txt", "EasyList", "Ads", "https://easylist.to/easylist/easylist.txt", LIST_BASE, 4,
+     false, false},
+    {"easyprivacy.txt", "EasyPrivacy", "Trackers", "https://easylist.to/easylist/easyprivacy.txt",
+     LIST_BASE, 4, false, false},
+    {"ublock-filters.txt", "uBlock filters", "Ads that need more than EasyList",
+     UASSETS "filters/filters.min.txt", LIST_BASE, 2, true, false},
+    {"ublock-privacy.txt", "uBlock filters, privacy", "Trackers", UASSETS "filters/privacy.min.txt",
+     LIST_BASE, 4, true, false},
+    {"ublock-quick-fixes.txt", "uBlock filters, quick fixes", "What changes from day to day",
+     UASSETS "filters/quick-fixes.min.txt", LIST_BASE, 1, true, false},
+    {"ublock-unbreak.txt", "uBlock filters, unbreak", "Exceptions that keep sites working",
+     UASSETS "filters/unbreak.min.txt", LIST_BASE, 2, true, false},
+    {"cookies-easylist.txt", "EasyList cookie notices", "Cookie notices",
+     UASSETS "thirdparties/easylist-cookies.txt", LIST_COOKIES, 7, false, false},
+    {"cookies-ublock.txt", "uBlock filters, cookie notices", "Cookie notices",
+     UASSETS "filters/annoyances-cookies.txt", LIST_COOKIES, 7, true, false},
+    {"region-zh.txt", "AdGuard Chinese", "Chinese", ADGUARD "224.txt", LIST_REGION, 5, false, true},
+    {"region-nl.txt", "AdGuard Dutch", "Dutch", ADGUARD "8.txt", LIST_REGION, 5, false, true},
+    {"region-fr.txt", "AdGuard French", "French", ADGUARD "16.txt", LIST_REGION, 5, false, true},
+    {"region-de.txt", "AdGuard German", "German", ADGUARD "6.txt", LIST_REGION, 5, false, true},
+    {"region-in.txt", "IndianList", "Hindi and other languages of India",
+     "https://easylist-downloads.adblockplus.org/indianlist.txt", LIST_REGION, 4, false, false},
+    {"region-ja.txt", "AdGuard Japanese", "Japanese", ADGUARD "7.txt", LIST_REGION, 5, false, true},
+    {"region-ru.txt", "AdGuard Russian", "Russian", ADGUARD "1.txt", LIST_REGION, 5, false, true},
+    {"region-es.txt", "AdGuard Spanish/Portuguese", "Spanish and Portuguese", ADGUARD "9.txt",
+     LIST_REGION, 5, false, true},
+    {"region-tr.txt", "AdGuard Turkish", "Turkish", ADGUARD "13.txt", LIST_REGION, 5, false, true},
+};
+
+enum { SOURCES = ARRAY_LEN(sources) };
+
+static struct {
+    f64 due[SOURCES];
+    bool known;
+    f64 start;
+    bool wanted[SOURCES];
+    Buf got[SOURCES];
+    int at;
+    bool some;
+    bool loud;
+    NetRequest* req;
+    int status;
+    bool pending, too_long;
+    char* error;
+} g_up;
+
+/**
+ * Return a list that can be fetched.
+ * @param i (int)
+ * @return (const ListSource*) NULL behind the last
+ */
+const ListSource* lists_source(int i) { return i >= 0 && i < SOURCES ? &sources[i] : NULL; }
+
+/**
+ * Find a list that can be fetched by the name of its file.
+ * @param file (Str)
+ * @return (const ListSource*) NULL: the user has put the file there
+ */
+const ListSource* lists_source_of(Str file) {
+    for (int i = 0; i < SOURCES; i++)
+        if (str_eq(file, str_c(sources[i].file)))
+            return &sources[i];
+    return NULL;
+}
+
+/**
+ * Tell whether the user wants a list: the common ones come with the consent, the others one by one.
+ * @param s (const ListSource*)
+ * @return (bool)
+ */
+bool lists_wanted(const ListSource* s) {
+    return s->group == LIST_BASE || map_has(&app_home()->prof.set.list_extras, str_c(s->file));
+}
+
+/**
+ * Tell whether the checksum of a list is right: MD5 of its text without the line that has it, with
+ * no line empty and none ending in a carriage return.
+ * @param text (Str)
+ * @return (bool) false also when there is none
+ */
+static bool checksum_right(Str text) {
+    const ptrdiff_t at = str_find(str_sub(text, 0, 4096), S("! Checksum: "));
+    if (at < 0 || (at > 0 && text.p[at - 1] != '\n'))
+        return false;
+    Str want            = str_sub(text, (size_t)at + 12, text.n);
+    const ptrdiff_t end = str_find_ch(want, '\n');
+    if (end < 0)
+        return false;
+    const size_t behind = (size_t)at + 12 + (size_t)end + 1;
+    want                = str_trim(str_sub(want, 0, (size_t)end));
+    Buf b               = {0};
+    for (size_t i = 0; i < text.n; i++) {
+        if (i == (size_t)at)
+            i = behind;
+        if (i < text.n && text.p[i] != '\r' && !(text.p[i] == '\n' && b.n && b.p[b.n - 1] == '\n'))
+            buf_putc(&b, text.p[i]);
+    }
+    u8 sum[EVP_MAX_MD_SIZE], text64[EVP_MAX_MD_SIZE * 2];
+    unsigned n = 0;
+    bool ok    = EVP_Digest(b.p, b.n, sum, &n, EVP_md5(), NULL) == 1;
+    if (ok) {
+        const int len = EVP_EncodeBlock(text64, sum, (int)n);
+        Str is        = str_n((const char*)text64, (size_t)len);
+        while (is.n && is.p[is.n - 1] == '=')
+            is.n--;
+        while (want.n && want.p[want.n - 1] == '=')
+            want.n--;
+        ok = str_eq(is, want);
+    }
+    buf_free(&b);
+    return ok;
+}
+
+/**
+ * Tell whether a text can be the list that a source says it is.
+ * @param s (const ListSource*) or NULL
+ * @param text (Str)
+ * @return (bool)
+ */
+bool lists_plausible(const ListSource* s, Str text) {
+    const Str head = str_sub(text, 0, 1024);
+    const bool is  = str_find(head, S("[Adblock")) >= 0 || str_starts(head, S("! Title:"));
+    return is && text.n && (text.p[0] == '[' || text.p[0] == '!') &&
+           (!s || !s->checked || checksum_right(text));
+}
+
+/**
+ * Tell how old the file of a list is and how large.
+ * @param i (int)
+ * @param size (size_t*)
+ * @return (f64) wall_ms of its last change, 0 when it is not there
+ */
+static f64 file_age(int i, size_t* size) {
+    char path[PATH_MAX];
+    OsStat st;
+    *size = 0;
+    if (!lists_path(path, sources[i].file) || !os_stat(path, &st))
+        return 0;
+    *size = (size_t)st.size;
+    return floor(st.mtime / 1000) * 1000;
+}
+
+/**
+ * Fetch: keep the status; an answer without encryption or from another host counts as none.
+ * @param ud (void*)
+ * @param r (const NetResponse*)
+ * @return (void)
+ */
+static void on_headers(void* ud, const NetResponse* r) {
+    UNUSED(ud);
+    const bool from_it = str_eq(r->raw_url.scheme, S("https")) &&
+                         str_eq(r->raw_url.host, url_host_of(str_c(sources[g_up.at - 1].url)));
+    g_up.status = from_it ? r->raw_status : -1;
+}
+
+/**
+ * Fetch: collect the list, giving up on one that is too long.
+ * @param ud (void*)
+ * @param s (Str)
+ * @return (void)
+ */
+static void on_data(void* ud, Str s) {
+    UNUSED(ud);
+    Buf* b = &g_up.got[g_up.at - 1];
+    g_up.too_long |= b->n + s.n > LIST_BYTES_MAX;
+    if (g_up.status == 200 && !g_up.too_long)
+        buf_puts(b, s);
+}
+
+/**
+ * Fetch: note how it ended; lists_pump does the rest, outside of all network code.
+ * @param ud (void*)
+ * @param err (const char*)
+ * @return (void)
+ */
+static void on_done(void* ud, const char* err) {
+    UNUSED(ud);
+    g_up.req     = NULL;
+    g_up.pending = false;
+    if (err)
+        g_up.status = -1;
+    plat_wake();
+}
+
+/**
+ * Begin with a list.
+ * @param i (int)
+ * @return (void)
+ */
+static void fetch_list(int i) {
+    NetFetch q      = {.method    = S("GET"),
+                       .url       = str_c(sources[i].url),
+                       .mode      = MODE_NO_CORS,
+                       .cred      = CRED_OMIT,
+                       .cache     = CACHE_NO_STORE,
+                       .dest      = S("document"),
+                       .same_site = true,
+                       .priority  = -1};
+    NetCallbacks cb = {.headers = on_headers, .data = on_data, .done = on_done};
+    g_up.at         = i + 1;
+    g_up.pending    = true;
+    g_up.too_long   = false;
+    g_up.some       = true;
+    g_up.status     = -1;
+    g_up.got[i].n   = 0;
+    NetRequest* r   = net_fetch(browser_net(app.b), &q, &cb);
+    if (g_up.pending)
+        g_up.req = r;
+    if (!r)
+        g_up.pending = false;
+}
+
+/**
+ * Look at what came for the list in hand, and set the time of its next turn.
+ * @return (void)
+ */
+static void list_end(void) {
+    const int i         = g_up.at - 1;
+    const char* trouble = NULL;
+    Buf* b              = &g_up.got[i];
+    size_t old;
+    const f64 now = wall_ms(), when = file_age(i, &old);
+    if (g_up.req)
+        net_cancel(g_up.req);
+    g_up.req     = NULL;
+    g_up.pending = false;
+    if (g_up.status < 0)
+        trouble = "No connection to";
+    else if (g_up.status != 200 || g_up.too_long)
+        trouble = "There is no usable list at";
+    else if (!lists_plausible(&sources[i], buf_str(b)) || (b->n < old / 3 && now - when < STALE))
+        trouble = "The list made no sense that came from";
+    if (trouble) {
+        Buf why       = {0};
+        const Str who = url_host_of(str_c(sources[i].url));
+        buf_free(b);
+        buf_printf(&why, "%s " STR_FMT ".", trouble, STR_ARG(who));
+        set_z(&g_up.error, buf_str(&why));
+        buf_free(&why);
+    }
+    g_up.at        = 0;
+    g_up.wanted[i] = false;
+    g_up.due[i]    = now + (trouble ? HOUR : sources[i].days * DAY);
+}
+
+/**
+ * Take over what a round has brought.
+ * @return (void)
+ */
+static void round_end(void) {
+    int n = 0;
+    for (int i = 0; i < SOURCES; i++) {
+        if (g_up.got[i].n)
+            n += lists_accept(sources[i].file, buf_str(&g_up.got[i]));
+        buf_free(&g_up.got[i]);
+    }
+    const bool bad = g_up.error && *g_up.error;
+    if (g_up.loud && app_front())
+        win_toast(app_front(), bad ? g_up.error : "Filter lists updated", 0);
+    g_up.some = g_up.loud = false;
+    if (n)
+        lists_expect();
+    settings_reload();
+}
+
+/**
+ * Work out when each list is due, from the age of its file.
+ * @return (void)
+ */
+static void dates_read(void) {
+    size_t size;
+    for (int i = 0; i < SOURCES; i++) {
+        const f64 when = file_age(i, &size);
+        g_up.due[i]    = when > 0 ? MIN(when, wall_ms()) + sources[i].days * DAY : 0;
+    }
+    g_up.known = true;
+}
+
+/**
+ * Bring the lists up to date when it is time.
+ * @return (f64) when to call again, in now_ms() time
+ */
+f64 lists_pump(void) {
+    if (app.prof.incognito)
+        return INFINITY;
+    if (g_up.at && g_up.pending && !g_up.too_long)
+        return now_ms() + LOOK_AGAIN;
+    if (g_up.at)
+        list_end();
+    const bool agreed = app.prof.set.block && app.prof.set.lists_fresh && app.prof.dir;
+    const f64 now     = wall_ms();
+    f64 next          = INFINITY;
+    if (!g_up.start)
+        g_up.start = now;
+    if (agreed && !g_up.known) {
+        if (now < g_up.start + FIRST_WAIT)
+            next = g_up.start + FIRST_WAIT;
+        else
+            dates_read();
+    }
+    for (int i = 0; i < SOURCES && !g_up.at; i++) {
+        const bool own = agreed && g_up.known && lists_wanted(&sources[i]);
+        if (own && now < g_up.due[i])
+            next = MIN(next, g_up.due[i]);
+        if (g_up.wanted[i] || (own && now >= g_up.due[i] && lists_is_on(str_c(sources[i].file))))
+            fetch_list(i);
+    }
+    if (!g_up.at && g_up.some)
+        round_end();
+    return now_ms() + (g_up.at ? LOOK_AGAIN : next - now);
+}
+
+/**
+ * Fetch the lists that the user wants now, because he says so.
+ * @return (void)
+ */
+void lists_update(void) {
+    const App* home = app_home();
+    const bool can  = home->b && browser_net(home->b) && home->prof.dir;
+    set_z(&g_up.error, can ? S("") : S("This profile is not saved on disk."));
+    for (int i = 0; i < SOURCES && can; i++)
+        g_up.wanted[i] = lists_wanted(&sources[i]) && lists_is_on(str_c(sources[i].file));
+    g_up.loud = can;
+    plat_wake();
+}
+
+/**
+ * Agree that the lists are fetched and kept up to date, or no longer. What is there stays.
+ * @param on (bool)
+ * @return (void)
+ */
+void lists_agree(bool on) {
+    Profile* p = &app_home()->prof;
+    if (p->set.lists_fresh == on)
+        return;
+    p->set.lists_fresh = on;
+    profile_save_settings(p);
+    if (on) {
+        set_z(&g_up.error, S(""));
+        dates_read();
+        g_up.loud = true;
+    } else
+        lists_stop();
+    plat_wake();
+}
+
+/**
+ * Want one of the lists that do not come by themselves, or no longer.
+ * @param file (Str)
+ * @param on (bool)
+ * @return (void)
+ */
+static void extra_set(Str file, bool on) {
+    Profile* p = &app_home()->prof;
+    if (on)
+        map_set(&p->set.list_extras, file, (void*)1);
+    else
+        map_del(&p->set.list_extras, file);
+    lists_switch(file, on);
+}
+
+/**
+ * Want the lists of a kind, or one of a region, or no longer.
+ * @param group (ListGroup)
+ * @param file (Str) of a region; else empty
+ * @param on (bool)
+ * @return (void)
+ */
+void lists_want(ListGroup group, Str file, bool on) {
+    size_t size;
+    for (int i = 0; i < SOURCES; i++) {
+        if (sources[i].group != group || (file.n && !str_eq(file, str_c(sources[i].file))))
+            continue;
+        extra_set(str_c(sources[i].file), on);
+        if (on && app_home()->prof.set.lists_fresh && !file_age(i, &size)) {
+            g_up.wanted[i] = true;
+            g_up.loud      = true;
+        } else if (!on)
+            g_up.wanted[i] = false;
+    }
+    profile_save_settings(&app_home()->prof);
+    plat_wake();
+}
+
+/**
+ * Tell how the last update went.
+ * @param busy (bool*) it is still going on
+ * @return (Str) what went wrong; empty when nothing did
+ */
+Str lists_state(bool* busy) {
+    *busy = g_up.at != 0;
+    for (int i = 0; i < SOURCES; i++)
+        *busy |= g_up.wanted[i];
+    return str_c(g_up.error);
+}
+
+/**
+ * Stop an update and drop what it has brought.
+ * @return (void)
+ */
+void lists_stop(void) {
+    if (g_up.req)
+        net_cancel(g_up.req);
+    for (int i = 0; i < SOURCES; i++)
+        buf_free(&g_up.got[i]);
+    free(g_up.error);
+    memset(&g_up, 0, sizeof g_up);
+}

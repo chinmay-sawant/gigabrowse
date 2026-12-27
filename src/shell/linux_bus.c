@@ -1,0 +1,78 @@
+#include "linux_bus.h"
+#include <dlfcn.h>
+
+#define DBUS_NAME(result, name, parameters) "dbus_" #name,
+
+struct BusApi g_dbus;
+
+/**
+ * Tell whether libdbus takes a text: it ends programs that send anything but UTF-8.
+ * @param text (const char*)
+ * @return (bool)
+ */
+bool bus_clean(const char* text) {
+    char back[4];
+    const char *p = text, *end = text + strlen(text);
+    while (p < end) {
+        const char* at = p;
+        u32 cp         = utf8_next(&p, end);
+        int n          = utf8_put(back, cp);
+        if (n != p - at || memcmp(back, at, (size_t)n) != 0 || (cp >= 0xD800 && cp < 0xE000))
+            return false;
+    }
+    return true;
+}
+
+/**
+ * Append a value.
+ * @param it (DBusIter*)
+ * @param text (const char*)
+ * @return (void)
+ */
+void bus_put_text(DBusIter* it, const char* text) {
+    g_dbus.message_iter_append_basic(it, T_STRING, &text);
+}
+
+/**
+ * Read a text and go on to the next value.
+ * @param it (DBusIter*)
+ * @return (const char*) borrowed from the message; "" when it is something else
+ */
+const char* bus_get_text(DBusIter* it) {
+    const char* s = "";
+    int type      = g_dbus.message_iter_get_arg_type(it);
+    if (type == T_STRING || type == 'o')
+        g_dbus.message_iter_get_basic(it, &s);
+    g_dbus.message_iter_next(it);
+    return s;
+}
+
+/**
+ * Go into variants until there is something else.
+ * @param it (DBusIter*)
+ * @return (int) its type
+ */
+int bus_unwrap(DBusIter* it) {
+    int type = g_dbus.message_iter_get_arg_type(it);
+    for (int i = 0; i < 8 && type == T_VARIANT; i++) {
+        DBusIter in;
+        g_dbus.message_iter_recurse(it, &in);
+        *it  = in;
+        type = g_dbus.message_iter_get_arg_type(it);
+    }
+    return type;
+}
+
+/**
+ * Load libdbus.
+ * @return (bool)
+ */
+bool bus_load(void) {
+    static const char* const names[] = {DBUS_FUNCTIONS(DBUS_NAME)};
+    void* lib                        = dlopen("libdbus-1.so.3", RTLD_NOW | RTLD_LOCAL);
+    void** to                        = (void**)&g_dbus;
+    for (size_t i = 0; lib && i < ARRAY_LEN(names); i++)
+        if (!(to[i] = dlsym(lib, names[i])))
+            return false;
+    return lib != NULL;
+}
