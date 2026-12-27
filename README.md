@@ -9,7 +9,10 @@
   <img alt="Platform: macOS" src="https://img.shields.io/badge/platform-macOS_arm64-lightgrey">
   <img alt="Status: early" src="https://img.shields.io/badge/status-early_v0.1-orange">
   <img alt="Dependencies: OpenSSL only" src="https://img.shields.io/badge/dependencies-OpenSSL_only-success">
+  <a href="https://github.com/sponsors/jaywyawhare"><img alt="Gift me Claude" src="https://img.shields.io/badge/gift_me-Claude-d97757?logo=githubsponsors&logoColor=white"></a>
 </p>
+
+<p align="center"><sub>Gift me Claude: sponsorships pay for my Claude subscription.</sub></p>
 
 GigaBrowse is a web browser written from scratch in C17: its own engine, JavaScript included, and its own interface, with OpenSSL as the only third-party library.
 
