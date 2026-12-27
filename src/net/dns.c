@@ -1,0 +1,560 @@
+#include "http.h"
+#include <stdio.h>
+
+enum { MAX_WORKERS = 8 };
+
+struct Workers {
+    atomic_int refs;
+    pthread_mutex_t mu;
+    pthread_cond_t cv;
+    Job *head, *tail, *done_head, *done_tail;
+    int idle, count, waiting;
+    Net* net;
+};
+
+/**
+ * Drop one reference to the pool; the last thread or the owner frees it.
+ * @param w (Workers*)
+ * @return (void)
+ */
+static void workers_unref(Workers* w) {
+    if (atomic_fetch_sub(&w->refs, 1) != 1)
+        return;
+    pthread_mutex_destroy(&w->mu);
+    pthread_cond_destroy(&w->cv);
+    free(w);
+}
+
+/**
+ * Append a job to a queue; the caller holds the pool's mutex.
+ * @param head (Job**)
+ * @param tail (Job**)
+ * @param j (Job*)
+ * @return (void)
+ */
+static void job_push(Job** head, Job** tail, Job* j) {
+    j->next = NULL;
+    if (*tail)
+        (*tail)->next = j;
+    else
+        *head = j;
+    *tail = j;
+}
+
+/**
+ * Take the first job off a queue, NULL when it is empty; the caller holds the pool's mutex.
+ * @param head (Job**)
+ * @param tail (Job**)
+ * @return (Job*)
+ */
+static Job* job_pop(Job** head, Job** tail) {
+    Job* j = *head;
+    if (j && !(*head = j->next))
+        *tail = NULL;
+    return j;
+}
+
+/**
+ * Run queued jobs until the pool closes, handing results back or dropping them after the close.
+ * @param arg (void*)
+ * @return (void*)
+ */
+static void* worker_main(void* arg) {
+    Workers* w = arg;
+    os_thread_name("net-helper");
+    pthread_mutex_lock(&w->mu);
+    while (w->net) {
+        Job* j = job_pop(&w->head, &w->tail);
+        if (!j) {
+            w->idle++;
+            pthread_cond_wait(&w->cv, &w->mu);
+            w->idle--;
+            continue;
+        }
+        w->waiting--;
+        pthread_mutex_unlock(&w->mu);
+        j->work(j);
+        pthread_mutex_lock(&w->mu);
+        if (w->net) {
+            job_push(&w->done_head, &w->done_tail, j);
+            net_wake(w->net);
+        } else
+            j->drop(j);
+    }
+    pthread_mutex_unlock(&w->mu);
+    workers_unref(w);
+    return NULL;
+}
+
+/**
+ * Create a pool without threads; workers_push starts up to MAX_WORKERS on demand.
+ * @param n (Net*)
+ * @return (Workers*)
+ */
+Workers* workers_new(Net* n) {
+    Workers* w = xcalloc(1, sizeof *w);
+    atomic_init(&w->refs, 1);
+    w->net = n;
+    pthread_mutex_init(&w->mu, NULL);
+    pthread_cond_init(&w->cv, NULL);
+    return w;
+}
+
+/**
+ * Queue a job, which the pool now owns, and start a thread when no idle one is left for it.
+ * @param w (Workers*)
+ * @param j (Job*)
+ * @return (void)
+ */
+void workers_push(Workers* w, Job* j) {
+    pthread_mutex_lock(&w->mu);
+    job_push(&w->head, &w->tail, j);
+    w->waiting++;
+    if (w->waiting > w->idle && w->count < MAX_WORKERS) {
+        atomic_fetch_add(&w->refs, 1);
+        if (os_thread(worker_main, w, 0))
+            w->count++;
+        else
+            atomic_fetch_sub(&w->refs, 1);
+    }
+    pthread_cond_signal(&w->cv);
+    pthread_mutex_unlock(&w->mu);
+}
+
+/**
+ * Run the finish callbacks of all completed jobs; network thread only.
+ * @param w (Workers*)
+ * @return (void)
+ */
+void workers_finish(Workers* w) {
+    for (;;) {
+        pthread_mutex_lock(&w->mu);
+        Job* j = job_pop(&w->done_head, &w->done_tail);
+        Net* n = w->net;
+        pthread_mutex_unlock(&w->mu);
+        if (!j)
+            return;
+        j->finish(n, j);
+    }
+}
+
+/**
+ * Drop all jobs and detach from the Net without waiting for threads that are still busy.
+ * @param w (Workers*)
+ * @return (void)
+ */
+void workers_close(Workers* w) {
+    pthread_mutex_lock(&w->mu);
+    w->net = NULL;
+    Job* j;
+    while ((j = job_pop(&w->head, &w->tail)))
+        j->drop(j);
+    while ((j = job_pop(&w->done_head, &w->done_tail)))
+        j->drop(j);
+    pthread_cond_broadcast(&w->cv);
+    pthread_mutex_unlock(&w->mu);
+    workers_unref(w);
+}
+
+enum { DNS_TTL = 60000, DNS_NEG_TTL = 3000, MAX_ADDRS = 16, DNS_CACHE = 1024 };
+
+enum { HTTPS_RR_WAIT = 300, HTTPS_RR_HELPERS = 2 };
+
+typedef struct DnsEnt {
+    bool pending;
+    bool stale;
+    OsAddr* a;
+    size_t n;
+    const char* err;
+    f64 expires;
+    Buf ech;
+    bool h3;
+    VEC(Conn*) wait;
+} DnsEnt;
+
+typedef struct DnsJob {
+    Job j;
+    char *key, *host;
+    OsAddr a[MAX_ADDRS];
+    size_t n;
+    OsLookup err;
+    HttpsRr* rr;
+    u32 rr_priority;
+    Buf ech;
+    bool h3;
+} DnsJob;
+
+/**
+ * Resolve the host on a helper thread and keep the addresses, IPv4 and IPv6 interleaved.
+ * @param j (Job*)
+ * @return (void)
+ */
+static void dns_work(Job* j) {
+    DnsJob* d = (DnsJob*)j;
+    OsAddr all[4 * MAX_ADDRS];
+    size_t n, at[2] = {0};
+    d->rr  = https_rr_ask(d->host);
+    d->err = os_lookup(d->host, all, ARRAY_LEN(all), &n);
+
+    for (int turn = 0, misses = 0; d->n < MAX_ADDRS && misses < 2; turn ^= 1) {
+        while (at[turn] < n && (all[at[turn]].v6 == all[0].v6) != (turn == 0))
+            at[turn]++;
+        if (at[turn] >= n) {
+            misses++;
+            continue;
+        }
+        misses       = 0;
+        d->a[d->n++] = all[at[turn]++];
+    }
+}
+
+/**
+ * Free a lookup job.
+ * @param j (Job*)
+ * @return (void)
+ */
+static void dns_drop(Job* j) {
+    DnsJob* d = (DnsJob*)j;
+    https_rr_take(d->rr, 0, NULL, NULL);
+    buf_free(&d->ech);
+    free(d->key);
+    free(d->host);
+    free(d);
+}
+
+/**
+ * Give a connection the addresses of a finished entry with its own port, or the error.
+ * @param c (Conn*)
+ * @param e (const DnsEnt*)
+ * @return (void)
+ */
+static void deliver(Conn* c, const DnsEnt* e) {
+    OsAddr a[MAX_ADDRS];
+    for (size_t i = 0; i < e->n; i++) {
+        a[i]      = e->a[i];
+        a[i].port = (u16)conn_port(c);
+    }
+    conn_dns_ready(c, a, e->n, e->n ? NULL : e->err);
+}
+
+/**
+ * Keep the keys in an HTTPS record unless a better record came before, and the word that HTTP/3 is
+ * spoken (HttpsRrFn).
+ * @param ud (void*) DnsJob
+ * @param data (Str)
+ * @return (void)
+ */
+static void take_rr(void* ud, Str data) {
+    DnsJob* d = ud;
+    u32 priority;
+    Str ech;
+    bool h3;
+    if (!https_rr_read(data, str_c(d->host), 443, &priority, &ech, &h3))
+        return;
+    d->h3 |= h3;
+    if (!ech.n || (d->ech.n && priority >= d->rr_priority))
+        return;
+    d->rr_priority = priority;
+    d->ech.n       = 0;
+    buf_puts(&d->ech, ech);
+}
+
+/**
+ * Wait on a helper thread for the HTTPS record.
+ * @param j (Job*)
+ * @return (void)
+ */
+static void rr_work(Job* j) {
+    DnsJob* d = (DnsJob*)j;
+    https_rr_take(d->rr, HTTPS_RR_WAIT, take_rr, d);
+    d->rr = NULL;
+}
+
+/**
+ * Let helpers wait for HTTPS records, but not all of them: where name servers do not answer such
+ * questions, addresses and files would have to wait as well.
+ * @param n (Net*)
+ * @return (void)
+ */
+static void rr_pump(Net* n) {
+    for (Job* j; n->rr_busy < HTTPS_RR_HELPERS && (j = job_pop(&n->rr_head, &n->rr_tail));) {
+        n->rr_busy++;
+        workers_push(n->workers, j);
+    }
+}
+
+/**
+ * Store the keys of the HTTPS record, for connections from now on.
+ * @param n (Net*)
+ * @param j (Job*)
+ * @return (void)
+ */
+static void rr_finish(Net* n, Job* j) {
+    n->rr_busy--;
+    rr_pump(n);
+    DnsJob* d = (DnsJob*)j;
+    DnsEnt* e = map_get(&n->dns, str_c(d->key));
+    if (e && !n->doh_on) {
+        Buf old = e->ech;
+        e->ech  = d->ech;
+        d->ech  = old;
+        e->h3   = d->h3;
+    }
+    dns_drop(j);
+}
+
+/**
+ * Return the keys that the DNS has for encrypting a ClientHello to a host.
+ * @param n (Net*)
+ * @param g (const Group*)
+ * @return (Str) borrowed; empty when there are none or they have not come yet
+ */
+Str dns_ech(Net* n, const Group* g) {
+    const DnsEnt* e = map_get(&n->dns, g->dns_key);
+    return e && !g->proxy ? buf_str(&e->ech) : S("");
+}
+
+/**
+ * Tell whether the DNS says that a host speaks HTTP/3.
+ * @param n (Net*)
+ * @param g (const Group*)
+ * @return (bool) false as long as that is not known
+ */
+bool dns_h3(Net* n, const Group* g) {
+    const DnsEnt* e = map_get(&n->dns, g->dns_key);
+    return e && e->h3;
+}
+
+/**
+ * Store what a lookup found, and answer every connection waiting for it.
+ * @param n (Net*)
+ * @param key (Str)
+ * @param r (const DnsAnswer*)
+ * @return (void)
+ */
+void dns_answered(Net* n, Str key, const DnsAnswer* r) {
+    DnsEnt* e = map_get(&n->dns, key);
+    if (!e || !e->pending)
+        return;
+    e->pending = false;
+    free(e->a);
+    e->n = r->n;
+    e->a = r->n ? xreallocarray(NULL, r->n, sizeof *e->a) : NULL;
+    if (r->n)
+        memcpy(e->a, r->a, r->n * sizeof *e->a);
+    e->err     = r->err;
+    e->h3      = r->h3;
+    e->expires = e->stale ? 0 : now_ms() + (r->n ? r->ttl_ms : DNS_NEG_TTL);
+    e->stale   = false;
+    e->ech.n   = 0;
+    buf_puts(&e->ech, r->ech);
+    while (e->wait.n)
+        deliver(vec_pop(&e->wait), e);
+}
+
+/**
+ * Take over what a helper has found.
+ * @param n (Net*)
+ * @param j (Job*)
+ * @return (void)
+ */
+static void dns_finish(Net* n, Job* j) {
+    DnsJob* d       = (DnsJob*)j;
+    const DnsEnt* e = map_get(&n->dns, str_c(d->key));
+    Buf ech         = {0};
+    if (e)
+        buf_puts(&ech, buf_str(&e->ech));
+    dns_answered(n, str_c(d->key),
+                 &(DnsAnswer){.a   = d->a,
+                              .n   = d->n,
+                              .err = d->err == OS_LOOKUP_AGAIN ? "dns: name server did not answer"
+                                                               : "dns: host not found",
+                              .ttl_ms = DNS_TTL,
+                              .ech    = buf_str(&ech),
+                              .h3     = e && e->h3});
+    buf_free(&ech);
+    if (!d->rr) {
+        dns_drop(j);
+        return;
+    }
+    d->j = (Job){NULL, rr_work, rr_finish, dns_drop};
+    job_push(&n->rr_head, &n->rr_tail, j);
+    rr_pump(n);
+}
+
+/**
+ * Tell whether a host is one of the web platform tests, which are on this computer.
+ * @param n (const Net*)
+ * @param host (Str)
+ * @return (bool) always false outside of test mode
+ */
+static bool is_test_host(const Net* n, Str host) {
+    return n->insecure &&
+           (str_ends(host, S(".web-platform.test")) ||
+            str_ends(host, S(".not-web-platform.test")) || str_eq(host, S("web-platform.test")) ||
+            str_eq(host, S("not-web-platform.test")));
+}
+
+/**
+ * Tell which place a host stands for by its name alone; those of tests are on this computer.
+ * @param n (const Net*)
+ * @param host (Str)
+ * @return (u8) one of NEAR_, or 0
+ */
+u8 net_host_near(const Net* n, Str host) {
+    return is_test_host(n, host) ? NEAR_COMPUTER : host_near(host);
+}
+
+/**
+ * Resolve IP literals and loopback or test names without DNS: 0 to 2 addresses in a[2].
+ * @param n (Net*)
+ * @param host (Str)
+ * @param a (OsAddr*)
+ * @return (size_t)
+ */
+static size_t literal_addrs(Net* n, Str host, OsAddr* a) {
+    Buf b = {0};
+    buf_puts(&b, host.n > 2 && host.p[0] == '[' ? str_sub(host, 1, host.n - 1) : host);
+    buf_putc(&b, 0);
+    size_t r       = 0;
+    bool test_host = is_test_host(n, host);
+    memset(a, 0, 2 * sizeof *a);
+    if (os_addr_parse(b.p, a))
+        r = 1;
+    else if (test_host || host_is_local(host)) {
+        os_addr_parse("127.0.0.1", a);
+        r = 1;
+        if (!test_host) {
+            os_addr_parse("::1", a + 1);
+            r = 2;
+        }
+    }
+    buf_free(&b);
+    return r;
+}
+
+/**
+ * Free a cache entry with its addresses and waiting list.
+ * @param e (DnsEnt*)
+ * @return (void)
+ */
+static void ent_free(DnsEnt* e) {
+    free(e->a);
+    buf_free(&e->ech);
+    vec_free(&e->wait);
+    free(e);
+}
+
+/**
+ * Remove all expired entries that no lookup is running for.
+ * @param n (Net*)
+ * @return (void)
+ */
+static void dns_prune(Net* n) {
+    f64 now = now_ms();
+    for (size_t i = 0; i < n->dns.cap; i++) {
+        MapEnt* m = &n->dns.ents[i];
+        DnsEnt* e = m->used ? m->val : NULL;
+        if (!e || e->pending || e->expires > now)
+            continue;
+        ent_free(e);
+        map_del(&n->dns, m->key);
+        i = (size_t)-1;
+    }
+}
+
+/**
+ * Let no answer of the past count for a new connection.
+ * @param n (Net*)
+ * @return (void)
+ */
+void dns_expire(Net* n) {
+    for (size_t i = 0; i < n->dns.cap; i++)
+        if (n->dns.ents[i].used) {
+            DnsEnt* e  = n->dns.ents[i].val;
+            e->expires = 0;
+            e->stale   = e->pending;
+        }
+    dns_prune(n);
+}
+
+/**
+ * Resolve host for a connection; conn_dns_ready may run before this returns. What one site in the
+ * address bar has looked up is not known to another one.
+ * @param n (Net*)
+ * @param c (Conn*)
+ * @param host (Str)
+ * @param port (int)
+ * @return (void)
+ */
+void dns_wait(Net* n, Conn* c, Str host, int port) {
+    OsAddr lit[4];
+    size_t k = doh_server_addrs(n, c->g, port, lit);
+    Str key  = c->g->dns_key;
+    if (!k)
+        k = literal_addrs(n, host, lit);
+    if (n->insecure && str_starts(host, S("nonexistent.")) && k) {
+        conn_dns_ready(c, NULL, 0, "dns: host not found");
+        return;
+    }
+    if (k) {
+        for (size_t i = 0; i < k; i++)
+            lit[i].port = (u16)port;
+        conn_dns_ready(c, lit, k, NULL);
+        return;
+    }
+    DnsEnt* e = map_get(&n->dns, key);
+    if (e && !e->pending && e->expires > now_ms()) {
+        deliver(c, e);
+        return;
+    }
+    if (!e) {
+        if (n->dns.n >= DNS_CACHE)
+            dns_prune(n);
+        e = xcalloc(1, sizeof *e);
+        map_set(&n->dns, key, e);
+    }
+    vec_push(&e->wait, c);
+    if (e->pending)
+        return;
+    e->pending = true;
+    if (doh_wanted(n, c->g)) {
+        doh_ask(n, key, host);
+        return;
+    }
+    DnsJob* d = xcalloc(1, sizeof *d);
+    d->key    = str_dupz(key);
+    d->j      = (Job){NULL, dns_work, dns_finish, dns_drop};
+    d->host   = str_dupz(host);
+    workers_push(n->workers, &d->j);
+}
+
+/**
+ * Remove a connection from the waiting list of its host.
+ * @param n (Net*)
+ * @param c (Conn*)
+ * @return (void)
+ */
+void dns_forget(Net* n, Conn* c) {
+    DnsEnt* e = map_get(&n->dns, c->g->dns_key);
+    if (e)
+        for (size_t i = 0; i < e->wait.n; i++)
+            if (e->wait.p[i] == c) {
+                vec_remove(&e->wait, i);
+                break;
+            }
+}
+
+/**
+ * Free the resolver cache; no lookup may finish after this.
+ * @param n (Net*)
+ * @return (void)
+ */
+void dns_free(Net* n) {
+    for (Job* j; (j = job_pop(&n->rr_head, &n->rr_tail));)
+        j->drop(j);
+    for (size_t i = 0; i < n->dns.cap; i++)
+        if (n->dns.ents[i].used)
+            ent_free(n->dns.ents[i].val);
+    map_free(&n->dns);
+}

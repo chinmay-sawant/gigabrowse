@@ -1,0 +1,503 @@
+#include "apart.h"
+#include "http_server.h"
+#include <netdb.h>
+#include <openssl/ech.h>
+
+enum { A = 1, AAAA = 28, HTTPS = 65, OPT = 41 };
+
+static atomic_int system_asked, port_443;
+static atomic_int asked[4];
+static atomic_int mode;
+static Buf ech_list;
+
+enum { WELL, BROKEN, SILENT, GARBAGE };
+
+/**
+ * Find nothing, and count, in the place of the function of the system.
+ * @param host (const char*)
+ * @param service (const char*)
+ * @param hints (const struct addrinfo*)
+ * @param res (struct addrinfo**)
+ * @return (int)
+ */
+int getaddrinfo(const char* host, const char* service, const struct addrinfo* hints,
+                struct addrinfo** res) {
+    atomic_fetch_add(&system_asked, 1);
+    return EAI_NONAME;
+}
+
+/**
+ * Connect, but to our own server when the port is that of HTTPS.
+ * @param fd (int)
+ * @param a (const struct sockaddr*)
+ * @param n (socklen_t)
+ * @return (int)
+ */
+int connect(int fd, const struct sockaddr* a, socklen_t n) {
+    struct sockaddr_in to = {0};
+    if (a->sa_family == AF_INET) {
+        memcpy(&to, a, sizeof to);
+        if (to.sin_port == htons(443))
+            to.sin_port = htons((u16)atomic_load(&port_443));
+        a = (const struct sockaddr*)&to;
+    }
+    sa_endpoints_t ends = {.sae_dstaddr = a, .sae_dstaddrlen = n};
+    return connectx(fd, &ends, SAE_ASSOCID_ANY, 0, NULL, 0, NULL, NULL);
+}
+
+/**
+ * Append a number of two bytes.
+ * @param b (Buf*)
+ * @param v (size_t)
+ * @return (void)
+ */
+static void put16(Buf* b, size_t v) { buf_put(b, (u8[]){(u8)(v >> 8), (u8)v}, 2); }
+
+/**
+ * Append a record about the name in the question.
+ * @param b (Buf*)
+ * @param type (int)
+ * @param ttl (int)
+ * @param data (Str)
+ * @return (void)
+ */
+static void put_record(Buf* b, int type, int ttl, Str data) {
+    put16(b, 0xc00c);
+    put16(b, (size_t)type);
+    put16(b, 1);
+    put16(b, 0);
+    put16(b, (size_t)ttl);
+    put16(b, data.n);
+    buf_puts(b, data);
+}
+
+/**
+ * Read the name and the type in a question, and check the rest of it.
+ * @param q (Str)
+ * @param name (Buf*)
+ * @return (int) the type
+ */
+static int read_question(Str q, Buf* name) {
+    const u8* p = (const u8*)q.p;
+    size_t i    = 12;
+    SCHECK(q.n % 128 == 0 && !p[0] && !p[1] && p[2] == 1 && !p[3] && p[5] == 1 && p[11] == 1);
+    while (i < q.n && p[i]) {
+        if (name->n)
+            buf_putc(name, '.');
+        buf_puts(name, str_sub(q, i + 1, i + 1 + p[i]));
+        i += p[i] + 1u;
+    }
+    SCHECK(i + 16 < q.n && p[i + 5] == 0 && p[i + 6] == 0 && p[i + 7] == OPT);
+    return p[i + 1] << 8 | p[i + 2];
+}
+
+/**
+ * Write the answer to a question: names below missing.example do not exist, hidden.example has keys
+ * that hide it, all others are on this machine.
+ * @param q (Str)
+ * @param o (Buf*)
+ * @return (void)
+ */
+static void answer(Str q, Buf* o) {
+    Buf name = {0}, rr = {0};
+    int type  = read_question(q, &name);
+    bool none = str_ends(buf_str(&name), S("missing.example"));
+    bool keys = str_ends(buf_str(&name), S("hidden.example"));
+    atomic_fetch_add(&asked[type == A ? 0 : type == AAAA ? 1 : type == HTTPS ? 2 : 3], 1);
+    bool one = !none && (type == A || (type == HTTPS && keys));
+    put16(o, 0);
+    put16(o, none ? 0x8183 : 0x8180);
+    put16(o, 1);
+    put16(o, one);
+    put16(o, 0);
+    put16(o, 0);
+    size_t end = 12 + name.n + 2 + 4;
+    buf_puts(o, str_sub(q, 12, end));
+    if (one && type == A)
+        put_record(o, A, 60, S("\x7f\0\0\1"));
+    else if (one) {
+        buf_put(&rr, "\0\1\0\0\1\0\3\2h2\0\5", 12);
+        put16(&rr, ech_list.n);
+        buf_puts(&rr, buf_str(&ech_list));
+        put_record(o, HTTPS, 60, buf_str(&rr));
+    }
+    buf_free(&rr);
+    buf_free(&name);
+}
+
+/**
+ * Be a name server.
+ * @param p (Peer*)
+ * @return (void)
+ */
+static void serve_names(Peer* p) {
+    Buf carry = {0};
+    SReq r;
+    for (bool on = true; on && peer_request(p, &r, &carry);) {
+        Buf body = {0}, o = {0};
+        int how = atomic_load(&mode);
+        SCHECK(str_eq(r.method, S("POST")) && str_eq(r.path, S("/dns-query")) && !r.query.n);
+        SCHECK(r.h.h.n == 5);
+        SCHECK(!headers_get(&r.h.h, S("Cookie")).n && !headers_get(&r.h.h, S("User-Agent")).n);
+        SCHECK(str_eq(headers_get(&r.h.h, S("Content-Type")), S("application/dns-message")));
+        if (how == WELL)
+            answer(buf_str(&r.body), &body);
+        else if (how == GARBAGE)
+            for (int i = 0; i < 300; i++)
+                buf_putc(&body, (char)(i * 37));
+        while (how == SILENT && atomic_load(&mode) == SILENT && !atomic_load(&p->s->stop))
+            usleep(10000);
+        buf_printf(&o, "HTTP/1.1 %d X\r\nContent-Length: %zu\r\n\r\n", how == BROKEN ? 500 : 200,
+                   body.n);
+        buf_puts(&o, buf_str(&body));
+        on = peer_write(p, buf_str(&o));
+        buf_free(&body);
+        buf_free(&o);
+        sreq_free(&r);
+    }
+    buf_free(&carry);
+}
+
+/**
+ * Load an address from a page of a site.
+ * @param n (Net*)
+ * @param url (Str)
+ * @param site (Str) origin of the page in the address bar; empty: it is the address itself
+ * @return (Res)
+ */
+static Res load(Net* n, Str url, Str site) {
+    return get(n, (NetFetch){.url        = url,
+                             .origin     = site,
+                             .top_origin = site,
+                             .cache      = CACHE_NO_STORE,
+                             .mode       = site.n ? MODE_NO_CORS : MODE_NAVIGATE,
+                             .dest       = site.n ? S("image") : S("document")});
+}
+
+/**
+ * Check how often the name server was asked since the last time.
+ * @param names (int)
+ * @return (void)
+ */
+static void check_asked(int names) {
+    for (int i = 0; i < 3; i++)
+        CHECK(atomic_exchange(&asked[i], 0) == names);
+    CHECK(!atomic_load(&asked[3]));
+}
+
+/**
+ * Check which addresses can be those of a name server, and those we know.
+ * @return (void)
+ */
+static void test_choice(void) {
+    static const char* const bad[] = {
+        "",         "http://dns.example/dns-query", "dns.example", "https://a:b@dns.example/",
+        "https://", "https://dns.example:25/",      "about:blank"};
+    for (size_t i = 0; i < ARRAY_LEN(bad); i++)
+        CHECK(!net_dns_url_ok(str_c(bad[i])));
+    CHECK(net_dns_url_ok(S("https://dns.example/dns-query{?dns}")));
+    CHECK(net_dns_url_ok(S("https://9.9.9.9:5053/dns-query")));
+    size_t k = 0;
+    for (const NetDns* d; (d = net_dns_known(k)); k++)
+        CHECK(net_dns_url_ok(str_c(d->url)) && d->name[0] && d->about[0]);
+    CHECK(k >= 3);
+}
+
+/**
+ * Check a question: always the same but for the name, and of a size that says little.
+ * @return (void)
+ */
+static void test_question(void) {
+    Buf a = {0}, b = {0}, longest = {0};
+    CHECK(doh_question(S("a.example"), A, &a) && a.n == 128);
+    CHECK(doh_question(S("a.example."), A, &b));
+    CHECK_STR(buf_str(&a), buf_str(&b));
+    b.n = 0;
+    CHECK(!doh_question(S("a..example"), A, &b) && !doh_question(S(""), A, &b));
+    CHECK(!doh_question(S("."), A, &b));
+    for (int i = 0; i < 64; i++)
+        buf_putc(&longest, 'x');
+    b.n = 0;
+    CHECK(!doh_question(buf_str(&longest), A, &b));
+    longest.n = 0;
+    while (longest.n < 253)
+        buf_putc(&longest, longest.n % 50 == 49 ? '.' : 'x');
+    b.n = 0;
+    CHECK(doh_question(buf_str(&longest), HTTPS, &b) && b.n == 384);
+    buf_puts(&longest, S("x"));
+    CHECK(!doh_question(buf_str(&longest), HTTPS, &b));
+    buf_free(&a);
+    buf_free(&b);
+    buf_free(&longest);
+}
+
+/**
+ * Look names up at the server: once for each site, and never at the system.
+ * @param n (Net*)
+ * @param web (int) port of a site
+ * @return (void)
+ */
+static void test_lookups(Net* n, int web) {
+    static const char* const tops[] = {"http://one.test", "http://one.test", "http://two.test"};
+    for (int i = 0; i < 3; i++) {
+        Res r = load(n, U("http://cdn.example:%d/resp?body=ok&h=Connection:close", web),
+                     str_c(tops[i]));
+        CHECK_STR(str_c(r.err), S(""));
+        res_free(&r);
+        check_asked(i != 1);
+    }
+    net_clear_data(n, true, false);
+    Res r =
+        load(n, U("http://cdn.example:%d/resp?body=ok&h=Connection:close", web), str_c(tops[0]));
+    CHECK_STR(str_c(r.err), S(""));
+    res_free(&r);
+    check_asked(1);
+    r = load(n, U("http://www.missing.example:%d/", web), S(""));
+    CHECK_STR(str_c(r.err), S("dns: host not found"));
+    res_free(&r);
+    check_asked(1);
+    CHECK(!atomic_load(&system_asked));
+    r = load(n, U("http://printer.local:%d/", web), S(""));
+    CHECK_STR(str_c(r.err), S("dns: host not found"));
+    res_free(&r);
+    check_asked(0);
+    CHECK(atomic_exchange(&system_asked, 0) == !is_apart());
+}
+
+/**
+ * Check that names are not shown to the system when the server fails, whatever it does.
+ * @param n (Net*)
+ * @param web (int) port of a site
+ * @return (void)
+ */
+static void test_failures(Net* n, int web) {
+    static const int ways[] = {BROKEN, GARBAGE, SILENT};
+    for (size_t i = 0; i < ARRAY_LEN(ways); i++) {
+        atomic_store(&mode, ways[i]);
+        f64 before = now_ms();
+        Res r      = load(n, U("http://f%zu.example:%d/", i, web), S(""));
+        CHECK_STR(str_c(r.err), S("dns: the encrypted name server did not answer"));
+        CHECK(now_ms() - before < 12000);
+        res_free(&r);
+    }
+    atomic_store(&mode, WELL);
+    CHECK(!atomic_load(&system_asked));
+    for (int i = 0; i < 3; i++)
+        atomic_store(&asked[i], 0);
+}
+
+/**
+ * Check that a server that is gone, or no address at all, lets no name out either.
+ * @param n (Net*)
+ * @param web (int) port of a site
+ * @return (void)
+ */
+static void test_nowhere(Net* n, int web) {
+    static const char* const at[] = {"https://127.0.0.1:59998/dns-query", "nonsense"};
+    for (size_t i = 0; i < ARRAY_LEN(at); i++) {
+        CHECK(net_dns_url_ok(str_c(at[i])) == !i);
+        net_set_dns(n, str_c(at[i]));
+        Res r = load(n, U("http://cdn.example:%d/", web), S(""));
+        CHECK_STR(str_c(r.err), S("dns: the encrypted name server did not answer"));
+        res_free(&r);
+        CHECK(!atomic_load(&system_asked));
+    }
+    net_set_dns(n, S(""));
+    Res r = load(n, U("http://cdn.example:%d/", web), S(""));
+    CHECK_STR(str_c(r.err), S("dns: host not found"));
+    res_free(&r);
+    CHECK(atomic_exchange(&system_asked, 0) == !is_apart());
+    check_asked(0);
+}
+
+/**
+ * Change the server over and over while names are looked up, and forget what was found in between:
+ * every load ends, once.
+ * @param n (Net*)
+ * @param names (int) port of the name server
+ * @param web (int) port of a site
+ * @return (void)
+ */
+static void test_haste(Net* n, int names, int web) {
+    enum { LOADS = 60 };
+
+    Res r[LOADS] = {0};
+    for (int i = 0; i < LOADS; i++) {
+        net_set_dns(n, i % 3 ? U("https://localhost:%d/dns-query", names) : S(""));
+        res_start(n,
+                  (NetFetch){.url  = U("http://h%d.example:%d/resp?body=ok", i % 7, web),
+                             .mode = MODE_NAVIGATE},
+                  &r[i]);
+        if (i % 5 == 4)
+            net_clear_data(n, true, false);
+        if (i % 4 == 3)
+            usleep(3000);
+    }
+    for (int i = 0; i < LOADS; i++) {
+        CHECK(res_spin(n, &r[i].done, 15000));
+        if (r[i].err[0])
+            CHECK_STR(str_c(r[i].err), S("dns: host not found"));
+        res_free(&r[i]);
+    }
+    atomic_store(&system_asked, 0);
+    for (int i = 0; i < 3; i++)
+        atomic_store(&asked[i], 0);
+}
+
+/**
+ * Note both names in a hello, and answer.
+ * @param p (Peer*)
+ * @return (void)
+ */
+static void serve_hidden(Peer* p) {
+    char *inner = NULL, *outer = NULL;
+    SCHECK(SSL_ech_get1_status(p->ssl, &inner, &outer) == SSL_ECH_STATUS_SUCCESS);
+    SCHECK(inner && outer && !strcmp(inner, "www.hidden.example") && !strcmp(outer, "cover.test"));
+    OPENSSL_free(inner);
+    OPENSSL_free(outer);
+    serve_http(p);
+}
+
+/**
+ * Make keys for hiding names, and what the DNS says of them.
+ * @return (OSSL_ECHSTORE*)
+ */
+static OSSL_ECHSTORE* make_keys(void) {
+    OSSL_ECHSTORE *made = OSSL_ECHSTORE_new(NULL, NULL), *es = OSSL_ECHSTORE_new(NULL, NULL);
+    OSSL_HPKE_SUITE suite = OSSL_HPKE_SUITE_DEFAULT;
+    BIO* pem              = BIO_new(BIO_s_mem());
+    char* text            = NULL;
+    CHECK(OSSL_ECHSTORE_new_config(made, OSSL_ECH_CURRENT_VERSION, 0, "cover.test", suite) == 1);
+    CHECK(OSSL_ECHSTORE_write_pem(made, 0, pem) == 1);
+    long n      = BIO_get_mem_data(pem, &text);
+    Str all     = str_n(text, (size_t)n);
+    Str begin   = S("-----BEGIN ECHCONFIG-----\n");
+    ptrdiff_t a = str_find(all, begin), z = str_find(all, S("\n-----END ECHCONFIG"));
+    CHECK(a >= 0 && z > a &&
+          base64_decode_forgiving(str_sub(all, (size_t)a + begin.n, (size_t)z), &ech_list));
+    CHECK(OSSL_ECHSTORE_read_pem(es, pem, OSSL_ECH_FOR_RETRY) == 1);
+    BIO_free(pem);
+    OSSL_ECHSTORE_free(made);
+    return es;
+}
+
+/**
+ * Check that the very first connection to a site hides its name when the name server has its keys.
+ * @param n (Net*)
+ * @param ca (const Cert*)
+ * @return (void)
+ */
+static void test_hidden(Net* n, const Cert* ca) {
+    Cert cert           = make_cert("s", "DNS:www.hidden.example", ca, -3600, 3600);
+    OSSL_ECHSTORE* keys = make_keys();
+    SSL_CTX* ctx        = srv_ctx(&cert, NULL);
+    Srv s;
+    SSL_CTX_set1_echstore(ctx, keys);
+    srv_start(&s, serve_hidden, ctx);
+    atomic_store(&port_443, s.port);
+    Res r = load(n, S("https://www.hidden.example/resp?body=hidden&h=Connection:close"), S(""));
+    CHECK_STR(str_c(r.err), S(""));
+    CHECK_STR(buf_str(&r.body), S("hidden"));
+    res_free(&r);
+    check_asked(1);
+    srv_stop(&s);
+    SSL_CTX_free(ctx);
+    OSSL_ECHSTORE_free(keys);
+    cert_free(&cert);
+}
+
+/**
+ * Take a record of a message (HttpsRrFn).
+ * @param ud (void*) counts bytes
+ * @param d (Str)
+ * @return (void)
+ */
+static void eat(void* ud, Str d) {
+    u32 priority;
+    Str ech;
+    bool h3;
+    *(size_t*)ud += d.n;
+    if (https_rr_read(d, S("www.hidden.example"), 443, &priority, &ech, &h3) && ech.n)
+        *(size_t*)ud += (u8)ech.p[ech.n - 1];
+}
+
+/**
+ * Read damaged answers of a name server.
+ * @return (void)
+ */
+static void test_damaged(void) {
+    Buf q = {0}, good = {0};
+    size_t sum = 0;
+    u32 s      = 7, code, ttl;
+    CHECK(doh_question(S("www.hidden.example"), HTTPS, &q));
+    answer(buf_str(&q), &good);
+    ttl = UINT32_MAX;
+    CHECK(dns_message(buf_str(&good), HTTPS, &code, &ttl, eat, &sum) && !code && ttl == 60 && sum);
+    for (int i = 0; i < 300000; i++) {
+        char* p  = xmalloc(good.n);
+        size_t n = good.n;
+        memcpy(p, good.p, n);
+        for (int k = 0; k < 1 + i % 4; k++) {
+            s               = s * 1664525 + 1013904223;
+            p[(s >> 8) % n] = (char)(s >> 24);
+        }
+        n -= i % 3 ? 0 : (s >> 12) % n;
+        char* cut = xmalloc(n + 1);
+        memcpy(cut, p, n);
+        dns_message(str_n(cut, n), HTTPS, &code, &ttl, eat, &sum);
+        free(cut);
+        free(p);
+    }
+    buf_free(&q);
+    buf_free(&good);
+    for (int i = 0; i < 4; i++)
+        atomic_store(&asked[i], 0);
+}
+
+/**
+ * Run all tests of encrypted DNS.
+ * @return (int)
+ */
+int main(void) {
+    apart_begin();
+    signal(SIGPIPE, SIG_IGN);
+    char path[256];
+    Cert ca   = make_cert("ca", NULL, NULL, -3600, 3600);
+    Cert cert = make_cert("dns", "DNS:localhost", &ca, -3600, 3600);
+    snprintf(path, sizeof path, "%s/ca.pem", temp_dir());
+    FILE* f = fopen(path, "w");
+    PEM_write_X509(f, ca.x);
+    fclose(f);
+    setenv("SSL_CERT_FILE", path, 1);
+    SSL_CTX* ctx = srv_ctx(&cert, NULL);
+    Srv names, web;
+    srv_start(&names, serve_names, ctx);
+    srv_start(&web, serve_http, NULL);
+    Net* n = net_new(&(NetConfig){0});
+    net_set_dns(n, U("https://localhost:%d/dns-query{?dns}", names.port));
+    test_choice();
+    test_question();
+    test_lookups(n, web.port);
+    test_failures(n, web.port);
+    if (!is_apart())
+        test_hidden(n, &ca);
+    test_nowhere(n, web.port);
+    test_haste(n, names.port, web.port);
+    net_set_dns(n, U("https://localhost:%d/dns-query", names.port));
+    atomic_store(&mode, SILENT);
+    Res late = {0};
+    res_start(n, (NetFetch){.url = S("http://late.example/"), .mode = MODE_NAVIGATE}, &late);
+    usleep(200000);
+    net_free(n);
+    srv_stop(&names);
+    srv_stop(&web);
+    test_damaged();
+    res_free(&late);
+    SSL_CTX_free(ctx);
+    cert_free(&cert);
+    cert_free(&ca);
+    buf_free(&ech_list);
+    remove(path);
+    SRV_CHECKS();
+    TEST_DONE();
+}
