@@ -1,0 +1,65 @@
+# Features
+
+What the browser does, mostly on macOS. Keys: [SHORTCUTS.md](SHORTCUTS.md). Gaps: [LIMITS.md](LIMITS.md).
+
+## Tabs
+
+- Sidebar or strip on top. Pinned tabs return to their address when closed; Tidy closes copies, empty tabs and those unused for a day, with Undo.
+- Folders (16 deep), split views of up to four pages, up to 12 favorites, several tabs chosen at once.
+- Unused tabs sleep after two hours (30 minutes or never in settings; sooner when memory is short). Tabs holding typed input or downloading stay awake.
+- Closed tabs go to `about:archive` for 90 days by default. Open windows are copied at most every six hours, `about:backups`.
+- Live folders fill from feeds (RSS, Atom, JSON Feed) or GitHub lists and searches, without cookies or sign-in.
+- Quick windows hold one page; a global key can be set in `about:links`. Rules there send links to a space or window.
+
+## Spaces and private windows
+
+- A space shares sign-ins with another space or has its own cookies, storage, cache and connections.
+- A space can have a lock (Touch ID or the Mac password). With its own sign-ins, its site data is encrypted while locked.
+- Private windows keep cookies, storage, history and permissions in memory only. They do not hide your IP address or your traffic from the network. Downloaded files stay.
+
+## Privacy and safety
+
+- Blocks ads and trackers from a short built-in list of about 270 hosts (`src/shell/block.c`), on by default. The larger, opt-in EasyList, EasyPrivacy and uBlock Origin lists, fetched only after you agree.
+- Own rules remove ads from YouTube player answers; they are tested on copies of those answers only.
+- Optional lists of phishing and malware sites (HaGeZi Threat Intelligence Feeds, Phishing.Database), looked up on your computer.
+- Risky downloads wait for "Keep" or "Delete"; secure pages get no files over plain http.
+- Strips tracking parameters, limits referrers, partitions third-party storage, sends `Sec-GPC`, tries https first. Optional https-only mode, encrypted DNS and proxy settings.
+- The browser contacts no server of its own accord, unless you allowed a site to push (`tests/shell/test_quiet.c`).
+- Site questions (location, camera and so on) are answered per visit, session or always; `about:permissions` takes answers back.
+- A page of the internet asks before it reaches your local network or this computer.
+- Details: [PRIVACY.md](PRIVACY.md).
+
+## Passwords and forms
+
+- Passwords are filled only on the origin they were saved on, after you pick one. One keychain item per profile, unlocked by Touch ID or password.
+- One-time codes (TOTP), CSV import and export, passkeys and USB security keys (CTAP 2).
+- Addresses in a profile file, cards in the keychain without security code.
+
+## Reading and media
+
+- Pickers for date, time, month, week and color fields; spelling checked by macOS.
+- PDF reader of our own, with search, forms and passwords. Scripts in PDF files never run.
+- Reader view, print preview with PDF output, "Take Picture of Page", "Save Page as Markdown".
+- Kept pages (⌘D) store a text copy, note and highlights, searchable and readable when the page is gone.
+- Video and audio including Media Source and HLS, AVIF, WebGL 1 and 2, Web Audio, WebRTC calls and recording.
+- Game controllers, Pointer Lock and full screen; Esc always gets out.
+
+## Other
+
+- Extensions: [EXTENSIONS.md](EXTENSIONS.md). Sync: [SYNC.md](SYNC.md).
+- Import (`about:import`, `about:signins`): bookmarks, history and, if chosen, cookies from Chrome, Brave, Edge, Vivaldi, Helium, Safari, Firefox and Zen; also the spaces, favorites and pinned tabs of Arc. Exported bookmark and password files.
+- AI agents on this computer can use pages over MCP (`browser --mcp`). Off until turned on at `about:agents`; each right is asked for; no access to private windows, locked spaces or password and card fields.
+- Interface in English, Hindi, Spanish, German, French, Portuguese, Japanese and Arabic.
+- Screen reader support (VoiceOver; parts only on Linux and Windows), keyboard access, contrast held to WCAG 2.2 AA by tests.
+- Crash reports and updates exist only in builds that name a server.
+
+## Developer tools and automation
+
+- Panels: Elements, Console, Sources, Device, Network, Performance, Storage.
+- DevTools protocol for Playwright (`chromium.connectOverCDP`) and Puppeteer (`puppeteer.connect`). Closed until "Let Other Developer Tools Connect" or `--remote-debugging-port=0 --profile=DIR`; listens on this computer only.
+- `--headless` prints DOM, Markdown, a picture, PDF or links; `--eval`, `--wait-for`, `--jobs`, `--status`.
+
+## Profile and app
+
+- The profile is in `~/Library/Application Support/GigaBrowse` or where `--profile` says. One running copy per profile. Downloads go to `~/Downloads`.
+- "Remove this browser" in settings trashes the app, optionally with profile and saved secrets.

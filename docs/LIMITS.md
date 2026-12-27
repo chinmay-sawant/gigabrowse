@@ -1,0 +1,43 @@
+# Limits
+
+What is missing or weak. Sandbox gaps: [SANDBOX.md](SANDBOX.md). Other systems: [PLATFORMS.md](PLATFORMS.md).
+
+## Security
+
+- Not reviewed by an outside party. Use a scratch profile, not for banking or mail.
+- On macOS, frames of other sites share their page's process (`BROWSER_FRAMES=1` separates them; not reviewed, with gaps).
+- `BROWSER_PROCESSES=0` turns page processes off, `BROWSER_NETWORK_PROCESS=0` the network process.
+- The script compiler needs executable memory. `JS_JIT=0` turns it off, `JS_WASM=0` for WebAssembly; `make JIT=0` never maps such memory.
+- A space lock that shares sign-ins with an unlocked space only hides. The lock does not protect against a program acting as this one. Downloads, bookmarks, favorites and earlier history stay visible.
+- The lists of dangerous sites are off until asked for. Of archives only ZIP, tar, RAR and 7z are looked into.
+
+## Platform features
+
+- Absent: protected video (DRM), translation, Payment Request, WebTransport, background sync, static service worker routes.
+- Push messages are off: no server is set.
+- Service workers do not see synchronous XMLHttpRequest. Push messages over 4 KB do not arrive.
+- WebSockets and plain http stay on TCP. Behind a proxy there is no HTTP/3 and no calls. PAC scripts are not run; Digest, NTLM, Kerberos and TLS proxies do not work.
+- Encrypted DNS has no exceptions: private company or VPN names and hotel sign-in pages fail while it is on.
+- WebGL: macOS only; no ETC or ASTC textures. WebGPU is off (`BROWSER_WEBGPU=1`), macOS only, without video textures, ASTC or subgroups.
+- Without the compiler (Intel, other systems) WebAssembly and scripts are interpreted and much slower. No 64-bit or multiple memories, no WasmGC.
+- Calls use H.264, Opus and G.711 only. No simulcast. Shared screens have no sound.
+- Web Audio: two channels at 48 kHz, no output choice.
+- `hyphens: auto` covers 18 languages, not among them Swedish, Czech, Hungarian, Russian or Turkish.
+- `<iframe credentialless>`: `crossOriginEmbedderPolicy` cannot be read, report-only does nothing. In workers, names of Trusted Types policies are not checked and CSP violations fire no event.
+- Pointer Lock and controllers: macOS only, no rumble, tried only with made-up input.
+
+## Interface
+
+- A split view holds four pages. Undo covers the last step with chosen tabs.
+- Folders are for pinned tabs; folders of Zen are not imported. A window holds up to 10,000.
+- PDF: no scripts or signing, no saving of filled fields in files with a password; printed pages are pictures.
+- A download from a POST form cannot resume. Downloads have no queue or speed limit.
+- Passwords: no HOTP or Steam codes; only Basic for HTTP download logins; sign-ins sent by script without a form submit are not offered to be saved. Other browsers' password stores are not read.
+- Cards and addresses are not filled into frames of other sites, except cards after a question.
+- Passkeys stay on this computer; security keys work over USB only.
+- Sign-ins import from Chromium-based browsers on macOS only; `localStorage` does not come along.
+- VoiceOver was tested by script, not by ear; no MathML, spelling marks or text in images.
+- Quick windows have only been tried in hidden test runs.
+- The date field shows and edits dates in a fixed width, and "Choose File" stays English, so pages cannot measure your language.
+- Translations are machine made. The window is not mirrored for Arabic.
+- Not notarized, no public update or crash server.

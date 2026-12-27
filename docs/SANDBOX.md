@@ -1,0 +1,134 @@
+# The sandbox
+
+Bytes from the web should be handled by processes that can only compute. Whoever takes one over holds one channel to the browser process, which checks every message against what that process may own.
+
+The design is ahead of the browser, and no outside party has reviewed it.
+
+## In use today
+
+| Part | State |
+|---|---|
+| Pictures (also inside SVG and web fonts) | confined processes, every page |
+| Video and audio files | taken apart in a confined process per file; system decoders are called from the browser process |
+| VP8, and AV1 without a hardware decoder | confined process per video |
+| PDF files | confined process per file |
+| Pages | a renderer per site on macOS; `BROWSER_PROCESSES=0` turns it off. Linux, Windows: off, not tried |
+| Frames of other sites | in the page's process. `BROWSER_FRAMES=1` separates them (macOS, not reviewed) |
+| Connections (HTTP, TLS, WebSockets, DNS, decompression) | network process on macOS, `BROWSER_NETWORK_PROCESS=0` turns it off. Linux, Windows: browser process |
+| Native messaging programs | **not confined**; they are your own apps, started after a yes |
+| Web fonts, SVG, picture headers | where the page is |
+| Calls | packets of strangers are read in the renderer (macOS); system codecs run from the browser process |
+
+A missing child program is reported on stderr and the browser does the work itself.
+
+So on macOS a hole in the script engine, layout or file readers ends in a process without rights that holds one site and the frames in its pages. A hole in HTTP, TLS or QUIC ends in the network process. A hole in what the browser reads from either, or from a cookie or header, ends in the browser process with your rights.
+
+## Child processes
+
+| Kind | May | One per |
+|---|---|---|
+| decoder | read messages, write pixels into given memory | top-level address; ends after 256 pictures, 5 s idle or a damaged file |
+| renderer | the same, threads | site |
+| renderer that compiles | the same, make memory it wrote executable | sites allowed to compile; the only program signed for it |
+| media, PDF | as decoder (PDF with threads) | open file |
+| video decoder | as decoder, no processor limit | playing video, 64 at most |
+| gpu (macOS) | threads, graphics driver, system shader compiler | page using WebGL, and one for WebGPU; three lost contexts and the page gets no more |
+| network | internet sockets, names, root certificates, no directory | cookie jar (usual, private, each space with own sign-ins) |
+
+A child starts without environment, arguments or open files beside its channel. It enters the sandbox, reports the layers that hold, and is refused if one is missing. Nothing from the web is sent before that. Code: `include/sandbox.h`, `src/sandbox/`.
+
+## Messages (`include/ipc.h`)
+
+- Each message is a struct described by a table: type, limits, and which side may send it. A frame must be used to its last byte.
+- Text is UTF-8 without NUL; no pointers, nesting or lists.
+- A frame is at most 1 MB, 8 MB may wait, 20,000 messages a second. One bad byte ends the child.
+- Large data goes through shared memory that the browser makes; it is copied once and only the copy is checked.
+- Handles from a child are never accepted.
+
+## Renderers (`src/engine/far*.c`)
+
+The browser process keeps windows, tabs, history, network caches, cookies, stored data, databases, permissions, passwords, downloads and clipboard. A renderer has documents, scripts, workers, layout and painting.
+
+- The browser picks the process from the address of the answer. Tabs of one site share it. No header or policy a site sends brings its documents into the browser process (`tests/suite/processes.c`). Internal pages, typed `data:` and `file:` addresses and frames around PDF and video files are drawn in the browser process.
+- A window opened by script stays in its opener's process while one holds the other, also across sites.
+- "The user just did something" is noted by the browser, never told by the renderer.
+- Painting goes through shared memory; the browser checks a copy of the description (`far_scene.c`, `tests/engine/scene_test.c`).
+- Files chosen by the user reach a page as bytes, not paths.
+- Cameras, microphones and screens are opened by the browser after a yes. Call sockets too; a page can send only STUN to an address until it has answered.
+- Developer tools talk to the browser process; answers and events of a renderer count only for its own tab.
+- A renderer that ends or breaks a rule takes down the tabs of its site only, which offer Reload.
+
+## Frames in processes of their own (off)
+
+With `BROWSER_FRAMES=1` the browser compares the site of the answer with the renderer's sites and sends another site's document to its own process; no renderer has a say. Each process gets only its frame's pixels, input and typed text. `postMessage` origins are checked by the browser. At most 24 processes are only for frames; beyond that such sites share one.
+
+Frames stay with the page when they are same site, `about:blank`, `srcdoc`, `data:`, `blob:`, of a site with a scripted window there, while developer tools are attached, on Linux and Windows, or with `BROWSER_PROCESSES=0`.
+
+## Network process
+
+The browser decides what is asked (CORS, redirects, cookies, cache, extension rules, local network); the network process only sends it and returns bytes. It has no directory, gets no descriptors and names no site, cookie or file.
+
+- What it says is checked (unknown request numbers, bad heads, wrong lengths end it).
+- A taken-over network process can read and change what passes through it, TLS keys included. It cannot read other cookies, history or files.
+- If it ends it is restarted (after a wait when it ends often). `GET`, `HEAD`, `OPTIONS` without an answer are sent again; other requests fail; WebSockets close with 1006.
+- If the app's files are replaced while it runs (macOS), later children start from a copy of the old version in the temporary folder, up to 33 MB, which a crash leaves behind.
+
+## The broker (`src/sandbox/broker.c`)
+
+A renderer has no message for files, processes, sockets, the screen, clipboard contents or other renderers. Requests are checked against the site the browser gave it.
+
+| It asks | Allowed when | Else |
+|---|---|---|
+| fetch | origin of its site, headers a page may set; never documents | ended |
+| cookies, storage | its own site; HttpOnly cookies stay in the browser | ended |
+| navigate | http, https, mailto, about:blank, blob of its site, judged after parsing | refused |
+| download, clipboard write | recent click or key; plain file name | refused |
+| post a message | as an origin of its site | ended |
+| show a picture | change lies inside it | ended |
+
+Cross-origin answers without CORS are passed only as pictures, sound, fonts, scripts and sheets. PDF, archive, office, table, markup and JSON answers stop in the broker. Other private plain text of another site could get in.
+
+## Per system
+
+**macOS.** A deny-by-default profile (`sandbox_mac.c`) applied by the child, with system calls, Mach traps and kernel routines listed; about forty operations are denied by name (`tests/sandbox/test_profile.c`). Children have the hardened runtime and library validation. `libsandbox` has no public header for this, may change, and the App Store would not take it.
+
+**Linux.** Namespaces (user, pid, network, mount, ipc, uts, cgroup), empty read-only root, no capabilities, `no_new_privs`, Landlock and seccomp (20 calls for a decoder). Where mounts are not allowed (Ubuntu without an AppArmor profile; a package should ship one with `userns,`), Landlock and seccomp hold alone. A kernel with neither is refused.
+
+**Windows.** Less privileged app container, restricted token, untrusted integrity (not for the network process), job object and process mitigation policies. **Only compiled and run under Wine, which cannot show that anything holds.**
+
+**Android.** Pictures, media and PDF readers run in children held by the system call list, no new privileges and limits, under the app's user ID. No namespaces or Landlock. The network process does not run. Tried only in a container on Android 14, without SELinux.
+
+## What is left open
+
+Frames of other sites are not separate by default, and the sandbox has had no attacks, long fuzzing or bug bounty against it. Also:
+
+- A renderer can, after a click in its page, open a window, lead it to any site and read the result with your cookies. **This is the widest gap.**
+- Frames mode: no service worker answers for the frame's document; no drag and drop or touch into frames; frames print as pictures; `CryptoKey`, `ImageBitmap` and streams do not cross processes.
+- Kernel attacks through allowed calls (macOS exempts about twenty from filters).
+- A child can use processor time and memory up to its limit (3 GB decoder, 8 GB renderer) and signal by timing.
+- The network process can reach any address, the local network included.
+- The graphics process knows the user name and talks to the kernel driver and system compiler.
+- `file:` pages share one site.
+- No separate processes for sound, video codecs, printing or proxy scripts.
+
+## Test it
+
+    make sandbox-probe && build/release/sandbox-probe     # tries to get out from inside each kind of child
+    make test-sandbox
+    BROWSER_PROCESSES=1 make suite                        # the end-to-end suite on far pages
+
+Also `tests/sandbox/test_pages.c`, `test_frames.c`, `test_network.c`, `test_far_media.c`, and `tests/net/apart_test.c`. Recorded probe results:
+
+| System | Tries | Work unconfined | Open in a child |
+|---|---|---|---|
+| macOS 26.7 arm64 | 76 | 72 | 0 |
+| Ubuntu 26.04 arm64, VM | 76 | 67 | 0 (also without mounts) |
+| Android 14 arm64, container | 76 | 62 | 0; network process: 1 (a user name) |
+| Windows under Wine | 41 | 40 | 37 before the emulator crashed; proves nothing |
+
+`build/release/tests/sandbox/test_decoder --measure` times decoder starts and pictures.
+
+## Rules for changes
+
+- A child that needs something new gets a message for it, not a hole. A new system call needs a reason and a probe.
+- What a library reads at first use (time zones, locale) is read before the sandbox closes (`SbWork.before`, `renderer_before()`).

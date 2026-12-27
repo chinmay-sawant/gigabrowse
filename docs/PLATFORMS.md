@@ -1,0 +1,137 @@
+# Platforms
+
+How to build for each system and add one. The code is shared but for two layers: the system layer (`include/os.h`, `src/base`) and the window layer (`plat_*` in `src/shell/shell.h`, `drv_*` in `drive.h`). `make lint` rejects system headers elsewhere.
+
+| System | ARCH | System layer | Window layer | OpenSSL |
+|---|---|---|---|---|
+| mac | arm64 | `os_mac.c`, `os_posix.c` | `cocoa.c` | `make openssl` |
+| linux | arm64, x86_64 | `os_linux.c`, `os_posix.c` | `linux_*.c` | `make openssl` |
+| android | arm64 | as Linux | `linux_*.c`, `linux_android.c`, `java_android.c` | `make OS=android openssl` |
+| windows | x86_64, arm64 | `os_win.c`, `tz_win.c`, `libc_win.[ch]` | `win32.c`, `*_win32.c` | `make OS=windows openssl` |
+
+## Build
+
+    make                                  # for this system
+    make OS=linux ARCH=x86_64             # ARCH defaults to this machine's
+    make OS=windows ARCH=x86_64 build/windows-x86_64/release/browser.exe
+    make OS=android ARCH=arm64 apk        # build/dist/*.apk
+    make PLAT=null BUILD=build/null       # macOS without a window
+
+- Output is in `build/<os>-<arch>/<cfg>` (macOS: `build/<cfg>`). `OS` counts only on the command line.
+- `make clean` drops the macOS output only; `make prune` also takes other systems' `release` and `debug`.
+- Compilers and OpenSSL are looked for in `DL` (`../../dl` or `build/dl`); `MINGW=`, `NDK=`, `SSL_SRC=`, `SSL=` name others. Check published checksums. Windows: `llvm-mingw` (ucrt). Android: NDK r30 was used, API 29.
+- Linux needs `clang`, `lld`, `llvm`, `make`, `perl`. GNU ld does not work. Another ARCH needs a sysroot: `CC="clang --target=x86_64-linux-gnu --sysroot=DIR"`.
+- Windows needs version 1809 or later. All builds use `-fsigned-char`; x86-64 builds need x86-64-v2.
+- macOS: Apple silicon, macOS 14 or later, Xcode command line tools.
+
+## Test
+
+    make test
+    make OS=windows ARCH=x86_64 tests                  # build only
+    make OS=windows ARCH=x86_64 RUN=wine test-css
+    make CFG=debug SANITIZE=address,undefined,float-cast-overflow test-js
+
+- `tests/base/os_test.c` holds a system to `os.h`; make it pass first. Tests need `third_party`.
+- Left out on Windows (`POSIX` in the Makefile): tests that replace C library functions or rely on POSIX.
+- Wine: unset `DISPLAY` and `WAYLAND_DISPLAY`, use its own `HOME` and `WINEPREFIX`, `LC_ALL=C.UTF-8`, and copy fonts to `drive_c/windows/Fonts`. It proves nothing about snapping, shadows, dark menus, input methods, Narrator, several screens or app containers. To see pictures there only, compile `sandbox_win.c` with `-DSANDBOX_INCOMPLETE`.
+- `make suite` runs on macOS and Linux; `tool-t262` and `tool-wptrun` too.
+- A static Android program can run in a `chroot` on Linux to check bionic (not Android itself).
+
+## Without a window
+
+`plat_null.c` keeps windows in memory, on any system:
+
+    browser --profile=/tmp/p --drive=x.drv     # --drive=- reads stdin
+
+Script commands include `nav`, `idle`, `rest`, `shot`, `size`, `dark`, `key`, `type`, `ax`, `state`, `pick`, `unmenu`, `field`, `button` (`drive.c`, `drive_ask.c`). With no answer the program ends with status 124 after a minute.
+
+## Linux
+
+`PLAT=linux`, the default there. It links the C library only; everything else is loaded at run time.
+
+| File | Does |
+|---|---|
+| `linux_app.c`, `linux_input.c` | loop, windows, input queue |
+| `linux_deco.c`, `linux_ask.c`, `linux_shadow.c` | resizing, menus, dialogs, shadow |
+| `linux_wire.c`, `linux_wayland.c`, `linux_wldata.c`, `linux_cursor.c` | Wayland |
+| `linux_x11.c`, `linux_xclip.c`, `linux_xim.c` | X11 |
+| `linux_xkb.c` | keyboard layouts (`libxkbcommon`; else US) |
+| `linux_bus.c`, `linux_portal.c` | D-Bus and desktop portal |
+| `linux_ax.c` | AT-SPI for screen readers |
+| `linux_secret.c` | passwords in the Secret Service |
+| `linux_quick.c`, `linux_open.c`, `release_linux.c` | quick window key (X11), second start, default browser and crash places |
+
+- `BROWSER_DISPLAY=wayland|x11` chooses the server.
+- In tests set `DBUS_SESSION_BUS_ADDRESS` to a private or missing bus.
+- Passwords need GNOME Keyring, KWallet or KeePassXC, else none are kept. Linux cannot verify who is at the keyboard.
+- Missing: sound, media keys, the quick window key under Wayland, dragging out of the window, menus and dialogs as accessible objects.
+- `make package` builds `.tar.gz`, `.deb` and AppDir (`tools/pack_linux.c`); build on the oldest C library you support.
+
+## Android
+
+Android 11 (API 30) or later, arm64, all in C (`NativeActivity` and JNI), window layer as on Linux.
+
+| File | Does |
+|---|---|
+| `linux_android.c` | activity, surface, input |
+| `java_android.c` | clipboard, sharing, keyboard, system bars |
+| `fingers.c`, `softtext.c` | gestures; on-screen keyboard text |
+| `phone.c`, `src/engine/touch.c` | narrow windows, touch actions |
+| `tools/pack_apk.c` | package and signature, no SDK tool |
+
+- Activity callbacks only leave notes; the browser has its own thread.
+- The package is signed with `build/android.pem` (made if missing, `APK_KEY=`); updates need the same key.
+- Missing: file choosers for pages, saved passwords, video, sound, camera, location, notifications, TalkBack, opening downloads in other apps, `TouchEvent`, selection handles.
+- Without the SDK license, an NDK can be built from AOSP sources (`DL/port-ndk/android-ndk-aosp`: sysroot headers of bionic, frameworks/native, libnativehelper, liblog; system image libraries; clang, lld).
+- Tried only with `redroid` in a container: no SELinux, no syscall filter, no graphics chip.
+
+## Windows
+
+| File | Does |
+|---|---|
+| `win32.c`, `caption.c` | windows, frame, loop, own title bar buttons |
+| `show_win32.c` | Direct3D 11 frames, GDI as fallback (`GIGA_GDI=1`) |
+| `input_win32.c`, `ask_win32.c`, `drop_win32.c` | input, dialogs and menus, drag and drop |
+| `look_win32.c`, `uia_win32.c`, `drive_win32.c` | colors, assistive technology, scripts |
+
+- Passwords are in the profile, encrypted with DPAPI: any program running as you can decrypt them. Showing one asks Windows Hello or the account password.
+- The default browser is registered only when you press the button.
+- DLLs load from the system folder only.
+- `make OS=windows ARCH=x86_64 package` makes an unsigned `.zip`; there is no installer.
+- Only tried under Wine.
+
+## Missing outside macOS
+
+A `foo_none.c` stands in for a missing `foo_mac.c`. It must refuse; nothing may look as if it worked.
+
+| | Linux and Windows | Where |
+|---|---|---|
+| Video and sound | none | `media_none.c` |
+| Video small window | none | `pip_none.c` |
+| Camera, microphone, location, notifications | refused | `services.c` |
+| Spelling, printers | none (PDF saving works) | `printer_none.c` |
+| Calls, recording | not offered | `names_none.c`, `sock_none.c` |
+| Security keys (USB) | Linux: `hidraw`, untried with a real key. Windows: none | `hid_linux.c`, `hid_none.c` |
+| Own passkeys, space locks | Windows: sealed file, Windows Hello. Linux: none | `secret_proves()` |
+| Script compiler | interpreted | `os_code_reserve` |
+| Updates | none | `update_stage_none.c` |
+
+## Add a system
+
+1. Write `src/base/os_<name>.c` with all of `os.h`; add the name to `OTHERS` and a Makefile branch with `MINE`. Run `test-base`, then the rest.
+2. Write `src/shell/<plat>.c` with all of `plat_*` and `drv_*`; start from `plat_null.c`, set `PLAT`.
+3. Write `keychain_<name>.c` (`vault.h`); until then `keychain_none.c` keeps no passwords.
+4. `shell_main` calls `plat_run`, which calls `app_begin`, then `app_pump`; watch the application bell, call `app_ask_quit` before ending.
+
+Shared helpers: `layers.h` (painting), `keydown.h` (keys and shortcuts), `drive_ax.c`, `menus.c`, `stuck_key`, `apps_bells`, `os_brand`.
+
+## Differences
+
+- Certificates: system store on each; Windows asks the system about unexplained chains (up to 4 s).
+- Proxy: system settings (macOS, Windows) or `https_proxy`, `all_proxy`, `no_proxy`; desktop settings on Linux are not read.
+- Time zones: Windows uses tables in `tz_win.c` (`tools/gen_tzdata.c`).
+- Files: UTF-8 with `/`. Windows refuses UNC paths unless home is on one, and file modes mean nothing there. `os_safe_name` defuses reserved names.
+- Folders: XDG on Linux, LocalAppData on Windows, `$HOME` on Android; `HOME` wins everywhere.
+- Fonts: only system fonts are used; at least one must exist.
+- JavaScript values keep 48 pointer bits; Android heap tagging is turned off.
+- `gfx` vector code has twins with the same output (`-DGFX_NO_NEON`).

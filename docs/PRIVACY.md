@@ -1,0 +1,115 @@
+# Privacy
+
+What sites, servers and the network learn from this browser. It does not make anybody anonymous.
+
+## Looking like the common browser
+
+We offer the TLS ClientHello that the desktop version of Chrome named in our user agent string offers (JA4 `t13d1517h2_8daaf6152771_cb7bf5808d99`). Extension order, GREASE values and keys are new for each connection, as there.
+
+- HTTP/2 settings, priorities, header names and order, and the first QUIC packets follow the same browser.
+- The user agent is Chrome on the same kind of system, with a fixed system version. It does not name this browser.
+
+A server that looks closely can still tell us from Chrome:
+
+- `Accept` leaves out image formats we cannot decode.
+- `Sec-GPC: 1` is sent unless turned off; the browser we name does not send it.
+- Our `trust_anchors` list is empty.
+- Over HTTP/3, `Accept` and `Sec-GPC` differ as above, and no address tokens are returned.
+- A server that breaks off a large ClientHello is asked again without the post-quantum key, which is still named.
+
+Six of the fifteen ciphers are old, because the browser we name offers them. Four of those six do not protect a recording if the server key leaks later. RC4, 3DES, finite field Diffie-Hellman, TLS 1.0 and 1.1 are not offered.
+
+## Names
+
+- The server name is readable on the network, unless the DNS publishes Encrypted Client Hello keys (RFC 9849). Few servers do. The first connection through the system's name server may still show the name. Without keys a random stand-in is sent, so real ones do not stand out.
+- **Encrypted DNS** is off until you choose a server: Quad9, Cloudflare, Google or your own. That server then learns your sites and IP address.
+  - Questions carry only the name, padded to 128 bytes.
+  - If the server does not answer, sites do not open. The browser does not fall back to the system.
+  - Answers are kept in memory, per site in the address bar, one hour at most.
+  - Local names (`.local`, `.lan`, `.internal`, `.home.arpa`, `printer`) and the chosen server's own name still go to the system.
+  - STUN and TURN servers that a page names are left out while it is on.
+
+## Coming back
+
+- TLS tickets and open connections are kept per site in the address bar, in memory, one hour at most. Clearing cookies drops them.
+- Keys for Encrypted Client Hello follow the same rules.
+- Over HTTP/3, `GET` and `HEAD` without a body may go ahead of the handshake to a recently visited server. They can be replayed; a server may answer 425.
+- `NEW_TOKEN` tokens are thrown away. `Alt-Svc` knowledge stays in memory, per site.
+- A connection that moves to a new address takes a new ID; the server still knows it is you.
+
+## Proxies
+
+A proxy set in the system (HTTP or SOCKS 5) is used for everything. Settings > Proxy or `--proxy-server` changes it.
+
+- Nothing goes past it. If it fails, sites do not open. That covers pages, WebSockets, downloads, extensions, feeds, lists and updates.
+- The proxy looks up site names; only its own name is asked of the system.
+- HTTP/3 and calls do not work behind a proxy.
+- `localhost`, `127.0.0.0/8` and `[::1]` are reached without it.
+- The proxy sees site names, amounts, times and all plain http. The connection to the proxy is not encrypted.
+- A proxy login is kept in memory, can be saved with passwords, and is in no log.
+- Behind a proxy, local network protection judges by name only.
+- Not supported: TLS proxies, SOCKS 4, PAC and WPAD scripts, Digest, NTLM, Kerberos.
+
+## "Find the Cause"
+
+Nothing is sent before you press it. It reads the network interfaces, looks the name up again, and sends one `HEAD /` without cookies or referrer (over http as well if https fails, also in https-only mode). No other server is told.
+
+## What scripts can read
+
+Values are either the same for everybody, or drawn anew per site and run: SHA-256 of 32 random bytes kept only in memory, and the site name. Clearing history or site data draws the bytes again, and pages without typed input reload.
+
+The switch "Block ads and trackers" (per site in the lock card, or for all in settings) turns off the lines marked *. It is on from the start. For files and empty windows the settings switch counts. Code: `src/engine/mask.c`, `src/web/mask.c`; test: `tests/engine/mask_test.c`.
+
+| What is read | What a page gets | Why this way |
+|---|---|---|
+| Canvas (`getImageData`, `toDataURL`, `toBlob`, `convertToBlob`), when text, curves or an SVG picture went into it, also by way of other canvases, bitmaps and patterns * | the last bit of one color is made up in pixels on edges, new for each site and run | Reading twice gives the same. Flat areas stay exact, because pages tell by their color what was clicked |
+| Canvas with straight shapes and photos only, or filled by `putImageData` | the exact pixels | There is nothing of the machine in it, and editors and games need it |
+| Cores (`hardwareConcurrency`), also in workers * | 8, 10, 11, 12, 14, 15 or 16, new for each site and run | Usual for a Mac, and pages only use it to choose how many workers to start |
+| Memory (`deviceMemory`) | 8 | Usual for a Mac. Drawing it did not change what the demo below made of us |
+| Screen (`screen`, `device-width`) | the smallest of six common sizes on which the window fits, 24 bits of color | It says nothing that the window does not. Drawing it did not change what the demo made of us either, and would give pages another layout every day |
+| Window (`outerWidth`, `screenX`, `screenX` of mouse events) | the page with a frame of 87 points above it, in the corner below the menu bar | Where the window is and how wide the sidebar is are nobody's business |
+| Page (`innerWidth`, `devicePixelRatio`), so also its zoom and the text size of the settings | the truth; a window that nobody has resized has one of a few sizes, whatever the Dock leaves of the screen | Pages are laid out by it; see below |
+| Fonts, by name, `local()` or fallback | those that come with macOS, never the ones you installed | Installed fonts are the best name of all. Web fonts are not touched |
+| Clock (`performance.now`, times of events and requests) | steps of 0.1 ms | No fingerprint needs more than that, and games and tests of speed do |
+| Shared memory (`SharedArrayBuffer`) | absent, unless the page sends the two headers that isolate it (then `crossOriginIsolated` is true, also in frames of the same origin and in those with `allow="cross-origin-isolated"`; pictures, scripts and frames of other origins then need their consent, or come without cookies; a frame of another origin without that `allow` can make such memory, but not share it with another thread) | Counting in it makes a clock a thousand times finer |
+| User agent, `userAgentData` | Chrome on a Mac, with fixed versions of the system; the high entropy values are the same for all | See the first part: one of many |
+| Languages, `Accept-Language`, `Intl` | `en-US`, `en` | It costs those who read other languages a click on many sites. We think it is right for now, and it needs a setting |
+| Time zone | the truth | A wrong one breaks calendars, tickets and chats |
+| Plugins, MIME types | the five names that the HTML standard gives to a built-in viewer for PDF files, and its two types | We show PDF files, and a browser that does and has no plugins would be the only one |
+| Video formats (`canPlayType`, `isTypeSupported`, `mediaCapabilities`) | what macOS can play; VP9 and AV1 only where the chip decodes them | A page would show a black picture otherwise. AV1 tells the newer chips (M3 and later) from the older ones, and no more |
+| Battery | full and plugged in | Some pages expect it |
+| Connection | 4g, 10 Mbit/s, 50 ms | The same |
+| Cameras, microphones | one of each, without a name, whatever there is; after your yes the real ones, under names that are new for each site, private window and run | A page has to know that it can ask |
+| Place, notifications | nothing until you allow them, and then the place is rounded to about a kilometre unless you say "Exact" | The question at the address says who asks |
+| Gamepads | after a button was pressed in the page that has the keyboard; all under one name, with the standard layout | The model tells users apart |
+| Push messages | that the interface exists; subscribing fails, as in a browser whose push service is switched off, and nobody is contacted | Every push service learns the address of the user. It comes back when there is one of our own |
+| Dark mode (`prefers-color-scheme`) | the truth | One bit, and a white page at night hurts |
+| Less motion, more contrast (`prefers-reduced-motion`, `prefers-contrast`) | the truth, as set in macOS; "no preference" for all who left it alone | One bit each, and people who set them need them |
+| Less transparency, inverted or forced colors | not wanted | Not passed on yet |
+| Color range (`color-gamut`, `dynamic-range`) | sRGB, standard | Pictures are drawn in sRGB |
+| Colors of the system, `accentcolor` | fixed ones | The accent color is a choice of yours |
+| Free space (`storage.estimate`) | 1 GB for each site | The size of the disk is a detail of the machine |
+| WebGL: maker and chip, limits, extensions, precision | the same for everybody: "WebKit WebGL", "Apple GPU" | Asking for a picture costs no permission |
+| WebGL: pictures read back (`readPixels`, `toDataURL`) | small differences from `mask` in what is read from the canvas, 256 pixels and more | What a page draws into a texture of its own is read as it is, because pages calculate that way: a page that knows this can compare how chips round |
+| Calls (`RTCPeerConnection`) | what is said of codecs and options is the same for all. Before your yes: no candidate, no packet, no question to a server. After it: a random name (`….local`) for the one address that leads to the page, new for each connection, and the public address if the page has a server that tells it | The address of a computer in its own network, and one behind a VPN, were read by this for years |
+| Shared screens, recorded canvases | what you pick; a canvas has the pixels that are on the screen, encoded | A film is no good fingerprint: the encoder of macOS changes with the load |
+| Web Audio | 48000 Hz, two channels, fixed latencies, whatever is connected; what is computed is the same to the last bit on every computer, as the engine has its own sine, logarithm and so on; no noise is needed | Tested by bits that are written down in `tests/audio/graph_test.c`. AAC and MP3 are decoded by macOS, so `decodeAudioData` may tell versions of macOS apart |
+| WebGPU (off unless `BROWSER_WEBGPU=1`): adapter, limits, features | the same on every Mac: "apple", "metal-3"; limits that all chips from the M1 on have; no clock of the chip | Pictures of other canvases get their noise before they go to the chip; what a page computes itself is read as it is, as with WebGL |
+| Speech, USB, Bluetooth, serial, HID, keyboard layout, list of fonts | absent | Not built. Whoever builds one adds a line here: the voices of the system stay out |
+
+## What this does not do
+
+- Tests against a commercial fingerprinting demo from one IP address showed that visits can still be linked, mainly by the address and the core count.
+- Your IP address, time zone and habits are visible. Only a VPN or Tor changes the address.
+- Window size is the truth.
+- The canvas noise is one low bit; a page that ignores it can tell the macOS version and perhaps the processor.
+- Timing and fonts show the chip and the macOS version.
+- A page can find out that this is not Chrome and that noise is added. Few users make that stand out.
+- Cookies make a profile known after a restart. Session cookies are also written while "Restore Windows and Tabs" is on, and are reused only for a tab that comes back.
+- A driven browser (`--headless`, `--drive`, `--remote-debugging-port`) reports `navigator.webdriver`.
+
+## For maintainers
+
+These belong together: `NET_UA_VERSION` and client hints in `include/net.h`, `src/net/offer.c`, header order in `src/net/fetch.c`, `src/net/quic_hello.c` with `tests/net/quic_test.c`, and the JA4 in `tests/net/hello_test.c`. When the named browser has a new version, compare on `https://tls.peet.ws/api/all` and `https://tls.browserleaks.com/json` and change all or none. `make openssl` builds the official source with two files of ours around two of theirs (`src/net/openssl`).
+
+Proxy tests: `tests/net/proxy_test.c`, `tests/suite/proxy.c`, `tests/rtc/test_relay.c`, `tests/engine/call_test.c`.
