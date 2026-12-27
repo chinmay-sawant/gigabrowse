@@ -1,0 +1,395 @@
+#include "../src/shell/shell.h"
+#include <errno.h>
+#include <stdio.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+#define ID APP_ID
+#define NAME APP_NAME
+#define PROGRAM APP_PROGRAM
+#define SUMMARY "A web browser without tracking, written from scratch"
+
+typedef struct Entry {
+    char* path;
+    Buf data;
+    int mode;
+} Entry;
+
+typedef struct Files {
+    VEC(Entry) v;
+} Files;
+
+static const char desktop[] =
+    "[Desktop Entry]\n"
+    "Type=Application\n"
+    "Version=1.5\n"
+    "Name=" NAME "\n"
+    "GenericName=Web Browser\n"
+    "Comment=" SUMMARY "\n"
+    "Exec=" PROGRAM " -- %U\n"
+    "TryExec=" PROGRAM "\n"
+    "Icon=" ID "\n"
+    "Terminal=false\n"
+    "StartupNotify=true\n"
+    "StartupWMClass=" ID "\n"
+    "Categories=Network;WebBrowser;\n"
+    "Keywords=web;internet;browser;\n"
+    "MimeType=text/html;application/xhtml+xml;image/svg+xml;x-scheme-handler/http;"
+    "x-scheme-handler/https;\n"
+    "Actions=new-window;new-private-window;\n"
+    "\n"
+    "[Desktop Action new-window]\n"
+    "Name=New Window\n"
+    "Exec=" PROGRAM " --new-window\n"
+    "\n"
+    "[Desktop Action new-private-window]\n"
+    "Name=New Private Window\n"
+    "Exec=" PROGRAM " --private\n";
+
+static const char about[] =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    "<component type=\"desktop-application\">\n"
+    "  <id>" ID "</id>\n"
+    "  <name>" NAME "</name>\n"
+    "  <summary>" SUMMARY "</summary>\n"
+    "  <metadata_license>CC0-1.0</metadata_license>\n"
+    "  <launchable type=\"desktop-id\">" ID ".desktop</launchable>\n"
+    "  <description><p>" NAME " loads pages with an engine of its own. It blocks ads and trackers, "
+    "and contacts nobody unless you ask it to.</p></description>\n"
+    "  <provides><binary>" PROGRAM "</binary></provides>\n"
+    "</component>\n";
+
+/**
+ * Print the error with errno and exit with 1.
+ * @param what (const char*)
+ * @param path (const char*)
+ * @return (void)
+ */
+static _Noreturn void die(const char* what, const char* path) {
+    fprintf(stderr, "pack_linux: %s %s%s%s\n", what, path, errno ? ": " : "",
+            errno ? strerror(errno) : "");
+    exit(1);
+}
+
+/**
+ * Add a file, after the directories that lead to it.
+ * @param f (Files*)
+ * @param path (const char*)
+ * @param mode (int)
+ * @param data (Buf) taken over
+ * @return (void)
+ */
+static void add(Files* f, const char* path, int mode, Buf data) {
+    for (const char* p = strchr(path, '/'); p; p = strchr(p + 1, '/')) {
+        Str dir    = str_n(path, (size_t)(p - path));
+        bool known = false;
+        for (size_t i = 0; i < f->v.n; i++)
+            known |= str_eq(str_c(f->v.p[i].path), dir);
+        if (!known)
+            vec_push(&f->v, ((Entry){.path = str_dupz(dir)}));
+    }
+    vec_push(&f->v, ((Entry){.path = str_dupz(str_c(path)), .data = data, .mode = mode}));
+}
+
+/**
+ * Return a buffer with a copy of a text.
+ * @param s (Str)
+ * @return (Buf)
+ */
+static Buf copy(Str s) {
+    Buf b = {0};
+    buf_puts(&b, s);
+    return b;
+}
+
+/**
+ * Draw the icon.
+ * @param px (int) of a side
+ * @return (Buf) a PNG
+ */
+static Buf icon(int px) {
+    Buf png    = {0};
+    Surface* s = surface_new(px, px);
+    Canvas* c  = s ? canvas_new(s) : NULL;
+    if (!c)
+        die("no memory for", "the icon");
+    ui_app_icon(c, (f32)px);
+    canvas_free(c);
+    if (!png_encode(s, &png))
+        die("cannot encode", "the icon");
+    surface_free(s);
+    return png;
+}
+
+/**
+ * Collect what every package holds.
+ * @param f (Files*)
+ * @param program (Str) its bytes
+ * @param child (Str)
+ * @return (void)
+ */
+static void collect(Files* f, Str program, Str child) {
+    static const int sizes[] = {16, 24, 32, 48, 64, 128, 256, 512};
+    char path[200];
+    add(f, "bin/" PROGRAM, 0755, copy(program));
+    add(f, "lib/" PROGRAM "/browser-child", 0755, copy(child));
+    add(f, "share/applications/" ID ".desktop", 0644, copy(str_c(desktop)));
+    add(f, "share/metainfo/" ID ".metainfo.xml", 0644, copy(str_c(about)));
+    for (size_t i = 0; i < ARRAY_LEN(sizes); i++) {
+        snprintf(path, sizeof path, "share/icons/hicolor/%dx%d/apps/" ID ".png", sizes[i],
+                 sizes[i]);
+        add(f, path, 0644, icon(sizes[i]));
+    }
+}
+
+/**
+ * Return the time that is noted for every file: SOURCE_DATE_EPOCH where it is set, or now.
+ * @return (long long)
+ */
+static long long stamp(void) {
+    const char* fixed = getenv("SOURCE_DATE_EPOCH");
+    return fixed ? atoll(fixed) : (long long)time(NULL);
+}
+
+/**
+ * Append an entry to an archive in the format ustar.
+ * @param tar (Buf*)
+ * @param prefix (const char*)
+ * @param e (const Entry*)
+ * @return (void)
+ */
+static void tar_entry(Buf* tar, const char* prefix, const Entry* e) {
+    char h[512]  = {0};
+    unsigned sum = 0;
+    if (snprintf(h, 100, "%s%s%s", prefix, e->path, e->mode ? "" : "/") >= 100)
+        die("the path is too long:", e->path);
+    snprintf(h + 100, 8, "%07o", (unsigned)(e->mode ? e->mode : 0755));
+    snprintf(h + 108, 8, "%07o", 0U);
+    snprintf(h + 116, 8, "%07o", 0U);
+    snprintf(h + 124, 12, "%011llo", (unsigned long long)e->data.n);
+    snprintf(h + 136, 12, "%011llo", (unsigned long long)stamp());
+    memset(h + 148, ' ', 8);
+    h[156] = e->mode ? '0' : '5';
+    memcpy(h + 257, "ustar\00000", 8);
+    memcpy(h + 265, "root", 5);
+    memcpy(h + 297, "root", 5);
+    for (size_t i = 0; i < sizeof h; i++)
+        sum += (unsigned char)h[i];
+    snprintf(h + 148, 8, "%06o", sum);
+    buf_put(tar, h, sizeof h);
+    buf_puts(tar, buf_str(&e->data));
+    while (tar->n % 512)
+        buf_putc(tar, 0);
+}
+
+/**
+ * Pack files into a compressed archive.
+ * @param f (const Files*)
+ * @param prefix (const char*) of every path, with a slash at its end
+ * @return (Buf)
+ */
+static Buf tar_gz(const Files* f, const char* prefix) {
+    Buf tar = {0}, out = {0};
+    for (const char* p = strchr(prefix + 2 * (prefix[0] == '.'), '/'); p; p = strchr(p + 1, '/')) {
+        char dir[100];
+        snprintf(dir, sizeof dir, "%.*s", (int)(p - prefix), prefix);
+        tar_entry(&tar, "", &(Entry){.path = dir});
+    }
+    for (size_t i = 0; i < f->v.n; i++)
+        tar_entry(&tar, prefix, &f->v.p[i]);
+    for (int i = 0; i < 1024; i++)
+        buf_putc(&tar, 0);
+    deflate_gzip(buf_str(&tar), &out);
+    buf_free(&tar);
+    return out;
+}
+
+/**
+ * Append a member to an archive in the format of ar.
+ * @param ar (Buf*)
+ * @param name (const char*)
+ * @param data (Str)
+ * @return (void)
+ */
+static void ar_member(Buf* ar, const char* name, Str data) {
+    char h[61];
+    snprintf(h, sizeof h, "%-16s%-12lld%-6d%-6d%-8s%-10zu`\n", name, stamp(), 0, 0, "100644",
+             data.n);
+    buf_put(ar, h, 60);
+    buf_puts(ar, data);
+    if (ar->n & 1)
+        buf_putc(ar, '\n');
+}
+
+/**
+ * Find the newest version of the C library that the program asks for.
+ * @param program (Str)
+ * @return (int) the 38 of 2.38; 0 when there is none
+ */
+static int libc_needed(Str program) {
+    static const char mark[] = "GLIBC_2.";
+    int newest               = 0;
+    for (size_t i = 0; i + sizeof mark < program.n; i++)
+        if (program.p[i] == 'G' && !memcmp(program.p + i, mark, sizeof mark - 1)) {
+            int v = 0;
+            for (size_t k = i + sizeof mark - 1;
+                 k < program.n && program.p[k] >= '0' && program.p[k] <= '9' && v < 1000; k++)
+                v = v * 10 + program.p[k] - '0';
+            newest = MAX(newest, v);
+        }
+    return newest;
+}
+
+/**
+ * Make the package for Debian and its relatives.
+ * @param f (const Files*)
+ * @param arch (const char*) as Debian names it
+ * @param libc (int) the 38 of the 2.38 that it needs
+ * @return (Buf)
+ */
+static Buf deb(const Files* f, const char* arch, int libc) {
+    char text[1500];
+    size_t bytes = 0;
+    Files c      = {0};
+    Buf ar       = copy(S("!<arch>\n"));
+    for (size_t i = 0; i < f->v.n; i++)
+        bytes += (f->v.p[i].data.n + 4095) / 4096 * 4096;
+    snprintf(text, sizeof text,
+             "Package: " PROGRAM "\n"
+             "Version: " APP_VERSION "\n"
+             "Architecture: %s\n"
+             "Maintainer: " NAME " <jaywyawhare@users.noreply.github.com>\n"
+             "Installed-Size: %zu\n"
+             "Depends: libc6 (>= 2.%d)\n"
+             "Recommends: ca-certificates, libdbus-1-3, libxkbcommon0, xdg-utils, "
+             "xdg-desktop-portal\n"
+             "Suggests: libx11-6, libxext6, libxi6, libxcursor1\n"
+             "Provides: www-browser\n"
+             "Section: web\n"
+             "Priority: optional\n"
+             "Homepage: https://github.com/jaywyawhare/gigabrowse\n"
+             "Description: " SUMMARY "\n"
+             " It blocks ads and trackers, and contacts nobody unless you ask it to.\n",
+             arch, bytes / 1024, libc);
+    add(&c, "control", 0644, copy(str_c(text)));
+    Buf control = tar_gz(&c, "./"), data = tar_gz(f, "./usr/");
+    ar_member(&ar, "debian-binary", S("2.0\n"));
+    ar_member(&ar, "control.tar.gz", buf_str(&control));
+    ar_member(&ar, "data.tar.gz", buf_str(&data));
+    buf_free(&control);
+    buf_free(&data);
+    return ar;
+}
+
+/**
+ * Write a file or die, and say so.
+ * @param dir (const char*)
+ * @param name (const char*)
+ * @param data (Str)
+ * @param mode (int)
+ * @return (void)
+ */
+static void put_file(const char* dir, const char* name, Str data, int mode) {
+    char path[1400];
+    snprintf(path, sizeof path, "%s/%s", dir, name);
+    errno = 0;
+    if (unlink(path) && errno != ENOENT)
+        die("cannot replace", path);
+    if (!file_write(path, data) || chmod(path, (mode_t)mode))
+        die("cannot write", path);
+}
+
+/**
+ * Make a directory unless it is there.
+ * @param dir (const char*)
+ * @param name (const char*)
+ * @return (void)
+ */
+static void put_dir(const char* dir, const char* name) {
+    char path[1400];
+    snprintf(path, sizeof path, "%s/%s", dir, name);
+    if (mkdir(path, 0755) && errno != EEXIST)
+        die("cannot make", path);
+}
+
+/**
+ * Write the AppDir, from which appimagetool makes an AppImage.
+ * @param out (const char*)
+ * @param f (const Files*)
+ * @return (void)
+ */
+static void app_dir(const char* out, const Files* f) {
+    char dir[1100], path[300];
+    Buf image = icon(256);
+    snprintf(dir, sizeof dir, "%s/" NAME ".AppDir", out);
+    put_dir(dir, "");
+    put_dir(dir, "usr");
+    for (size_t i = 0; i < f->v.n; i++) {
+        const Entry* e = &f->v.p[i];
+        snprintf(path, sizeof path, "usr/%s", e->path);
+        if (e->mode)
+            put_file(dir, path, buf_str(&e->data), e->mode);
+        else
+            put_dir(dir, path);
+    }
+    put_file(dir, ID ".desktop", str_c(desktop), 0644);
+    put_file(dir, ID ".png", buf_str(&image), 0644);
+    put_file(dir, ".DirIcon", buf_str(&image), 0644);
+    buf_free(&image);
+    snprintf(path, sizeof path, "%s/AppRun", dir);
+    if ((unlink(path) && errno != ENOENT) || symlink("usr/bin/" PROGRAM, path))
+        die("cannot write", path);
+}
+
+/**
+ * Make the packages.
+ * @param argc (int)
+ * @param argv (char**)
+ * @return (int)
+ */
+int main(int argc, char** argv) {
+    Buf program = {0}, child = {0};
+    Files f = {0};
+    char name[200], prefix[80];
+    if (argc != 4 || strlen(argv[3]) > 1000) {
+        fprintf(stderr, "usage: pack_linux BINARY CHILD DIRECTORY\n");
+        return 2;
+    }
+    if (!file_read(argv[1], &program) || program.n < 64)
+        die("cannot read", argv[1]);
+    if (!file_read(argv[2], &child) || child.n < 64)
+        die("cannot read", argv[2]);
+    const char* to = argv[3];
+    int machine    = (u8)program.p[18];
+    bool elf = !memcmp(program.p, "\177ELF\2\1", 6), arm = machine == 183;
+    errno = 0;
+    if (!elf || (!arm && machine != 62) || memcmp(program.p, child.p, 20) != 0)
+        die("not a program for Linux on x86_64 or arm64:", argv[1]);
+    const char *arch = arm ? "aarch64" : "x86_64", *debian = arm ? "arm64" : "amd64";
+    if (mkdir(to, 0755) && errno != EEXIST)
+        die("cannot make", to);
+    collect(&f, buf_str(&program), buf_str(&child));
+    snprintf(prefix, sizeof prefix, PROGRAM "-" APP_VERSION "/");
+    Buf tar = tar_gz(&f, prefix),
+        package =
+            deb(&f, debian, MAX(libc_needed(buf_str(&program)), libc_needed(buf_str(&child))));
+    snprintf(name, sizeof name, PROGRAM "-" APP_VERSION "-linux-%s.tar.gz", arch);
+    put_file(to, name, buf_str(&tar), 0644);
+    printf("%s/%s\n", to, name);
+    snprintf(name, sizeof name, PROGRAM "_" APP_VERSION "_%s.deb", debian);
+    put_file(to, name, buf_str(&package), 0644);
+    printf("%s/%s\n", to, name);
+    app_dir(to, &f);
+    printf("%s/" NAME ".AppDir\n", to);
+    buf_free(&tar);
+    buf_free(&package);
+    buf_free(&program);
+    buf_free(&child);
+    for (size_t i = 0; i < f.v.n; i++) {
+        free(f.v.p[i].path);
+        buf_free(&f.v.p[i].data);
+    }
+    vec_free(&f.v);
+    return 0;
+}
