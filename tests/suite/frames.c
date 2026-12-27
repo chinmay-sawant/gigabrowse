@@ -1,0 +1,643 @@
+#include <signal.h>
+#include <stdlib.h>
+#include "../../src/shell/shell.h"
+#include "kit/kit.h"
+
+#define OBEYS                                                                                      \
+    "<script>onmessage = async e => { let r; try { r = await eval(e.data) } catch (x) { r = "      \
+    "x.name } e.source.postMessage('' + r, '*') }</script>"
+
+/**
+ * Start the browser with frames in processes of their own.
+ * @return (void)
+ */
+static void apart(void) {
+    setenv("BROWSER_PROCESSES", "1", 1);
+    browser_quit();
+    browser_start((Start){.env = "BROWSER_FRAMES=1"});
+}
+
+/**
+ * Read the processes of the frames of a tab.
+ * @param tab (int)
+ * @param out (long*)
+ * @param max (int)
+ * @return (int) how many there are
+ */
+static int frames_of(int tab, long* out, int max) {
+    const char* s   = strstr(ask("state"), text("\n  tab %d", tab));
+    const char* end = s ? strstr(s + 1, "\n  tab ") : NULL;
+    s               = s ? strstr(s, " frames=") : NULL;
+    int n           = 0;
+    if (!s || (end && s > end))
+        return 0;
+    for (s += 8; n < max; s++) {
+        char* next;
+        out[n++] = strtol(s, &next, 10);
+        s        = next;
+        if (*s != ',')
+            break;
+    }
+    return n;
+}
+
+/**
+ * Have a frame of the page run code, and wait until that gives what it should.
+ * @param frame (const char*) the expression for its window
+ * @param code (const char*)
+ * @param want (const char*)
+ * @return (void)
+ */
+static void in_frame(const char* frame, const char* code, const char* want) {
+    js(text("window.heard = undefined; onmessage = e => { heard = e.data }; ask = () => "
+            "%s.postMessage(`%s`, '*'); clearInterval(window.asks); asks = setInterval(ask, 100); "
+            "ask()",
+            frame, code));
+    expect("heard", want);
+    js("clearInterval(asks)");
+}
+
+/**
+ * Serve a page on every host.
+ * @param path (const char*)
+ * @param body (const char*)
+ * @return (void)
+ */
+static void page(const char* path, const char* body) { serve(path, "text/html", body); }
+
+/**
+ * A frame of another site has a process of its own, one of the same site has not; both work.
+ * @return (void)
+ */
+static void own_process(void) {
+    long p[4];
+    apart();
+    page("/in", "<title>in</title><p>inside" OBEYS);
+    page("/top", "<title>top</title><iframe id=f src='~b~/in'></iframe><iframe id=g "
+                 "src='/in'></iframe><script>n = 0; f.onload = g.onload = () => n++</script>");
+    go("~a~/top");
+    CHECK(frames_of(0, p, 4) == 1);
+    CHECK(p[0] && process_of(0) && p[0] != process_of(0));
+    expect("n", "2");
+    in_frame("f.contentWindow", "document.body.innerText.trim() + location.host",
+             text("inside%s", text("~b~") + 7));
+    in_frame("f.contentWindow", "location.ancestorOrigins[0]", text("~a~"));
+    in_frame("f.contentWindow", "document.referrer", text("~a~/"));
+    expect("g.contentDocument.title + f.contentDocument", "innull");
+    expect("try { f.contentWindow.document } catch (e) { e.name }", "SecurityError");
+}
+
+#define FRAMED                                                                                     \
+    "<title>top</title><body style=margin:0><iframe id=f src='~b~/in' width=300 height=200 "       \
+    "style='border:0;display:block'></iframe>"
+
+/**
+ * Go to a page with a frame of another site.
+ * @param in (const char*) what is in the frame
+ * @param more (const char*) what the page has beside it
+ * @return (void)
+ */
+static void framed(const char* in, const char* more) {
+    apart();
+    page("/in", text("<title>in</title>%s" OBEYS, in));
+    page("/top", text(FRAMED "%s", more));
+    go("~a~/top");
+    long p[4];
+    CHECK(frames_of(0, p, 4) >= 1 && p[0] && p[0] != process_of(0));
+    in_frame("f.contentWindow", "document.readyState", "complete");
+    picture();
+}
+
+/**
+ * What a frame shows is on the screen, below what the page puts over it and above what it has
+ * behind it, and follows when either scrolls.
+ * @return (void)
+ */
+static void painted(void) {
+    framed("<body style='margin:0;height:2000px'><p style='margin:0;height:100px;background:#0a0'>"
+           "<p style='margin:0;height:100px;width:150px;background:#00c'>",
+           "<div style='position:absolute;left:100px;top:50px;width:20px;height:20px;"
+           "background:#f00'></div><style>body{background:#fe0}</style>"
+           "<div style=height:3000px>");
+    expect_color("#f", .1f, .1f, 0x00aa00);
+    expect_color("#f", .36f, .3f, 0xff0000);
+    expect_color("#f", .1f, .75f, 0x0000cc);
+    expect_color("#f", .9f, .75f, 0xffee00);
+    in_frame("f.contentWindow", "scrollTo(0, 100), scrollY", "100");
+    expect_color("#f", .1f, .1f, 0x0000cc);
+    js("scrollTo(0, 120)");
+    expect_color("#f", .1f, .9f, 0xffee00);
+    expect_color("#f", .1f, .7f, 0xffee00);
+    js("f.style.opacity = .5; scrollTo(0, 0)");
+    in_frame("f.contentWindow", "scrollTo(0, 0), document.body.style.background = '#000', 1", "1");
+    expect_color("#f", .9f, .75f, 0x807700);
+    js("f.style.cssText = 'border:0;display:block;transform:translate(300px,0)'");
+    expect_color("#f", .1f, .1f, 0x00aa00);
+}
+
+/**
+ * Clicks and keys go to the frame that they are for, and the page learns of neither.
+ * @return (void)
+ */
+static void typed(void) {
+    framed("<body style=margin:0><input id=i style='width:200px;height:50px;border:0'>"
+           "<button id=b style='position:absolute;top:100px;left:0;width:300px;height:100px'>b"
+           "</button><script>log = ''; b.onclick = e => log += 'c' + e.clientX + e.isTrusted;"
+           "i.onfocus = () => log += 'F'; i.onblur = () => log += 'B'; onblur = () => log += "
+           "'w'</script>",
+           "<input id=own><script>seen = ''; onkeydown = e => seen += e.key; onclick = () => seen "
+           "+= 'click'; onblur = () => seen += 'blur'</script>");
+    ask("mouse down 20 100");
+    const Rect at = place("#f");
+    ask("click %g %g", (double)(at.x + 20), (double)(at.y + 20));
+    type("secret");
+    in_frame("f.contentWindow", "i.value + document.hasFocus() + document.activeElement.id",
+             "secrettruei");
+    expect("document.activeElement.id + seen", "fblur");
+    click("#own");
+    type("mine");
+    expect("own.value", "mine");
+    in_frame("f.contentWindow", "i.value + log + document.hasFocus()", "secretFBwtrue");
+    ask("click %g %g", (double)(at.x + 150), (double)(at.y + 150));
+    in_frame("f.contentWindow", "log.slice(3)", "c150true");
+}
+
+/**
+ * The Tab key goes into a frame, through it and out again, both ways.
+ * @return (void)
+ */
+static void tabs(void) {
+    framed("<input id=i1><input id=i2>", "<input id=after><script>f.before(own = "
+                                         "document.createElement('input'))</script>");
+    click("body > input");
+    key("tab");
+    in_frame("f.contentWindow", "document.activeElement.id", "i1");
+    expect("document.activeElement.id", "f");
+    key("tab");
+    in_frame("f.contentWindow", "document.activeElement.id", "i2");
+    key("tab");
+    expect("document.activeElement.id", "after");
+    key("backtab");
+    in_frame("f.contentWindow", "document.activeElement.id + document.hasFocus()", "i2true");
+    key("backtab");
+    key("backtab");
+    expect("document.activeElement == own", "true");
+}
+
+/**
+ * The wheel turns the frame, and what is around it once that is at its end.
+ * @return (void)
+ */
+static void wheel(void) {
+    framed("<body style=height:300px>", "<div style=height:3000px>");
+    const Rect at = place("#f");
+    ask("wheel %g %g 0 40", (double)(at.x + 50), (double)(at.y + 50));
+    in_frame("f.contentWindow", "scrollY > 0", "true");
+    expect("scrollY", "0");
+    in_frame("f.contentWindow", "scrollTo(0, 999), 1", "1");
+    rest(300);
+    for (int i = 0; i < 20; i++)
+        ask("wheel %g %g 0 40", (double)(at.x + 50), (double)(at.y + 20));
+    expect("scrollY > 0", "true");
+}
+
+/**
+ * Windows see of each other what the standard lets them, between processes too.
+ * @return (void)
+ */
+static void windows(void) {
+    apart();
+    page("/in", "<title>in</title><iframe name=deep src='about:blank'></iframe>" OBEYS);
+    page("/top", "<title>top</title><iframe id=f name=one src='~b~/in'></iframe><iframe id=g "
+                 "name=two src='~s~/in'></iframe><iframe name=three></iframe>");
+    go("~a~/top");
+    expect("length + '' + f.contentWindow.length + (f.contentWindow === frames[0]) + "
+           "f.contentWindow.closed + (f.contentWindow.parent === window) + (f.contentWindow.top "
+           "=== window) + Object.keys(f.contentWindow).length",
+           "31truefalsetruetrue1");
+    in_frame("f.contentWindow",
+             "[parent.length, top === parent, parent.frames[1] === parent.two, "
+             "parent.two.parent === parent, parent[0] === self, parent.opener, "
+             "parent.frames.three.closed].join()",
+             "3,true,true,true,true,,false");
+    in_frame("f.contentWindow", "parent.document", "SecurityError");
+    in_frame("f.contentWindow", "try { parent.two.x = 1 } catch (e) { e.name }", "SecurityError");
+    in_frame("f.contentWindow",
+             "new Promise(r => { onmessage = e => r([e.data, e.source === parent.two, "
+             "e.origin.slice(0, 5)].join()); parent.two.postMessage('1 + 1', '*') })",
+             "2,true,https");
+    go("~a~/top");
+    js("late = 0; onmessage = e => late = e.data; f.contentWindow.postMessage('1', '~a~'); "
+       "f.contentWindow.postMessage('2', '~b~')");
+    expect("late", "2");
+    js("w = frames[0]; f.remove()");
+    expect("w.closed + '' + length", "true2");
+}
+
+/**
+ * Values and ports go from one process to the other and back; what cannot is refused at once.
+ * @return (void)
+ */
+static void messages(void) {
+    framed("<script>addEventListener('message', e => { if (e.ports[0]) { p = e.ports[0]; "
+           "p.onmessage = m => p.postMessage([m.data, new Date(5)], []) ; "
+           "p.postMessage(e.data) } })</script>",
+           "");
+    js("c = new MessageChannel(); got = []; c.port1.onmessage = e => got.push(e.data); "
+       "buf = new Uint8Array([1, 2, 3]).buffer; o = {a: [1, , 'x\\u4e00'], m: new Map([[1, new "
+       "Set([2n])]]), r: /x/gi, v: new Uint16Array(4).subarray(1), b: new Blob(['blob']), n: NaN, "
+       "e: new RangeError('no'), buf}; o.self = o; f.contentWindow.postMessage(o, '*', [c.port2, "
+       "buf])");
+    expect("(x = got[0]) && [x.self === x, x.a.length, 1 in x.a, x.a[2].charCodeAt(1), "
+           "x.m.get(1).has(2n), x.r.flags, x.v.byteOffset, x.v.length, x.b.size, x.n, x.e.name, "
+           "x.buf.byteLength, buf.byteLength].join()",
+           "true,3,false,19968,true,gi,2,3,4,NaN,RangeError,3,0");
+    js("c.port1.postMessage('again')");
+    expect("got[1] && got[1][0] + +got[1][1]", "again5");
+    expect("try { f.contentWindow.postMessage(document.body, '*') } catch (e) { e.name }",
+           "DataCloneError");
+    js("m = new MessageChannel(); m.port1.onmessage = e => { deep = e.data }; "
+       "c.port1.postMessage(1, [m.port2])");
+    in_frame("f.contentWindow", "1", "1");
+}
+
+/**
+ * Links in a frame, the page and the way back and forth, across sites and within one document.
+ * @return (void)
+ */
+static void ways(void) {
+    framed("<a id=l href='~s~/in2' style='display:block;height:100px'>on</a>", "");
+    page("/in2", "<title>in2</title>second" OBEYS);
+    page("/own", "<title>own</title>own");
+    const Rect at = place("#f");
+    ask("click %g %g", (double)(at.x + 10), (double)(at.y + 10));
+    in_frame("f.contentWindow", "document.title + location.protocol", "in2https:");
+    expect("history.length", "2");
+    command(CMD_BACK);
+    in_frame("f.contentWindow", "document.title + location.protocol", "inhttp:");
+    in_frame("f.contentWindow",
+             "history.length > 9 || history.pushState(7, '', '?x'), "
+             "location.search",
+             "?x");
+    see("/top\"");
+    command(CMD_BACK);
+    in_frame("f.contentWindow", "location.search + history.state", "null");
+    command(CMD_FORWARD);
+    in_frame("f.contentWindow", "location.search + history.state", "?x7");
+    js("f.src = '/own'");
+    expect("f.contentDocument && f.contentDocument.title", "own");
+    long p[2];
+    CHECK(frames_of(0, p, 2) == 0);
+    command(CMD_BACK);
+    in_frame("f.contentWindow", "document.title + location.search", "in?x");
+    CHECK(frames_of(0, p, 2) == 1);
+}
+
+/**
+ * A frame sends the tab elsewhere after a click, and not without one.
+ * @return (void)
+ */
+static void sends_tab(void) {
+    framed("<body onclick='top.location = `~h~/r?body=<title>there</title>`'>", "");
+    js("f.contentWindow.postMessage('top.location = `~h~/r?body=<title>bad</title>`', '*')");
+    rest(300);
+    see("title=\"top\"");
+    click("#f");
+    see("title=\"there\"");
+    command(CMD_BACK);
+    see("title=\"top\"");
+}
+
+/**
+ * A page in a frame around a frame of the first site: that has the process of the page of the tab,
+ * and its script reaches that; and a frame in the frame shows.
+ * @return (void)
+ */
+static void in_turn(void) {
+    long p[4];
+    apart();
+    page("/deep", "<body style='margin:0;background:#c0c'><script>top.reached = parent !== top "
+                  "&& location.ancestorOrigins.length</script>" OBEYS);
+    page("/in", "<body style=margin:0><iframe style='border:0;display:block;margin:20px' "
+                "src='~a~/deep'></iframe>");
+    page("/top", FRAMED);
+    go("~a~/top");
+    expect("window.reached", "2");
+    CHECK(frames_of(0, p, 4) == 2 && p[0] != p[1] && p[1] == process_of(0));
+    expect_color("#f", .5f, .5f, 0xcc00cc);
+    expect_color("#f", .02f, .5f, 0xffffff);
+}
+
+/**
+ * Many frames of few sites have few processes.
+ * @return (void)
+ */
+static void shared(void) {
+    long p[40];
+    apart();
+    page("/ad", "ad" OBEYS);
+    page("/top", "<script>for (let i = 0; i < 30; i++) document.write(`<iframe src='${i % 2 ? "
+                 "'~b~' : '~s~'}/ad'></iframe>`); n = 0</script>");
+    go("~a~/top");
+    CHECK(frames_of(0, p, 40) == 30);
+    int first  = 0;
+    long other = 0;
+    for (int i = 0; i < 30; i++) {
+        first += p[i] == p[0];
+        other = p[i] == p[0] ? other : other ? other : p[i];
+        CHECK(p[i] == p[0] || p[i] == other);
+        CHECK(p[i] != process_of(0));
+    }
+    CHECK(first == 15);
+    in_frame("frames[29]", "document.body.innerText", "ad");
+    js("document.body.textContent = ''");
+    expect("length", "0");
+    CHECK(!frames_of(0, p, 40));
+}
+
+/**
+ * A frame whose process ends shows that, the page and other frames go on, and nothing of the
+ * frame comes into the process of the page.
+ * @return (void)
+ */
+static void ends(void) {
+    long p[4], one;
+    framed("inside", "<iframe id=g src='~s~/in'></iframe><button id=b onclick='n = 1'>b</button>");
+    CHECK(frames_of(0, p, 4) == 2);
+    one = process_of(0);
+    CHECK(p[0] > 1 && !kill((pid_t)p[0], SIGKILL));
+    for (int i = 0; frames_of(0, p, 4) != 1; i++) {
+        CHECK(i < 100);
+        rest(50);
+    }
+    CHECK(process_of(0) == one);
+    click("#b");
+    expect("n", "1");
+    in_frame("g.contentWindow", "document.body.innerText.trim()", "inside");
+    js("f.src = '~b~/in?again'");
+    in_frame("f.contentWindow", "location.search", "?again");
+    CHECK(frames_of(0, p, 4) == 2 && process_of(0) == one);
+}
+
+/**
+ * The policy of the page around a frame holds for where a redirect leads, and for where the frame
+ * goes on to by itself.
+ * @return (void)
+ */
+static void policy(void) {
+    long p[4];
+    apart();
+    page("/in", "in" OBEYS);
+    serve("/top", "text/html\nContent-Security-Policy: frame-src ~b~",
+          "<iframe id=f src='~b~/r?status=302&h=Location:~s~/in'></iframe>");
+    go("~a~/top");
+    rest(300);
+    CHECK(frames_of(0, p, 4) == 0);
+    js("f.src = '~b~/r?status=302&h=Location:~b~/in'");
+    in_frame("f.contentWindow", "document.body.innerText", "in");
+    js("f.contentWindow.postMessage(\"location = '~s~/in'\", '*')");
+    for (int i = 0; frames_of(0, p, 4); i++) {
+        CHECK(i < 100);
+        rest(50);
+    }
+}
+
+/**
+ * What comes to be saved is saved for a frame with allow-downloads, and not for a sandboxed one
+ * without it.
+ * @return (void)
+ */
+static void saves(void) {
+    apart();
+    serve("/file", "application/octet-stream\nContent-Disposition: attachment; filename=got.bin",
+          "bytes");
+    page("/top", "<iframe sandbox='allow-scripts' src='~b~/file'></iframe>");
+    go("~a~/top");
+    rest(400);
+    CHECK(has(ask("state"), "dl=0"));
+    page("/top", "<iframe sandbox='allow-scripts allow-downloads' src='~b~/file'></iframe>");
+    go("~a~/top?2");
+    see("dl=1");
+}
+
+/**
+ * What a site does not want in a frame is not shown in one, and what the frame may not do it
+ * cannot: by headers, by its sandbox and by its element.
+ * @return (void)
+ */
+static void limits(void) {
+    apart();
+    serve("/no", "text/html\nX-Frame-Options: DENY", "refused" OBEYS);
+    serve("/no2", "text/html\nContent-Security-Policy: frame-ancestors 'self'", "refused" OBEYS);
+    serve("/yes", "text/html\nContent-Security-Policy: frame-ancestors ~a~", "shown" OBEYS);
+    page("/in", "in" OBEYS);
+    page("/top",
+         "<iframe src='~b~/no'></iframe><iframe src='~b~/no2'></iframe><iframe src='~b~/yes'>"
+         "</iframe><iframe src='~b~/in' sandbox='allow-scripts'></iframe><iframe src='~b~/in' "
+         "allow='camera'></iframe>");
+    go("~a~/top");
+    in_frame("frames[2]", "document.body.innerText", "shown");
+    js("said = 0; onmessage = () => said++; frames[0].postMessage('1', '*'); "
+       "frames[1].postMessage('1', '*')");
+    rest(300);
+    expect("said", "0");
+    in_frame("frames[3]", "self.origin", "null");
+    in_frame("frames[3]", "navigator.storage.estimate().catch(e => e.name)", "TypeError");
+    in_frame("frames[3]",
+             "new Promise(y => { new Worker(URL.createObjectURL(new Blob(['postMessage(self.origin)"
+             "']))).onmessage = e => y('worker ' + e.data) })",
+             "worker null");
+    in_frame("frames[3]", "indexedDB.databases().catch(e => e.name)", "SecurityError");
+    in_frame("frames[3]", "try { localStorage.x } catch (e) { e.name }", "SecurityError");
+    in_frame("frames[4]",
+             "document.permissionsPolicy ? 1 : navigator.permissions.query({name: "
+             "'camera'}).then(p => p.state)",
+             "prompt");
+    in_frame("frames[2]", "navigator.permissions.query({name: 'camera'}).then(p => p.state)",
+             "denied");
+    in_frame("frames[2]", "alert(1)", "undefined");
+    CHECK(!has(ask("state"), "ask alert"));
+}
+
+/**
+ * What a frame keeps is for it below this site alone, as for a frame in the process of the page.
+ * @return (void)
+ */
+static void kept_apart(void) {
+    apart();
+    page("/in", "in" OBEYS);
+    page("/top", FRAMED);
+    go("~b~/in");
+    js("document.cookie = 'own=1'; localStorage.k = 'own'");
+    go("~a~/top");
+    in_frame("f.contentWindow", "document.cookie + localStorage.k + (localStorage.k = 'framed')",
+             "undefinedframed");
+    go("~h~/top");
+    in_frame("f.contentWindow", "'' + localStorage.k", "undefined");
+    go("~a~/top");
+    in_frame("f.contentWindow", "localStorage.k", "framed");
+    go("~b~/in");
+    expect("document.cookie + localStorage.k", "own=1own");
+}
+
+/**
+ * Find in page goes through the page and its frames in turn; the keys for copying are for where the
+ * user is.
+ * @return (void)
+ */
+static void found(void) {
+    framed("<p>needle one<p>needle two", "<p>needle three");
+    command(CMD_FIND);
+    type("needle");
+    key("cr");
+    see("/3)");
+    for (int i = 0; i < 3; i++)
+        key("cr");
+    see("/3)");
+    key("esc");
+    click("#f");
+    ask("edit selectAll");
+    in_frame("f.contentWindow", "getSelection().toString().length > 15", "true");
+    expect("getSelection().toString().length < 9", "true");
+}
+
+/**
+ * A frame fills the screen with the frame element around it, if that lets it, and both leave.
+ * @return (void)
+ */
+static void filled(void) {
+    apart();
+    page("/in", "<body onclick='document.documentElement.requestFullscreen()'>" OBEYS);
+    page("/top", "<iframe id=f src='~b~/in'></iframe><iframe id=g allowfullscreen "
+                 "src='~b~/in'></iframe>");
+    go("~a~/top");
+    click("#f");
+    rest(200);
+    expect("document.fullscreenElement", "null");
+    click("#g");
+    expect("document.fullscreenElement && document.fullscreenElement.id", "g");
+    in_frame("g.contentWindow", "document.fullscreenElement && innerWidth > 600", "true");
+    in_frame("g.contentWindow", "document.exitFullscreen(), 1", "1");
+    expect("document.fullscreenElement", "null");
+}
+
+/**
+ * What a screen reader finds has what is in frames in its place, and pressing it works there.
+ * @return (void)
+ */
+static void read_aloud(void) {
+    framed("<h2>Inside</h2><button onclick='document.title = `pressed`'>Light it</button>",
+           "<h1>Behind</h1>");
+    see_ask("ax", "Light it");
+    const char* all = ask("ax");
+    const char *in = strstr(all, "Inside"), *behind = strstr(all, "Behind");
+    CHECK(in && behind && in < behind);
+    ask("axpress Light it");
+    in_frame("f.contentWindow", "document.title", "pressed");
+}
+
+/**
+ * Back shows a page and its frames as they were left, in the processes that they had.
+ * @return (void)
+ */
+static void rested(void) {
+    long p[4], q[4];
+    apart();
+    page("/deep", "deep" OBEYS);
+    page("/in", "<input><iframe src='~a~/deep'></iframe>" OBEYS
+                "<script>shown = 0; addEventListener('pageshow', e => shown += e.persisted)"
+                "</script>");
+    page("/top", "<style>body{margin:0}iframe{border:0;display:block;width:300px;height:200px}"
+                 "</style><iframe id=f src='~b~/in'></iframe>");
+    go("~a~/top");
+    in_frame("f.contentWindow", "document.querySelector('input').value = 'kept', kept = 9", "9");
+    js("mark = 5");
+    CHECK(frames_of(0, p, 4) == 2);
+    go("~s~/r?body=<title>other</title>");
+    CHECK(frames_of(0, q, 4) == 0);
+    command(CMD_BACK);
+    expect("window.mark", "5");
+    CHECK(frames_of(0, q, 4) == 2 && q[0] == p[0] && q[1] == p[1]);
+    in_frame("f.contentWindow", "[kept, shown, document.querySelector('input').value].join()",
+             "9,1,kept");
+    js("mark = 6");
+    command(CMD_FORWARD);
+    expect("document.title", "other");
+    CHECK(!kill((pid_t)p[0], SIGKILL));
+    rest(100);
+    command(CMD_BACK);
+    expect("window.mark", "undefined");
+    in_frame("f.contentWindow", "typeof kept", "undefined");
+}
+
+/**
+ * Frames that are strangers to their own server share what they store with each other and with no
+ * other frame of that site.
+ * @return (void)
+ */
+static void bare(void) {
+    long p[4];
+    apart();
+    page("/in", "in" OBEYS);
+    page("/top", "<iframe credentialless src='~b~/in'></iframe><iframe credentialless "
+                 "src='~b~/in'></iframe><iframe src='~b~/in'></iframe>");
+    go("~a~/top");
+    CHECK(frames_of(0, p, 4) == 3);
+    in_frame("frames[0]", "localStorage.lone = 7, credentialless", "true");
+    in_frame("frames[1]", "credentialless + String(localStorage.lone)", "true7");
+    in_frame("frames[2]", "credentialless + String(localStorage.lone)", "falseundefined");
+}
+
+/**
+ * What only shows how a page and its frames come and go all at once does not end anything.
+ * @return (void)
+ */
+static void at_bad_times(void) {
+    long p[8];
+    apart();
+    page("/in", "in" OBEYS "<script>setInterval(() => { parent.postMessage(1, '*'); "
+                "history.replaceState(0, '', '?' + Math.random()) }, 1)</script>");
+    page("/top", FRAMED "<script>onmessage = () => 0; setInterval(() => { f.src = Math.random() < "
+                        ".5 ? '~b~/in' : Math.random() < .5 ? '/in' : 'about:blank'; if "
+                        "(Math.random() < .3) { f.remove(); document.body.append(f) } }, "
+                        "9)</script>");
+    for (int i = 0; i < 6; i++) {
+        go(i % 2 ? "~a~/top" : "~h~/top");
+        rest(200);
+        CHECK(process_of(0));
+        if (i == 3 && frames_of(0, p, 8) && p[0] > 1)
+            kill((pid_t)p[0], SIGKILL);
+        if (i == 4)
+            command(CMD_BACK);
+        if (i == 5)
+            command(CMD_RELOAD);
+    }
+    go("~a~/r?body=<title>over</title>");
+    expect("document.title", "over");
+}
+
+static const Case cases[] = {
+    RUN("a frame of another site has a process of its own", own_process),
+    RUN("its picture is in that of the page", painted),
+    RUN("clicks and keys go where they are for", typed),
+    RUN("the Tab key goes through frames", tabs),
+    RUN("the wheel goes on to the page", wheel),
+    RUN("windows of other processes", windows),
+    RUN("messages and ports", messages),
+    RUN("ways of a frame, back and forth", ways),
+    RUN("a frame sends the tab elsewhere", sends_tab),
+    RUN("a site around another one and itself", in_turn),
+    RUN("many frames share few processes", shared),
+    RUN("a frame whose process ends", ends),
+    RUN("headers, sandbox and allow", limits),
+    RUN("files to be saved", saves),
+    RUN("the policy of the page around it", policy),
+    RUN("what is stored stays apart", kept_apart),
+    RUN("find and select", found),
+    RUN("full screen", filled),
+    RUN("a screen reader", read_aloud),
+    RUN("bare frames", bare),
+    RUN("Back wakes frames too", rested),
+    RUN("all at once", at_bad_times),
+};
+SUITE_MAIN("frames", cases)
