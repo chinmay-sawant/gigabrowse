@@ -1,0 +1,238 @@
+#include "engine.h"
+#include "server.h"
+#include "../sandbox/children.h"
+#include "../test.h"
+
+#if defined(__APPLE__)
+#define SANDBOXES true
+#else
+#define SANDBOXES false
+#endif
+
+static char top_page[900];
+static Route routes[] = {
+    {"/in", "text/html",
+     "<body style='margin:0;background:#00a000'><script>n = 0; say = w => parent.postMessage(w, "
+     "'*'); go = () => navigator.geolocation.getCurrentPosition(p => say('at ' + "
+     "p.coords.latitude), e => say('no ' + e.code)); onmessage = e => eval(e.data)</script>",
+     0, 0, NULL, 0},
+    {"/top", "text/html", top_page, 0, 0, NULL, 0},
+    {.path = NULL}};
+
+static struct {
+    int asked;
+    u32 ticket, what;
+    char origin[100];
+    PermState is;
+} user;
+
+/**
+ * PageHost.permission.
+ * @param ud (void*)
+ * @param origin (Str)
+ * @param what (Permission)
+ * @return (PermState)
+ */
+static PermState h_permission(void* ud, Str origin, Permission what) {
+    return what == PERM_LOCATION ? user.is : PERM_BLOCK;
+}
+
+/**
+ * PageHost.ask: note the question.
+ * @param ud (void*)
+ * @param a (const PageAsk*)
+ * @return (bool)
+ */
+static bool h_ask(void* ud, const PageAsk* a) {
+    user.asked++;
+    user.ticket = a->ticket;
+    user.what   = a->what;
+    snprintf(user.origin, sizeof user.origin, STR_FMT, STR_ARG(a->origin));
+    return true;
+}
+
+/**
+ * PageHost.locate.
+ * @param ud (void*)
+ * @param on (bool)
+ * @return (void)
+ */
+static void h_locate(void* ud, bool on) {}
+
+static const PageHost host = {.permission = h_permission, .ask = h_ask, .locate = h_locate};
+
+/**
+ * Give a page some time.
+ * @param p (Page*)
+ * @param ms (int)
+ * @return (void)
+ */
+static void run_for(Page* p, int ms) {
+    for (const f64 end = now_ms() + ms; now_ms() < end;) {
+        page_step(p, 5);
+        os_sleep(1);
+    }
+}
+
+/**
+ * Wait until an expression gives a text.
+ * @param p (Page*)
+ * @param code (const char*)
+ * @param want (const char*)
+ * @return (bool)
+ */
+static bool gives(Page* p, const char* code, const char* want) {
+    Buf b   = {0};
+    bool ok = false;
+    for (const f64 end = now_ms() + 15000; !ok && now_ms() < end;) {
+        run_for(p, 10);
+        b.n = 0;
+        page_eval(p, str_c(code), &b);
+        ok = str_eq(buf_str(&b), str_c(want));
+    }
+    if (!ok)
+        fprintf(stderr, "  %s is " STR_FMT ", not %s\n", code, STR_ARG(buf_str(&b)), want);
+    buf_free(&b);
+    return ok;
+}
+
+/**
+ * Open the page with the frame.
+ * @param b (Browser*)
+ * @return (Page*)
+ */
+static Page* open_top(Browser* b) {
+    char url[100];
+    i64 of[2] = {0};
+    Page* p   = page_new(b, &host, 400, 300, 1);
+    snprintf(url, sizeof url, "http://a.localhost:%d/top", srv_port);
+    page_navigate(p, str_c(url));
+    CHECK(gives(p, "window.there", "1"));
+    CHECK(page_frame_processes(p, of, 2) == 2 && of[0] && of[0] != page_process(p));
+    return p;
+}
+
+/**
+ * Tell whether a pixel has a colour, but for rounding.
+ * @param s (const Surface*)
+ * @param x (int)
+ * @param y (int)
+ * @param want (u32) 0xRRGGBB
+ * @return (bool)
+ */
+static bool is(const Surface* s, int x, int y, u32 want) {
+    const u32 px = s->px[y * s->stride + x];
+    bool ok      = true;
+    for (int at = 0; at < 24; at += 8)
+        ok &= abs((int)(px >> at & 255) - (int)(want >> at & 255)) < 6;
+    if (!ok)
+        fprintf(stderr, "  at %d, %d is %06x, not %06x\n", x, y, px & 0xffffff, want);
+    return ok;
+}
+
+/**
+ * The frame is in the picture on the screen, in one of all of the page, on paper and in the file.
+ * @param p (Page*)
+ * @return (void)
+ */
+static void test_pictures(Page* p) {
+    Surface* s = surface_new(400, 300);
+    page_settle(p);
+    page_paint(p, s);
+    CHECK(is(s, 50, 50, 0x00a000) && is(s, 150, 50, 0xffffff) && is(s, 20, 20, 0xff0000));
+    page_paint_part(p, (Rect){0, 0, 400, 300}, 1, s);
+    CHECK(is(s, 50, 50, 0x00a000) && is(s, 150, 50, 0xffffff) && is(s, 20, 20, 0xff0000));
+    const PrintSetup set = {
+        .w = 400, .h = 600, .scale = 1, .margins = PRINT_MARGINS_NONE, .backgrounds = true};
+    CHECK(page_print_begin(p, &set));
+    while (page_print_loading(p))
+        os_sleep(1);
+    CHECK(page_print_layout(p, &set) >= 1);
+    Surface* paper = surface_new(400, 600);
+    page_print_paint(p, 0, paper);
+    CHECK(is(paper, 50, 50, 0x00a000) && is(paper, 20, 20, 0xff0000));
+    Buf file = {0};
+    CHECK(page_print_pdf(p, NULL, &file));
+    CHECK(str_starts(buf_str(&file), S("%PDF-")) && str_find(buf_str(&file), S("/Image")) > 0);
+    buf_free(&file);
+    page_print_end(p);
+    surface_free(paper);
+    surface_free(s);
+}
+
+/**
+ * A question of a frame names the tab, and the answer and the position go to that frame alone; one
+ * whose element does not allow it asks nobody.
+ * @param p (Page*)
+ * @return (void)
+ */
+static void test_questions(Page* p) {
+    char origin[100];
+    Buf b = {0};
+    snprintf(origin, sizeof origin, "http://a.localhost:%d", srv_port);
+    user.is = PERM_ASK;
+    page_eval(p, S("g.contentWindow.postMessage('go()', '*')"), &b);
+    CHECK(gives(p, "'' + heard", "no 1"));
+    CHECK(!user.asked);
+    page_eval(p, S("heard.length = 0; f.contentWindow.postMessage('go()', '*')"), &b);
+    for (int i = 0; i < 200 && !user.asked; i++)
+        run_for(p, 10);
+    CHECK(user.asked == 1 && user.what == PERM_BIT(PERM_LOCATION) && !strcmp(user.origin, origin));
+    user.is = PERM_ALLOW;
+    page_answer(p, user.ticket, user.what);
+    run_for(p, 200);
+    page_located(p, &(GeoFix){.lat = 12, .lon = 7, .accuracy = 1});
+    CHECK(gives(p, "'' + heard", "at 12"));
+    buf_free(&b);
+}
+
+/**
+ * Two browsers, as those of private windows are, have no process in common.
+ * @param p (const Page*) of the first
+ * @return (void)
+ */
+static void test_apart(const Page* p) {
+    Browser* b = browser_new(&(BrowserConfig){.insecure_test_mode = true, .apart = true});
+    browser_use_processes(b, true);
+    browser_split_frames(b, true);
+    Page* q = open_top(b);
+    i64 one[2], two[2];
+    page_frame_processes(p, one, 2);
+    page_frame_processes(q, two, 2);
+    CHECK(one[0] != two[0] && page_process(p) != page_process(q));
+    CHECK(one[0] == one[1] && two[0] == two[1]);
+    page_free(q);
+    browser_free(b);
+}
+
+/**
+ * Run all of it.
+ * @param argc (int)
+ * @param argv (char**)
+ * @return (int)
+ */
+int main(int argc, char** argv) {
+    if (!SANDBOXES)
+        return 0;
+    srv_start(routes);
+    snprintf(top_page, sizeof top_page,
+             "<body style=margin:0><script>there = 0; heard = []; onmessage = e => "
+             "heard.push(e.data); onload = () => there = 1</script><iframe id=f allow=geolocation "
+             "style='border:0;display:block' width=100 height=100 "
+             "src='http://b.localhost:%d/in'></iframe><div style='position:absolute;left:10px;"
+             "top:10px;width:20px;height:20px;background:#f00'></div><iframe id=g width=50 "
+             "height=50 src='http://b.localhost:%d/in'></iframe>",
+             srv_port, srv_port);
+    use_program(argv[0], "browser-child");
+    Browser* b = browser_new(&(BrowserConfig){.insecure_test_mode = true});
+    browser_use_processes(b, true);
+    browser_split_frames(b, true);
+    Page* p = open_top(b);
+    test_pictures(p);
+    test_questions(p);
+    test_apart(p);
+    page_free(p);
+    browser_free(b);
+    sandbox_cool();
+    TEST_DONE();
+}
