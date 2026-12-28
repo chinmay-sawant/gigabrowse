@@ -6557,13 +6557,13 @@ static bool pages_apart(void) {
 }
 
 /**
- * Tell whether frames of other sites live in processes of their own too, where pages do: only when
- * BROWSER_FRAMES says so.
+ * Tell whether frames of other sites live in processes of their own too, where pages do: unless
+ * BROWSER_FRAMES is 0.
  * @return (bool)
  */
 static bool frames_apart(void) {
     const char* say = getenv("BROWSER_FRAMES");
-    return say && *say && strcmp(say, "0") != 0;
+    return !say || strcmp(say, "0") != 0;
 }
 
 /**

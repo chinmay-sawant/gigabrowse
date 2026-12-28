@@ -5,7 +5,7 @@ What is missing or weak. Sandbox gaps: [SANDBOX.md](SANDBOX.md). Other systems: 
 ## Security
 
 - Not reviewed by an outside party. Use a scratch profile, not for banking or mail.
-- On macOS, frames of other sites share their page's process (`BROWSER_FRAMES=1` separates them; not reviewed).
+- On macOS, frames of other sites have processes of their own (`BROWSER_FRAMES=0` joins them to their page's); no outside review.
 - `BROWSER_PROCESSES=0` turns page processes off, `BROWSER_NETWORK_PROCESS=0` the network process.
 - The script compiler needs executable memory. `JS_JIT=0` turns it off, `JS_WASM=0` for WebAssembly; `make JIT=0` never maps such memory.
 - A space lock that shares sign-ins with an unlocked space only hides. The lock does not protect against a program acting as this one. Downloads, bookmarks, favorites and earlier history stay visible.

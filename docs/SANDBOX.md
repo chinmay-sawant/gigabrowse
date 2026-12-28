@@ -13,7 +13,7 @@ The design is ahead of the browser, and no outside party has reviewed it.
 | VP8, and AV1 without a hardware decoder | confined process per video |
 | PDF files | confined process per file |
 | Pages | a renderer per site on macOS; `BROWSER_PROCESSES=0` turns it off. Linux, Windows: off, not tried |
-| Frames of other sites | in the page's process. `BROWSER_FRAMES=1` separates them (macOS, not reviewed) |
+| Frames of other sites | a renderer per site on macOS; `BROWSER_FRAMES=0` keeps them in the page's process (not reviewed) |
 | Connections (HTTP, TLS, WebSockets, DNS, decompression) | network process on macOS and Linux, `BROWSER_NETWORK_PROCESS=0` turns it off. Linux without namespaces and Landlock, Windows, Android: browser process |
 | "Connect a Phone" (TLS, packets, codes in messages) | confined process without network on macOS and Linux; where Linux cannot confine it, the feature stays off |
 | Proxy scripts | confined process with the interpreter only |
@@ -23,7 +23,7 @@ The design is ahead of the browser, and no outside party has reviewed it.
 
 A missing child program is reported on stderr and the browser does the work itself.
 
-So on macOS a hole in the script engine, layout or file readers ends in a process without rights that holds one site and the frames in its pages. A hole in HTTP, TLS or QUIC ends in the network process. A hole in what the browser reads from either, or from a cookie or header, ends in the browser process with your rights.
+So on macOS a hole in the script engine, layout or file readers ends in a process without rights that holds one site. A hole in HTTP, TLS or QUIC ends in the network process. A hole in what the browser reads from either, or from a cookie or header, ends in the browser process with your rights.
 
 ## Child processes
 
@@ -53,7 +53,7 @@ A child starts without environment, arguments or open files beside its channel. 
 The browser process keeps windows, tabs, history, network caches, cookies, stored data, databases, permissions, passwords, downloads and clipboard. A renderer has documents, scripts, workers, layout and painting.
 
 - The browser picks the process from the address of the answer. Tabs of one site share it. No header or policy a site sends brings its documents into the browser process (`tests/suite/processes.c`). Internal pages, typed `data:` and `file:` addresses and frames around PDF and video files are drawn in the browser process.
-- A window opened by script stays in its opener's process while one holds the other, also across sites. With `BROWSER_FRAMES=1` it moves to the process of each site it visits; messages, `close` and `location` go through the browser (`far_ties.c`).
+- A window opened by script stays in its opener's process while one holds the other, also across sites. Where frames of other sites are separate, it moves to the process of each site it visits; messages, `close` and `location` go through the browser (`far_ties.c`).
 - "The user just did something" is noted by the browser, never told by the renderer.
 - Painting goes through shared memory; the browser checks a copy of the description (`far_scene.c`, `tests/engine/scene_test.c`).
 - Files chosen by the user reach a page as bytes, not paths.
@@ -61,13 +61,13 @@ The browser process keeps windows, tabs, history, network caches, cookies, store
 - Developer tools talk to the browser process; answers and events of a renderer count only for its own tab.
 - A renderer that ends or breaks a rule takes down the tabs of its site only, which offer Reload.
 
-## Frames in processes of their own (off)
+## Frames in processes of their own
 
-With `BROWSER_FRAMES=1` the browser compares the site of the answer with the renderer's sites and sends another site's document to its own process; no renderer has a say. Each process gets only its frame's pixels, input and typed text. `postMessage` origins are checked by the browser. No two sites share a process. A tab gets 64 frame processes at most, a `Browser` 200; a frame beyond that shows an error. Of a window of another site only the window itself is known (no `opener.parent`, no `w.frames`).
+The browser compares the site of the answer with the renderer's sites and sends another site's document to its own process; no renderer has a say. Each process gets only its frame's pixels, input and typed text. `postMessage` origins are checked by the browser. No two sites share a process. A tab gets 64 frame processes at most, a `Browser` 200; a frame beyond that shows an error. A window finds its opener's frames only when its process already has a frame in that tab, and the `parent` of such a frame is not `===` its `opener`.
 
 Cost on macOS, medians of 5: 30 frames of 30 sites take 493 MB and 135 ms, against 148 MB and 46 ms in one process.
 
-Frames stay with the page when they are same site, `about:blank`, `srcdoc`, `data:`, `blob:`, while developer tools are attached, on Linux and Windows, or with `BROWSER_PROCESSES=0`.
+Frames stay with the page when they are same site, `about:blank`, `srcdoc`, or `data:` or `blob:` addresses that the page made, while developer tools are attached, on Linux and Windows, or with `BROWSER_PROCESSES=0` or `BROWSER_FRAMES=0`. A frame of another site that sends itself to a `data:` address shows nothing.
 
 ## Network process
 
@@ -106,10 +106,10 @@ Cross-origin answers without CORS are passed only as pictures, sound, fonts, scr
 
 ## What is left open
 
-Frames of other sites are not separate by default, and the sandbox has had no attacks, long fuzzing or bug bounty against it. Also:
+The sandbox has had no attacks, long fuzzing or bug bounty against it. Also:
 
-- A renderer can, after a click in its page, open a window, lead it to any site and read the result with your cookies. **This is the widest gap.** `BROWSER_FRAMES=1` closes it.
-- Frames mode: no service worker answers for the frame's document; no drag and drop or touch into frames; frames print as pictures; `CryptoKey`, `ImageBitmap` and streams do not cross processes.
+- With `BROWSER_FRAMES=0`, and on Linux and Windows, a renderer can, after a click in its page, open a window, lead it to any site and read the result with your cookies.
+- Frames of other sites in their own processes: no service worker answers for the frame's document; nothing can be dragged between a frame and what is around it, and touch does not reach into frames; frames print as pictures; `CryptoKey`, `ImageBitmap` and streams do not cross processes.
 - Kernel attacks through allowed calls (macOS exempts about twenty from filters).
 - A child can use processor time and memory up to its limit (3 GB decoder, 8 GB renderer) and signal by timing.
 - The network process can reach any address, the local network included.

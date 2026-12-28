@@ -1014,8 +1014,29 @@ static void drag_gone(void) {
     }
 }
 
+/**
+ * Frames of other sites have processes of their own without being asked for, and BROWSER_FRAMES=0
+ * puts them back.
+ * @return (void)
+ */
+static void switched(void) {
+    static const char* const env[] = {NULL, "BROWSER_FRAMES=0"};
+    setenv("BROWSER_PROCESSES", "1", 1);
+    unsetenv("BROWSER_FRAMES");
+    for (size_t i = 0; i < ARRAY_LEN(env); i++) {
+        browser_quit();
+        browser_start((Start){.env = env[i]});
+        page("/in", "in");
+        page("/top", FRAMED);
+        go("~a~/top");
+        long p[2];
+        CHECK(frames_of(0, p, 2) == (i ? 0 : 1));
+    }
+}
+
 static const Case cases[] = {
     RUN("a frame of another site has a process of its own", own_process),
+    RUN("on unless switched off", switched),
     RUN("its picture is in that of the page", painted),
     RUN("clicks and keys go where they are for", typed),
     RUN("the Tab key goes through frames", tabs),
