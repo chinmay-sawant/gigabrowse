@@ -22,17 +22,25 @@ static struct {
 } pip;
 
 /**
+ * Say what the page of a tab has to play, heard or not.
+ * @param t (const Tab*)
+ * @param in (AvInfo*)
+ * @return (bool) false: nothing
+ */
+static bool page_has_media(const Tab* t, AvInfo* in) {
+    bool on = false;
+    if (t->page)
+        PG(on = page_media_info(tab_web_page(t), in, NULL));
+    return on;
+}
+
+/**
  * Say all about what a tab plays or could go on with.
  * @param t (const Tab*)
  * @param in (AvInfo*)
  * @return (bool) false: nothing
  */
-bool playing_in(const Tab* t, AvInfo* in) {
-    bool on = false;
-    if (t->playing && t->page)
-        PG(on = page_media_info(tab_web_page(t), in, NULL));
-    return on;
-}
+bool playing_in(const Tab* t, AvInfo* in) { return t->playing && page_has_media(t, in); }
 
 /**
  * Tell whether a tab is to be seen in its window.
@@ -79,8 +87,7 @@ void player_changed(void* ud) {
     if (!t->win)
         return;
     const u8 was  = t->playing;
-    t->playing    = 1;
-    const bool on = playing_in(t, &in);
+    const bool on = page_has_media(t, &in) && av_heard(&in);
     t->playing    = !on ? 0 : in.paused ? 1 : 2;
     if (t->playing == 2 && was != 2)
         t->play_t = now_ms();
@@ -268,7 +275,7 @@ void player_show(Tab* t) {
  */
 static Tab* pip_wish(Win* w, AvInfo* in) {
     Tab* t = win_tab(w);
-    if (t && playing_in(t, in) && in->may_pip)
+    if (t && page_has_media(t, in) && in->may_pip)
         return t;
     if (pip.tab && pip.tab->win && playing_in(pip.tab, in))
         return pip.tab;

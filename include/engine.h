@@ -580,6 +580,15 @@ typedef struct AvInfo {
     bool again;
 } AvInfo;
 
+/**
+ * Tell whether a player is heard, would be when it goes on, or is in the small window.
+ * @param in (const AvInfo*)
+ * @return (bool)
+ */
+static inline bool av_heard(const AvInfo* in) {
+    return in->pip || (in->audio && !in->muted && in->volume > 0);
+}
+
 typedef enum {
     AV_TOGGLE,
     AV_PLAY,

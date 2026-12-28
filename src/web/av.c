@@ -848,8 +848,8 @@ void av_metadata(Media* m, MediaFeed feed, f64 duration, bool pictures, bool sou
         media_tap_block(m->tap, m->cross);
         media_player_tap(m->p, m->tap);
     }
-    m->duration = NAN;
-    m->ready    = HAVE_METADATA;
+    m->duration = m->stopped = NAN;
+    m->ready                 = HAVE_METADATA;
     av_duration(m, duration);
     av_size(m, w, h);
     av_soon(m, "loadedmetadata");
@@ -902,11 +902,12 @@ static void unload(Media* m) {
  * @return (void)
  */
 void av_fail(Media* m, int code, const char* msg) {
-    MediaErr* x = web_obj_new(m->w, WI_MediaError, sizeof *x);
-    x->code     = code;
-    x->msg      = str_c(msg);
-    m->error    = x->o.self;
-    m->stopped  = code != ERR_SOURCE && (m->file || m->hls) ? av_time(m) : NAN;
+    MediaErr* x     = web_obj_new(m->w, WI_MediaError, sizeof *x);
+    x->code         = code;
+    x->msg          = str_c(msg);
+    m->error        = x->o.self;
+    const f64 retry = m->stopped;
+    m->stopped      = code != ERR_SOURCE && (m->file || m->hls) ? av_time(m) : retry;
     av_close(m);
     if (!isnan(m->stopped))
         m->start = m->stopped;
@@ -1360,7 +1361,7 @@ void av_start(Media* m) {
         if (isnan(at) || !e)
             return;
         media_load(m->w, e);
-        m->start = at;
+        m->start = m->stopped = at;
     }
     const bool delayed = m->delayed;
     av_play(m);

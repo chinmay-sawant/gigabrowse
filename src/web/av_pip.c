@@ -600,16 +600,16 @@ bool web_av_any(const Web* w) { return w->avs != NULL; }
 Element* web_av_current(Web* w) {
     const Media* best = NULL;
     int rank          = 0;
-    for (const Media* m = w->avs; m; m = m->next) {
+    for (Media* m = w->avs; m; m = m->next) {
         if (!m->p || !m->started || !js_is_null(m->error) || !js_is_live(w->rt->rt, m->s.self))
             continue;
-        const bool loud = m->sounds && !m->muted && m->volume > 0;
-        const int r     = js_is_object(m->pip)      ? 4
-                          : !loud                   ? 0
-                          : !m->paused && !m->ended ? 3
-                          : m->ended                ? 0
-                          : m->duration > 5         ? 1
-                                                    : 0;
+        const bool loud  = m->sounds && !m->muted && m->volume > 0;
+        const bool going = !m->paused && !m->ended;
+        const int r      = js_is_object(m->pip)           ? 4
+                           : !loud                        ? going && av_pip_allowed(m)
+                           : going                        ? 3
+                           : !m->ended && m->duration > 5 ? 2
+                                                          : 0;
         if (r > rank || (r && r == rank && m->last_play > best->last_play)) {
             best = m;
             rank = r;

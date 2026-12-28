@@ -142,8 +142,9 @@ static void hushed(Win* w) {
     Tab* t[2];
     for (int i = 0; i < 2; i++) {
         space_select(w, i);
-        t[i]                    = win_open(w, S("https://film.example/"), true, -1);
-        *fake_media(t[i]->page) = (AvInfo){.video = true, .started = true, .duration = 60};
+        t[i] = win_open(w, S("https://film.example/"), true, -1);
+        *fake_media(t[i]->page) =
+            (AvInfo){.video = true, .audio = true, .started = true, .duration = 60, .volume = 1};
         player_changed(t[i]);
         CHECK(t[i]->space == i && t[i]->playing == 2);
     }

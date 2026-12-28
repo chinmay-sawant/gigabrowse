@@ -21,6 +21,7 @@ static Route routes[] = {
      "</script>",
      0, 0, NULL, 0},
     {"/v.mp4", "video/mp4", "@binary", 0, 0, NULL, 0},
+    {"/pieces.mp4", "video/mp4", "@binary", 0, 0, NULL, 0},
     {"/t.vtt", "text/vtt",
      "WEBVTT\n\n00:00.000 --> 00:00.500\nFirst\n\n00:00.500 --> 00:09.000\nSecond\n", 0, 0, NULL,
      0},
@@ -154,6 +155,72 @@ static void test_events(void) {
                     "v.networkState"),
            "4 3"));
     page_free(p);
+}
+
+/**
+ * A video that failed is offered again at the second where it stopped, also after a try that
+ * could not load it.
+ * @return (void)
+ */
+static void test_retry(void) {
+    Buf longer   = {0};
+    Str whole    = srv_binary;
+    MouseInfo at = {.x = 200, .y = 100, .detail = 1};
+    AvInfo in;
+    make_file(&longer, MAKE_MP4, 500);
+    srv_binary = buf_str(&longer);
+    Page* p    = fresh();
+    CHECK(is(later(p, "v.muted = true; v.src = '/v.mp4'; await on('canplaythrough'); "
+                      "v.currentTime = 1; await on('seeked'); return 1"),
+             "1"));
+    Element* e = doc_by_id(page_document(p), ATOM("v"));
+    __atomic_store_n(&broken, 1, __ATOMIC_SEQ_CST);
+    CHECK(is(later(p, "v.play(); await on('error'); return v.error.code"), "3"));
+    CHECK(web_av_info(e, &in) && in.again && in.time >= 1);
+    __atomic_store_n(&broken, 0, __ATOMIC_SEQ_CST);
+    srv_binary = S("nothing");
+    page_mouse_button(p, &at, true);
+    page_mouse_button(p, &at, false);
+    CHECK(is(later(p, "await on('error'); return v.error.code"), "4"));
+    CHECK(web_av_info(e, &in) && in.again && in.time >= 1);
+    srv_binary = buf_str(&longer);
+    page_mouse_button(p, &at, true);
+    page_mouse_button(p, &at, false);
+    CHECK(is(later(p, "await on('playing'); return !v.error && v.currentTime >= 1"), "true"));
+    page_free(p);
+    srv_binary = whole;
+    buf_free(&longer);
+}
+
+/**
+ * A silent video is what a tab plays when nothing is heard, and pieces without a stated length
+ * are no live stream.
+ * @return (void)
+ */
+static void test_silent_and_pieces(void) {
+    Page* p = fresh();
+    AvInfo in;
+    Element* e = NULL;
+    CHECK(is(later(p, "v.muted = true; v.loop = true; v.src = '/v.mp4'; await v.play(); return 1"),
+             "1"));
+    CHECK(page_media_info(p, &in, &e) && e && in.may_pip && !av_heard(&in));
+    page_free(p);
+    Buf frag  = {0};
+    Str whole = srv_binary;
+    make_file(&frag, MAKE_FRAG, 5);
+    for (Route* r = routes; r->path; r++)
+        if (!strcmp(r->path, "/pieces.mp4"))
+            r->split = -(int)frag.n;
+    frag.n = 0;
+    make_file(&frag, MAKE_FRAG, 50);
+    srv_binary = buf_str(&frag);
+    p          = fresh();
+    CHECK(is(later(p, "v.src = '/pieces.mp4'; await on('loadedmetadata'); return v.duration"),
+             "Infinity"));
+    CHECK(web_av_info(doc_by_id(page_document(p), ATOM("v")), &in) && !in.live);
+    page_free(p);
+    srv_binary = whole;
+    buf_free(&frag);
 }
 
 /**
@@ -361,6 +428,8 @@ int main(void) {
     test_moved();
     test_controls();
     test_answers();
+    test_retry();
+    test_silent_and_pieces();
     browser_free(B);
     buf_free(&b);
     CHECK(__atomic_load_n(&decoders, __ATOMIC_SEQ_CST) == 0);

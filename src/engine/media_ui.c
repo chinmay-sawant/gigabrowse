@@ -838,7 +838,7 @@ Element* page_media(Page* p, Page** in) {
         AvInfo a;
         if (!e || !web_av_info(e, &a))
             continue;
-        const int r = a.pip ? 3 : !a.paused ? 2 : 1;
+        const int r = a.pip ? 4 : !av_heard(&a) ? 1 : !a.paused ? 3 : 2;
         if (r <= rank)
             continue;
         rank = r;
@@ -884,9 +884,14 @@ bool page_media_info(Page* p, AvInfo* out, Element** e) {
     Element* found = page_media(p, NULL);
     if (found && !web_av_info(found, out))
         found = NULL;
+    AvInfo sound;
+    if ((!found || !av_heard(out)) && audio_of(p, &sound)) {
+        *out = sound;
+        return true;
+    }
     if (e)
         *e = found;
-    return found || audio_of(p, out);
+    return found;
 }
 
 /**
@@ -902,11 +907,15 @@ void page_media_do(Page* p, AvDo what, f64 v) {
         return;
     }
     AvInfo in;
-    Element* e = page_media(p, NULL);
-    Web* w     = e ? NULL : audio_of(p, &in);
-    if (e)
+    Element* e = NULL;
+    if (!page_media_info(p, &in, &e))
+        return;
+    if (e) {
         web_av_do(e, what, v);
-    else if (w && (what == AV_TOGGLE || what == AV_PLAY || what == AV_PAUSE))
+        return;
+    }
+    Web* w = audio_of(p, &in);
+    if (w && (what == AV_TOGGLE || what == AV_PLAY || what == AV_PAUSE))
         web_audio_hold(w, what == AV_PAUSE || (what == AV_TOGGLE && !in.paused));
 }
 

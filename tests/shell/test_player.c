@@ -16,6 +16,8 @@
 static Tab* film(Win* w, const char* url) {
     Tab* t               = win_open(w, str_c(url), true, -1);
     *fake_media(t->page) = (AvInfo){.video    = true,
+                                    .audio    = true,
+                                    .volume   = 1,
                                     .may_pip  = true,
                                     .started  = true,
                                     .time     = 5,
@@ -299,6 +301,23 @@ static void long_host(Win* w) {
 }
 
 /**
+ * A silent video is no player of the sidebar, but the command puts it into the small window.
+ * @param w (Win*)
+ * @return (void)
+ */
+static void silent(Win* w) {
+    Tab* t                     = film(w, "http://silent.test/");
+    fake_media(t->page)->muted = true;
+    player_changed(t);
+    CHECK(t->playing == 0 && player_can_pip(w));
+    win_command(w, CMD_PIP);
+    CHECK(pip_size().w > 0 && fake_media(t->page)->pip && t->playing == 2);
+    win_command(w, CMD_PIP);
+    CHECK(pip_size().w == 0 && t->playing == 0);
+    win_close_tab(w, tabs_find(w, t));
+}
+
+/**
  * Run all tests.
  * @return (int)
  */
@@ -317,6 +336,7 @@ int main(void) {
     small_window(w);
     in_private(w);
     behind_a_lock(w);
+    silent(w);
     shapes();
     app_free();
     CHECK(scratch_free(dir));

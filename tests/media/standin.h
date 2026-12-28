@@ -11,7 +11,7 @@ typedef struct Fake {
 } Fake;
 
 static int decoders, frames, decoded;
-static int astray;
+static int astray, broken;
 static void* fake_native;
 
 /**
@@ -55,6 +55,8 @@ static void fake_release(MediaFrame* f) {
  */
 static bool fake_decode(void* dec, const MediaPacket* p, bool show) {
     Fake* d = dec;
+    if (__atomic_load_n(&broken, __ATOMIC_SEQ_CST))
+        return false;
     __atomic_add_fetch(&decoded, 1, __ATOMIC_SEQ_CST);
     if (p->fmt->w != d->w || (!p->key && fabs(p->dts - d->next) > 1e-6))
         __atomic_add_fetch(&astray, 1, __ATOMIC_SEQ_CST);
