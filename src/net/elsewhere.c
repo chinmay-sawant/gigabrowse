@@ -184,6 +184,7 @@ void net_response_clear(NetResponse* r) {
     headers_free(&r->raw_headers);
     url_free(&r->url);
     url_free(&r->raw_url);
+    str_free(&r->raw_via);
     *r = (NetResponse){0};
 }
 
@@ -246,6 +247,7 @@ void net_response_put(const NetResponse* r, bool full, Buf* out) {
     ser_str(out, r->status_text);
     ser_str(out, r->url.href);
     ser_str(out, r->raw_url.href);
+    ser_str(out, r->raw_via);
     ser_str(out, r->protocol ? str_c(r->protocol) : S(""));
     put_headers(&r->headers, true, out);
     put_headers(&r->raw_headers, full, out);
@@ -304,6 +306,7 @@ bool net_response_get(Str bytes, NetResponse* out) {
     out->status_text    = str_own(rd_str(&r));
     get_url(&r, &out->url);
     get_url(&r, &out->raw_url);
+    out->raw_via       = str_own(rd_str(&r));
     const Str protocol = rd_str(&r);
     for (size_t i = 0; i < ARRAY_LEN(protocols); i++)
         if (str_eq(protocol, str_c(protocols[i])))

@@ -174,6 +174,7 @@ typedef struct NetResponse {
     Headers raw_headers;
     Headers raw_sent;
     Url raw_url;
+    Str raw_via;
     bool raw_redirected;
     bool raw_crossed;
     bool raw_mixed;

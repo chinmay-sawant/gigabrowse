@@ -66,6 +66,8 @@ bool page_fullscreen(Page* p) { return false; }
     "data:image/"                                                                                  \
     "png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+"                     \
     "M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+static char g_away[64], g_back[64], g_away_f[64], g_back_f[64];
+
 static const Route routes[] = {
     {"/order", "text/html",
      LOG_EVENTS "<body id=body><script>log('inline1')</script><script id=d1 src=/slow.js "
@@ -187,6 +189,14 @@ static const Route routes[] = {
      "Content-Security-Policy: script-src 'nonce-n'; img-src 'self'; style-src 'none', frame-src "
      "'none'\r\nContent-Security-Policy: object-src 'none'\r\n",
      0},
+    {"/csp-hops", "text/html",
+     LOG_EVENTS "<img id=i src=/away><img id=j src=/stay><iframe id=f src=/away-f></iframe>", 0, 0,
+     "Content-Security-Policy: img-src 'self'; frame-src 'self'\r\n", 0},
+    {"/away", "text/plain", "", 0, 302, g_away, 0},
+    {"/back", "text/plain", "", 0, 302, g_back, 0},
+    {"/away-f", "text/plain", "", 0, 302, g_away_f, 0},
+    {"/back-f", "text/plain", "", 0, 302, g_back_f, 0},
+    {"/stay", "text/plain", "", 0, 302, "Location: /pic\r\n", 0},
     {"/csp-hash", "text/html", "<script>log('hashed')</script><script>log('other')</script>", 0, 0,
      "Content-Security-Policy: script-src 'unsafe-inline' "
      "'sha256-kaUotn+dde26Hq+yY1HzcJZ3VmJdl/D4SSx523xIPGA='\r\n",
@@ -1208,6 +1218,11 @@ static void t_csp(void) {
     CHECK_STR(ev(p, "frame(0, 'typeof who')"), S("undefined"));
     CHECK(strcmp(ev(p, "width('p')").p, "10") != 0);
     fake_log.n = 0;
+    go(p, "/csp-hops");
+    CHECK(logged("error@#i") && !logged("load@#i") && logged("load@#j"));
+    CHECK(logged("securitypolicyviolation@"));
+    CHECK_STR(ev(p, "frame(0, 'typeof who')"), S("undefined"));
+    fake_log.n = 0;
     go(p, "/csp-meta");
     LOGGED("before fast");
     go(p, "/csp-hash");
@@ -1491,6 +1506,10 @@ static void t_owners(void) {
  */
 int main(void) {
     srv_start(routes);
+    snprintf(g_away, sizeof g_away, "Location: http://b.localhost:%d/back\r\n", srv_port);
+    snprintf(g_back, sizeof g_back, "Location: http://a.localhost:%d/pic\r\n", srv_port);
+    snprintf(g_away_f, sizeof g_away_f, "Location: http://b.localhost:%d/back-f\r\n", srv_port);
+    snprintf(g_back_f, sizeof g_back_f, "Location: http://a.localhost:%d/child\r\n", srv_port);
     B = browser_new(&(BrowserConfig){.insecure_test_mode = true});
     t_order();
     t_frames();

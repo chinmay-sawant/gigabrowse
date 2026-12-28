@@ -761,6 +761,21 @@ bool csp_url(View* v, Str dest, Str url, Element* e, bool parser, Str asked) {
 }
 
 /**
+ * Take the next of the origins that redirects went through (NetResponse.raw_via).
+ * @param rest (Str*) what is left of the list
+ * @param one (Str*) set to the origin
+ * @return (bool) false when there is none left
+ */
+bool csp_next_hop(Str* rest, Str* one) {
+    if (!rest->n)
+        return false;
+    ptrdiff_t end = str_find_ch(*rest, '\n');
+    *one          = end < 0 ? *rest : str_sub(*rest, 0, (size_t)end);
+    *rest         = str_sub(*rest, one->n + 1, rest->n);
+    return true;
+}
+
+/**
  * Tell whether policies let a worker load url as dest; nobody hears of a refusal.
  * @param c (const Csp*) or NULL
  * @param dest (Str)

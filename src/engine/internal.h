@@ -974,6 +974,7 @@ void view_forgo(View* v);
 bool view_engaged(const View* v);
 
 int csp_peek(View* v, Str dest, Str url, Str nonce, Str integrity);
+bool csp_next_hop(Str* rest, Str* one);
 bool csp_evals(const Csp* c);
 bool csp_allows(const Csp* c, Str dest, Str url, bool redirected);
 Csp* csp_add(Csp* c, Str text, const Url* self, bool report_only, bool meta);

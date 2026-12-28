@@ -125,8 +125,13 @@ static bool refuses_frame(Nav* n, const NetResponse* r) {
             deny |= !site_same(q->v->site, s);
         site_unref(s);
     }
-    if (r->raw_redirected && live(parent->v))
-        deny |= !csp_url(parent->v, S("iframe"), r->raw_url.href, NULL, false, n->url);
+    if (r->raw_redirected && live(parent->v)) {
+        Str rest = r->raw_via, hop;
+        bool may = true;
+        while (may && csp_next_hop(&rest, &hop))
+            may = csp_url(parent->v, S("iframe"), hop, NULL, false, n->url);
+        deny |= !may || !csp_url(parent->v, S("iframe"), r->raw_url.href, NULL, false, n->url);
+    }
     return deny;
 }
 

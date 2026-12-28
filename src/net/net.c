@@ -131,6 +131,7 @@ void response_free(NetResponse* r) {
     headers_free(&r->raw_sent);
     url_free(&r->url);
     url_free(&r->raw_url);
+    str_free(&r->raw_via);
     free(r->raw_proxy);
     free(r);
 }

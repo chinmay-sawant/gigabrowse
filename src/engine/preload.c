@@ -40,6 +40,7 @@ NetResponse* resp_copy(const NetResponse* r) {
     NetResponse* c = xcalloc(1, sizeof *c);
     *c             = *r;
     c->status_text = own(r->status_text);
+    c->raw_via     = own(r->raw_via);
     c->url = c->raw_url = (Url){0};
     c->headers = c->raw_headers = (Headers){0};
     if (r->url.href.p)
@@ -60,6 +61,7 @@ void resp_free(NetResponse* r) {
     if (!r)
         return;
     drop_own(&r->status_text);
+    drop_own(&r->raw_via);
     url_free(&r->url);
     url_free(&r->raw_url);
     headers_free(&r->headers);

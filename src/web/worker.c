@@ -920,6 +920,7 @@ static void piece_free(void* p) {
     Piece* x = p;
     if (x->kind == P_HEADERS) {
         free((char*)x->resp.status_text.p);
+        free((char*)x->resp.raw_via.p);
         headers_free(&x->resp.headers);
         headers_free(&x->resp.raw_headers);
         if (x->resp.url.href.p)
@@ -1067,6 +1068,7 @@ static void up_headers(void* ud, const NetResponse* n) {
     Piece* x            = piece(ud, P_HEADERS);
     x->resp             = *n;
     x->resp.status_text = dup(n->status_text);
+    x->resp.raw_via     = dup(n->raw_via);
     x->resp.headers = x->resp.raw_headers = (Headers){0};
     copy_headers(&x->resp.headers, &n->headers);
     copy_headers(&x->resp.raw_headers, &n->raw_headers);

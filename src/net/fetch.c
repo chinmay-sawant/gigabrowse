@@ -318,6 +318,24 @@ static void edit_answer(Fetch* f) {
 static const Headers* head_seen(const Fetch* f) { return f->seen.n ? &f->seen : &f->rh; }
 
 /**
+ * Note the origins that a chain of redirects went through between its first and its last address,
+ * a line each.
+ * @param f (const Fetch*)
+ * @param p (NetResponse*)
+ * @return (void)
+ */
+static void note_via(const Fetch* f, NetResponse* p) {
+    Buf b = {0};
+    for (size_t i = 1; i + 1 < f->urls.n; i++) {
+        url_origin(&f->urls.p[i], &b);
+        buf_putc(&b, '\n');
+    }
+    if (b.n)
+        p->raw_via = str_own(buf_str(&b));
+    buf_free(&b);
+}
+
+/**
  * Note in an answer what was sent for it, if the host wants to know.
  * @param f (const Fetch*)
  * @param p (NetResponse*)
@@ -2478,6 +2496,7 @@ static void send_headers(Fetch* f, RespType type) {
     note_sent(f, p);
     url_copy(u, &p->raw_url);
     p->raw_redirected = f->urls.n > 1;
+    note_via(f, p);
     for (size_t i = 1; i < f->urls.n; i++)
         p->raw_crossed |= !url_same_origin(&f->urls.p[0], &f->urls.p[i]);
     for (size_t i = 0; i < f->urls.n; i++)

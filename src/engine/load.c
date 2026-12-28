@@ -65,6 +65,20 @@ static bool policy_lets(Req* q, View* v, Str url, bool redirected) {
 }
 
 /**
+ * Tell whether the policies let a request have gone by all the addresses that led to its answer.
+ * @param q (Req*)
+ * @param r (const NetResponse*) of one that was redirected or answered by a service worker
+ * @return (bool)
+ */
+static bool route_lets(Req* q, const NetResponse* r) {
+    Str rest = r->raw_via, hop;
+    while (csp_next_hop(&rest, &hop))
+        if (!policy_lets(q, q->v, hop, true))
+            return false;
+    return policy_lets(q, q->v, r->raw_url.href, true);
+}
+
+/**
  * Resource timing: may this document see more than that it happened?
  * @param v (const View*)
  * @param r (const NetResponse*)
@@ -163,7 +177,7 @@ static void rq_headers(void* ud, const NetResponse* r) {
         if (!q->url.n)
             set_own(&q->url, r->raw_url.href);
     }
-    if ((r->raw_redirected || r->raw_served) && !policy_lets(q, q->v, r->raw_url.href, true)) {
+    if ((r->raw_redirected || r->raw_served) && !route_lets(q, r)) {
         net_cancel(q->r);
         q->refused = true;
         rq_done(q, "blocked: content security policy");
