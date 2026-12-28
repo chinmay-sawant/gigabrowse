@@ -956,6 +956,8 @@ int page_print_layout(Page* p, const PrintSetup* set);
 bool page_print_sheet(Page* p, int i, f32* w, f32* h);
 void page_print_paint(Page* p, int i, Surface* target);
 bool page_print_pdf(Page* p, const bool* wanted, Buf* out);
+int page_print_pdf_step(Page* p, const bool* wanted, f64 budget, Buf* out);
+void page_print_pdf_stop(Page* p);
 void page_print_end(Page* p);
 void page_set_beside(Page* p, bool on);
 void page_print(Page* p);

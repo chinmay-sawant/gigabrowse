@@ -22,6 +22,7 @@ static Route routes[] = {
      "height:20px'><input autocomplete=cc-exp style='width:90px;height:20px'><script>onload = "
      "() => parent.postMessage('ready', '*')</script>",
      0, 0, NULL, 0},
+    {"/long", "text/html", "<title>long</title><p style='height:900px'>one<p>two", 0, 0, NULL, 0},
     {.path = NULL}};
 
 static struct {
@@ -136,6 +137,43 @@ static bool is(const Surface* s, int x, int y, u32 want) {
 }
 
 /**
+ * Write the sheets of a printing a step at a time: it can be stopped and begun again.
+ * @param p (Page*) laid out for paper
+ * @param sheets (int) how many there are, more than one
+ * @return (void)
+ */
+static void in_steps(Page* p, int sheets) {
+    Buf file = {0};
+    CHECK(sheets > 1);
+    CHECK(page_print_pdf_step(p, NULL, 0, &file) == sheets - 1 && !file.n);
+    page_print_pdf_stop(p);
+    int left = page_print_pdf_step(p, NULL, 0, &file), steps = 1;
+    CHECK(left == sheets - 1);
+    for (; left > 0; steps++)
+        left = page_print_pdf_step(p, NULL, 0, &file);
+    CHECK(!left && steps == sheets && str_starts(buf_str(&file), S("%PDF-")));
+    buf_free(&file);
+}
+
+/**
+ * A page without frames, whose renderer writes the file, a step at a time.
+ * @param b (Browser*)
+ * @return (void)
+ */
+static void test_long(Browser* b) {
+    char url[100];
+    Page* p = page_new(b, &host, 400, 300, 1);
+    snprintf(url, sizeof url, "http://a.localhost:%d/long", srv_port);
+    page_navigate(p, str_c(url));
+    CHECK(gives(p, "document.title", "long"));
+    const PrintSetup set = {.w = 400, .h = 300, .scale = 1, .margins = PRINT_MARGINS_NONE};
+    CHECK(page_is_far(p) && page_print_begin(p, &set));
+    in_steps(p, page_print_layout(p, &set));
+    page_print_end(p);
+    page_free(p);
+}
+
+/**
  * The frame is in the picture on the screen, in one of all of the page, on paper and in the file.
  * @param p (Page*)
  * @return (void)
@@ -160,6 +198,9 @@ static void test_pictures(Page* p) {
     CHECK(page_print_pdf(p, NULL, &file));
     CHECK(str_starts(buf_str(&file), S("%PDF-")) && str_find(buf_str(&file), S("/Image")) > 0);
     buf_free(&file);
+    const PrintSetup small = {
+        .w = 400, .h = 60, .scale = 1, .margins = PRINT_MARGINS_NONE, .backgrounds = true};
+    in_steps(p, page_print_layout(p, &small));
     page_print_end(p);
     surface_free(paper);
     surface_free(s);
@@ -268,6 +309,7 @@ int main(int argc, char** argv) {
     test_apart(p);
     test_card(p);
     page_free(p);
+    test_long(b);
     browser_free(b);
     sandbox_cool();
     TEST_DONE();

@@ -5,7 +5,32 @@
 #include "pdf.h"
 #include "pdf_view.h"
 
+#define PAPER_DOTS (300 / 96.f)
+
 enum { MAX_SHRINK = 2 };
+
+typedef struct Link {
+    int sheet, to;
+    Rect r;
+    f32 y;
+    Str url;
+} Link;
+
+typedef struct Filing {
+    struct Print* pr;
+    int* number;
+    int n;
+    Arena mem;
+    VEC(Link) links;
+    Link one;
+} Filing;
+
+typedef struct Writing {
+    Filing f;
+    PdfDoc* d;
+    size_t link;
+    int next, left;
+} Writing;
 
 /**
  * Tell whether a document is laid out for paper: it is printed itself, or is in one that is.
@@ -57,6 +82,23 @@ bool print_view_size(const Page* p, f32* w, f32* h) {
 }
 
 /**
+ * Forget the file that is being written.
+ * @param pr (struct Print*)
+ * @return (void)
+ */
+static void writing_free(struct Print* pr) {
+    Writing* w = pr->writing;
+    if (!w)
+        return;
+    pr->writing = NULL;
+    pdf_free(w->d);
+    vec_free(&w->f.links);
+    arena_free(&w->f.mem);
+    free(w->f.number);
+    free(w);
+}
+
+/**
  * Forget the printing at hand.
  * @param b (Browser*)
  * @return (void)
@@ -66,6 +108,7 @@ void print_drop(Browser* b) {
     if (!pr)
         return;
     b->print = NULL;
+    writing_free(pr);
     print_sheets_free(pr);
     drop_own(&pr->date);
     free(pr);
@@ -180,6 +223,7 @@ static f32 lay(struct Print* pr, f32 scale) {
  * @return (void)
  */
 static void lay_out(struct Print* pr) {
+    writing_free(pr);
     if (pr->file) {
         print_file_lay(pr);
         return;
@@ -481,22 +525,6 @@ void page_print_paint(Page* p, int i, Surface* target) {
     canvas_free(c);
 }
 
-typedef struct Link {
-    int sheet, to;
-    Rect r;
-    f32 y;
-    Str url;
-} Link;
-
-typedef struct Filing {
-    struct Print* pr;
-    int* number;
-    int n;
-    Arena mem;
-    VEC(Link) links;
-    Link one;
-} Filing;
-
 /**
  * Return the page of the strip a place is on.
  * @param l (const Layout*)
@@ -661,61 +689,135 @@ static void add_outline(Filing* f, PdfDoc* d) {
 }
 
 /**
- * Append the sheets as a PDF file.
+ * Set up the file that the wanted sheets go into.
+ * @param p (Page*)
+ * @param pr (struct Print*) laid out
+ * @param wanted (const bool*) for each sheet, NULL: all
+ * @return (bool) false: none is wanted
+ */
+static bool writing_begin(Page* p, struct Print* pr, const bool* wanted) {
+    Writing* w  = xcalloc(1, sizeof *w);
+    w->f        = (Filing){.pr = pr, .n = sheet_count(pr)};
+    w->f.number = xcalloc((size_t)w->f.n + 1, sizeof *w->f.number);
+    pr->writing = w;
+    for (int i = 0; i < w->f.n; i++)
+        w->f.number[i] = !wanted || wanted[i] ? w->left++ : -1;
+    if (!w->left) {
+        writing_free(pr);
+        return false;
+    }
+    const Element* html = pr->file ? NULL : doc_element(pr->v->doc);
+    const PdfInfo info  = {.title   = page_title(pr->file ? pr->v->p : p),
+                           .lang    = html ? el_get(html, A_lang) : S(""),
+                           .created = wall_ms(),
+                           .jpeg    = pr->file ? NULL : image_jpeg,
+                           .lossy   = pr->file ? NULL : image_lossy,
+                           .ud      = pr->v};
+    if (!pr->file) {
+        highlights_collect(pr->v);
+        find_links(&w->f);
+    }
+    w->d = pdf_new(&info);
+    return true;
+}
+
+/**
+ * Write the next wanted sheet, with its links.
+ * @param p (Page*)
+ * @param w (Writing*) with sheets left
+ * @return (void)
+ */
+static void write_sheet(Page* p, Writing* w) {
+    Filing* f        = &w->f;
+    struct Print* pr = f->pr;
+    f32 width, height = 0;
+    while (w->next < f->n && f->number[w->next] < 0)
+        w->next++;
+    const int i = w->next++;
+    w->left--;
+    if (i >= f->n || !page_print_sheet(p, i, &width, &height))
+        return;
+    Canvas* c = pdf_page(w->d, width, height);
+    if (pr->file) {
+        print_file_paint(pr, i, c, PAPER_DOTS);
+        return;
+    }
+    paint_sheet(pr, i, &pr->sheets.p[i], c);
+    for (; w->link < f->links.n && f->links.p[w->link].sheet <= i; w->link++) {
+        const Link* k = &f->links.p[w->link];
+        if (k->to >= 0)
+            pdf_link_to(w->d, k->r, k->to, k->y);
+        else
+            pdf_link(w->d, k->r, k->url);
+    }
+}
+
+/**
+ * Go on writing the sheets as a PDF file for a while; the first call starts it.
+ * @param p (Page*)
+ * @param wanted (const bool*) for each sheet, NULL: all; read by the first call only
+ * @param budget (f64) ms; one sheet is written however small it is
+ * @param out (Buf*) gets the file with the last step
+ * @return (int) the sheets still to be written, 0: the file is done, -1: it failed
+ */
+int page_print_pdf_step(Page* p, const bool* wanted, f64 budget, Buf* out) {
+    if (p && !p->dead && p->far)
+        return far_print_pdf_step(p, wanted, budget, out);
+    struct Print* pr = print_of(p);
+    if (!pr || !pr->laid)
+        return -1;
+    const f64 until = now_ms() + budget;
+    int left        = -1;
+    engine_enter(p->b);
+    if (pr->writing || writing_begin(p, pr, wanted)) {
+        Writing* w = pr->writing;
+        if (!pr->file)
+            highlights_collect(pr->v);
+        do
+            write_sheet(p, w);
+        while (w->left && now_ms() < until);
+        left = w->left;
+        if (!left) {
+            if (!pr->file)
+                add_outline(&w->f, w->d);
+            pdf_finish(w->d, out);
+            w->d = NULL;
+            writing_free(pr);
+        }
+    }
+    engine_leave(p->b);
+    return left;
+}
+
+/**
+ * Drop the file that is being written, if there is one.
+ * @param p (Page*)
+ * @return (void)
+ */
+void page_print_pdf_stop(Page* p) {
+    if (p && !p->dead && p->far) {
+        far_print_pdf_stop(p);
+        return;
+    }
+    struct Print* pr = print_of(p);
+    if (pr)
+        writing_free(pr);
+}
+
+/**
+ * Append the sheets as a PDF file, all at once.
  * @param p (Page*)
  * @param wanted (const bool*) for each sheet, NULL: all
  * @param out (Buf*)
  * @return (bool)
  */
 bool page_print_pdf(Page* p, const bool* wanted, Buf* out) {
-    if (p && !p->dead && p->far)
-        return far_print_pdf(p, wanted, out);
-    struct Print* pr = print_of(p);
-    if (!pr || !pr->laid)
-        return false;
-    if (pr->file)
-        return print_file_pdf(pr, wanted, out);
-    Filing f = {.pr = pr, .n = sheet_count(pr)};
-    f.number = xcalloc((size_t)f.n + 1, sizeof *f.number);
-    int n    = 0;
-    for (int i = 0; i < f.n; i++)
-        f.number[i] = !wanted || wanted[i] ? n++ : -1;
-    if (!n) {
-        free(f.number);
-        return false;
-    }
-    const Element* html = doc_element(pr->v->doc);
-    const PdfInfo info  = {.title   = page_title(p),
-                           .lang    = html ? el_get(html, A_lang) : S(""),
-                           .created = wall_ms(),
-                           .jpeg    = image_jpeg,
-                           .lossy   = image_lossy,
-                           .ud      = pr->v};
-    engine_enter(p->b);
-    highlights_collect(pr->v);
-    find_links(&f);
-    PdfDoc* d = pdf_new(&info);
-    size_t at = 0;
-    for (int i = 0; i < f.n; i++) {
-        f32 w, h;
-        if (f.number[i] < 0 || !page_print_sheet(p, i, &w, &h))
-            continue;
-        paint_sheet(pr, i, &pr->sheets.p[i], pdf_page(d, w, h));
-        for (; at < f.links.n && f.links.p[at].sheet <= i; at++) {
-            const Link* k = &f.links.p[at];
-            if (k->to >= 0)
-                pdf_link_to(d, k->r, k->to, k->y);
-            else
-                pdf_link(d, k->r, k->url);
-        }
-    }
-    add_outline(&f, d);
-    pdf_finish(d, out);
-    engine_leave(p->b);
-    vec_free(&f.links);
-    arena_free(&f.mem);
-    free(f.number);
-    return true;
+    int left;
+    page_print_pdf_stop(p);
+    do
+        left = page_print_pdf_step(p, wanted, 1000, out);
+    while (left > 0);
+    return !left && out->n;
 }
 
 /**

@@ -346,6 +346,7 @@ void far_commit(Page* p, Nav* n) {
     far_record_look(f);
     far_pip_end(f);
     far_tab_free(f);
+    far_print_drop(f);
     f->holes.n = 0;
     f->kin.n   = 0;
     f->plays.n = 0;

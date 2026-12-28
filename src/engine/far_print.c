@@ -3,7 +3,7 @@
 
 enum { PRINT_MS = 30000, SHEETS_MOST = 100000, SMALL = 128, FINE = 2 };
 
-typedef enum { DO_BEGIN, DO_LOADING, DO_LAYOUT, DO_SHEET, DO_PAINT, DO_PDF, DO_END } Do;
+typedef enum { DO_BEGIN, DO_LOADING, DO_LAYOUT, DO_SHEET, DO_PAINT, DO_PDF, DO_STOP, DO_END } Do;
 
 /**
  * Ask the renderer for a step of printing.
@@ -56,6 +56,8 @@ bool far_print_loading(Page* p) { return step(p, (FmCall){.a = DO_LOADING}, NULL
  * @return (int)
  */
 int far_print_layout(Page* p, const PrintSetup* set) {
+    if (p->far)
+        far_print_drop(p->far);
     const int n = (int)MIN(with_setup(p, DO_LAYOUT, set), (u32)SHEETS_MOST);
     if (p->far)
         p->far->sheets = n;
@@ -116,67 +118,134 @@ static int sheet_paint(Page* p, int i, Surface* target) {
 void far_print_paint(Page* p, int i, Surface* target) { sheet_paint(p, i, target); }
 
 /**
- * Write a PDF file whose sheets are pictures: only the browser can put frames of other processes
- * into it.
- * @param p (Page*)
- * @param wanted (const bool*) for each sheet, or NULL
- * @param out (Buf*)
- * @return (bool)
+ * Forget what has been gathered for a file that is being written.
+ * @param f (Far*)
+ * @return (void)
  */
-static bool pdf_of_pictures(Page* p, const bool* wanted, Buf* out) {
-    const PdfInfo info = {.title = page_title(p), .lang = S(""), .created = wall_ms()};
-    PdfDoc* d          = pdf_new(&info);
-    bool ok            = true;
-    for (int i = 0; ok && p->far && i < p->far->sheets; i++) {
-        f32 w, h;
-        if (wanted && !wanted[i])
-            continue;
-        Surface* s = page_print_sheet(p, i, &w, &h)
-                         ? surface_new((int)MIN(w * FINE, 8000), (int)MIN(h * FINE, 8000))
-                         : NULL;
-        ok         = s != NULL;
-        if (!s)
-            break;
-        sheet_paint(p, i, s);
-        canvas_draw_image(pdf_page(d, w, h), s, (Rect){0, 0, (f32)s->w, (f32)s->h},
-                          (Rect){0, 0, w, h}, true);
-        surface_free(s);
-    }
-    pdf_finish(d, out);
-    return ok;
+void far_print_drop(Far* f) {
+    pdf_free(f->picture_file);
+    f->picture_file = NULL;
+    f->pictures     = false;
+    f->checked = f->pictured = 0;
 }
 
 /**
- * Tell whether frames of other processes are to be seen on the sheets that are wanted.
+ * Look at the next wanted sheet for frames of other processes: only the browser can put them into
+ * a file, whose sheets are then pictures.
  * @param p (Page*)
- * @param wanted (const bool*)
- * @return (bool)
+ * @param wanted (const bool*) for each sheet, or NULL
+ * @return (bool) true: there are more to look at before the kind of file is known
  */
-static bool has_frames(Page* p, const bool* wanted) {
-    bool any   = false;
-    Surface* s = far_has_frames(p) ? surface_new(SMALL, SMALL) : NULL;
-    for (int i = 0; s && p->far && !any && i < p->far->sheets; i++)
-        any = (!wanted || wanted[i]) && sheet_paint(p, i, s) > 0;
+static bool look_for_frames(Page* p, const bool* wanted) {
+    Far* f = p->far;
+    if (f->pictures || f->checked >= f->sheets || !far_has_frames(p))
+        return false;
+    const int i = f->checked++;
+    Surface* s  = !wanted || wanted[i] ? surface_new(SMALL, SMALL) : NULL;
+    if (s && sheet_paint(p, i, s) > 0)
+        f->pictures = true;
     surface_free(s);
-    return any;
+    return !f->pictures && f->checked < f->sheets;
 }
 
 /**
- * page_print_pdf.
+ * Add the next wanted sheet to a file of pictures.
  * @param p (Page*)
  * @param wanted (const bool*) for each sheet, or NULL
- * @param out (Buf*)
- * @return (bool)
+ * @return (bool) false: it cannot be painted
  */
-bool far_print_pdf(Page* p, const bool* wanted, Buf* out) {
-    Buf b = {0};
-    if (has_frames(p, wanted))
-        return pdf_of_pictures(p, wanted, out);
-    for (int i = 0; wanted && p->far && i < p->far->sheets; i++)
-        buf_putc(&b, wanted[i] ? '1' : '0');
-    const bool ok = step(p, (FmCall){.a = DO_PDF, .text = buf_str(&b)}, out);
-    buf_free(&b);
-    return ok && out->n;
+static bool add_picture(Page* p, const bool* wanted) {
+    Far* f = p->far;
+    f32 w, h;
+    while (f->pictured < f->sheets && wanted && !wanted[f->pictured])
+        f->pictured++;
+    if (f->pictured >= f->sheets)
+        return true;
+    const int i = f->pictured++;
+    Surface* s  = page_print_sheet(p, i, &w, &h)
+                      ? surface_new((int)MIN(w * FINE, 8000), (int)MIN(h * FINE, 8000))
+                      : NULL;
+    if (!s)
+        return false;
+    sheet_paint(p, i, s);
+    canvas_draw_image(pdf_page(f->picture_file, w, h), s, (Rect){0, 0, (f32)s->w, (f32)s->h},
+                      (Rect){0, 0, w, h}, true);
+    surface_free(s);
+    return true;
+}
+
+/**
+ * Go on writing a file of pictures for a while.
+ * @param p (Page*)
+ * @param wanted (const bool*) for each sheet, or NULL
+ * @param until (f64) when to come back
+ * @param out (Buf*)
+ * @return (int) as page_print_pdf_step
+ */
+static int picture_step(Page* p, const bool* wanted, f64 until, Buf* out) {
+    Far* f = p->far;
+    if (!f->picture_file) {
+        const PdfInfo info = {.title = page_title(p), .lang = S(""), .created = wall_ms()};
+        f->picture_file    = pdf_new(&info);
+    }
+    int left = 0;
+    do {
+        if (!add_picture(p, wanted))
+            return -1;
+        left = 0;
+        for (int i = f->pictured; i < f->sheets; i++)
+            left += !wanted || wanted[i];
+    } while (left && now_ms() < until);
+    if (!left) {
+        pdf_finish(f->picture_file, out);
+        f->picture_file = NULL;
+    }
+    return left;
+}
+
+/**
+ * page_print_pdf_step.
+ * @param p (Page*)
+ * @param wanted (const bool*) for each sheet, or NULL
+ * @param budget (f64)
+ * @param out (Buf*)
+ * @return (int)
+ */
+int far_print_pdf_step(Page* p, const bool* wanted, f64 budget, Buf* out) {
+    const f64 until = now_ms() + budget;
+    int count       = 0;
+    for (int i = 0; p->far && i < p->far->sheets; i++)
+        count += !wanted || wanted[i];
+    if (!count)
+        return -1;
+    while (look_for_frames(p, wanted))
+        if (now_ms() >= until)
+            return count;
+    int left;
+    if (p->far && p->far->pictures)
+        left = picture_step(p, wanted, until, out);
+    else {
+        Buf b = {0};
+        for (int i = 0; wanted && p->far && i < p->far->sheets; i++)
+            buf_putc(&b, wanted[i] ? '1' : '0');
+        const u32 ms = (u32)CLAMP(budget, 0, 1000);
+        left         = (int)step(p, (FmCall){.a = DO_PDF, .b = ms, .text = buf_str(&b)}, out) - 1;
+        buf_free(&b);
+    }
+    if (left <= 0 && p->far)
+        far_print_drop(p->far);
+    return left;
+}
+
+/**
+ * page_print_pdf_stop.
+ * @param p (Page*)
+ * @return (void)
+ */
+void far_print_pdf_stop(Page* p) {
+    if (p->far)
+        far_print_drop(p->far);
+    step(p, (FmCall){.a = DO_STOP}, NULL);
 }
 
 /**
@@ -184,7 +253,11 @@ bool far_print_pdf(Page* p, const bool* wanted, Buf* out) {
  * @param p (Page*)
  * @return (void)
  */
-void far_print_end(Page* p) { step(p, (FmCall){.a = DO_END}, NULL); }
+void far_print_end(Page* p) {
+    if (p->far)
+        far_print_drop(p->far);
+    step(p, (FmCall){.a = DO_END}, NULL);
+}
 
 /**
  * Give the picture of a sheet.
@@ -241,10 +314,13 @@ u32 far_print_called(Page* p, const FmCall* q, Str bytes, Buf* out) {
         bool* wanted = bytes.n ? xcalloc(bytes.n, sizeof *wanted) : NULL;
         for (size_t i = 0; i < bytes.n; i++)
             wanted[i] = bytes.p[i] == '1';
-        const bool ok = page_print_pdf(p, wanted, out);
+        const int left = page_print_pdf_step(p, wanted, q->b, out);
         free(wanted);
-        return ok;
+        return (u32)(left + 1);
     }
+    case DO_STOP:
+        page_print_pdf_stop(p);
+        break;
     case DO_END:
         page_print_end(p);
         break;

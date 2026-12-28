@@ -1368,6 +1368,23 @@ void page_print_paint(Page* p, int i, Surface* target) {}
 bool page_print_pdf(Page* p, const bool* wanted, Buf* out) { return false; }
 
 /**
+ * Refuse: there are no sheets.
+ * @param p (Page*)
+ * @param wanted (const bool*)
+ * @param budget (f64)
+ * @param out (Buf*)
+ * @return (int)
+ */
+int page_print_pdf_step(Page* p, const bool* wanted, f64 budget, Buf* out) { return -1; }
+
+/**
+ * Do nothing: nothing is written.
+ * @param p (Page*)
+ * @return (void)
+ */
+void page_print_pdf_stop(Page* p) {}
+
+/**
  * Do nothing: nothing is printed.
  * @param p (Page*)
  * @return (void)

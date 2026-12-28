@@ -27,11 +27,11 @@ struct Print {
     bool scrolled;
     VEC(PrintSheet) sheets;
     Arena mem;
+    struct Writing* writing;
 };
 
 void print_file_lay(struct Print* pr);
 void print_file_paint(struct Print* pr, int i, Canvas* c, f32 density);
-bool print_file_pdf(struct Print* pr, const bool* wanted, Buf* out);
 PrintSheet* print_sheet(struct Print* pr, int i, Atom name, bool blank);
 void print_sheets_free(struct Print* pr);
 void print_count(struct Print* pr, int n);

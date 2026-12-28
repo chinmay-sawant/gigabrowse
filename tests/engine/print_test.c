@@ -330,6 +330,42 @@ static void vertical_text(Browser* b) {
 }
 
 /**
+ * Test a file written a little at a time: it can be stopped and begun again, and a new layout
+ * drops what was written.
+ * @param b (Browser*)
+ * @return (void)
+ */
+static void in_steps(Browser* b) {
+    Page* p = show(b, S("<!DOCTYPE html><style>p{margin:0;height:40px}</style>" LINES));
+    const PrintSetup set = paper();
+    Buf pdf              = {0};
+    CHECK(page_print_pdf_step(p, NULL, 0, &pdf) == -1);
+    CHECK(page_print_begin(p, &set));
+    const int n = page_print_layout(p, &set);
+    CHECK(n > 3);
+    CHECK(page_print_pdf_step(p, NULL, 0, &pdf) == n - 1 && !pdf.n);
+    CHECK(page_print_pdf_step(p, NULL, 0, &pdf) == n - 2);
+    page_print_pdf_stop(p);
+    CHECK(page_print_pdf_step(p, NULL, 0, &pdf) == n - 1);
+    CHECK(page_print_layout(p, &set) == n);
+    int left = n, steps = 0;
+    while ((left = page_print_pdf_step(p, NULL, 0, &pdf)) > 0)
+        steps++;
+    CHECK(!left && steps == n - 1);
+    CGPDFDocumentRef d = read_pdf(buf_str(&pdf));
+    CHECK(d && (int)CGPDFDocumentGetNumberOfPages(d) == n);
+    CGPDFDocumentRelease(d);
+    const bool none[64] = {false};
+    pdf.n               = 0;
+    CHECK(page_print_pdf_step(p, none, 0, &pdf) == -1 && !pdf.n);
+    page_print_pdf_step(p, NULL, 0, &pdf);
+    page_print_end(p);
+    CHECK(page_print_pdf_step(p, NULL, 0, &pdf) == -1);
+    buf_free(&pdf);
+    page_free(p);
+}
+
+/**
  * Run the tests.
  * @return (int)
  */
@@ -341,6 +377,7 @@ int main(void) {
     frames(b);
     file(b);
     vertical_text(b);
+    in_steps(b);
     browser_free(b);
     TEST_DONE();
 }

@@ -614,7 +614,9 @@ struct Far {
     f64 acted;
     f64 clipboard_until;
     u32 spell_as, spell_of;
-    int sheets;
+    int sheets, checked, pictured;
+    bool pictures;
+    struct PdfDoc* picture_file;
     f64 held;
     u32 calls;
     struct FarWait* waits;
@@ -825,7 +827,9 @@ bool far_print_loading(Page* p);
 int far_print_layout(Page* p, const PrintSetup* set);
 bool far_print_sheet(Page* p, int i, f32* w, f32* h);
 void far_print_paint(Page* p, int i, Surface* target);
-bool far_print_pdf(Page* p, const bool* wanted, Buf* out);
+int far_print_pdf_step(Page* p, const bool* wanted, f64 budget, Buf* out);
+void far_print_pdf_stop(Page* p);
+void far_print_drop(Far* f);
 void far_print_end(Page* p);
 
 bool far_extent(Page* p, Rect* out);
