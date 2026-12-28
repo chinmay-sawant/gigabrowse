@@ -33,6 +33,7 @@ typedef struct Setting {
     int web, tls, socks;
     const char* except;
     bool script;
+    const char* pac;
 } Setting;
 
 #ifdef __APPLE__
@@ -90,6 +91,11 @@ CFDictionaryRef SCDynamicStoreCopyProxies(SCDynamicStoreRef store) {
               kSCPropNetProxiesSOCKSPort, s.socks);
     if (s.script)
         CFDictionarySetValue(d, kSCPropNetProxiesProxyAutoConfigEnable, kCFBooleanTrue);
+    if (s.pac) {
+        CFStringRef at = CFStringCreateWithCString(NULL, s.pac, kCFStringEncodingUTF8);
+        CFDictionarySetValue(d, kSCPropNetProxiesProxyAutoConfigURLString, at);
+        CFRelease(at);
+    }
     if (s.except) {
         CFStringRef all = CFStringCreateWithCString(NULL, s.except, kCFStringEncodingUTF8);
         CFArrayRef list = CFStringCreateArrayBySeparatingStrings(NULL, all, CFSTR(","));
@@ -429,7 +435,7 @@ static void test_nowhere(Net* n) {
     net_set_proxy(n, S("socks5://127.0.0.1:1"));
     check_load(n, U("https://a.t.example:%d/", tls.port), "proxy: it cannot be reached");
     net_set_proxy(n, S("nonsense://x"));
-    check_load(n, U("https://a.t.example:%d/", tls.port), "proxy: its name was not found");
+    check_load(n, U("https://a.t.example:%d/", tls.port), NET_PROXY_UNKNOWN);
     check_through((Count){c.servers, c.out, atomic_load(&system_asked)}, 0);
     net_set_proxy(n, S("http://missing.example:80"));
     check_load(n, U("https://b.t.example:%d/", tls.port), "proxy: its name was not found");
@@ -503,7 +509,7 @@ static void test_change(Net* n, Str how) {
     CHECK(res_spin(n, &k.heard, 5000));
     res_start(n,
               (NetFetch){.url  = U("http://slow.t.example:%d/raw?hang=1&d=HTTP/1.1%%20200%%20A%%0A"
-                                    "Content-Length:9%%0A%%0Aabc",
+                                   "Content-Length:9%%0A%%0Aabc",
                                    web.port),
                          .mode = MODE_NAVIGATE},
               &slow);
@@ -539,7 +545,122 @@ static void test_trial(Str how) {
         check_through(c, ways[i] == PROXY_WORKS ? -1 : 0);
         res_free(&r);
     }
+    if (str_starts(how, S("http:"))) {
+        atomic_store(&g_proxy.mode, PROXY_REFUSES);
+        Res r = get(n, (NetFetch){.url      = U("http://other.t.example:%d/", web.port),
+                                  .mode     = MODE_NAVIGATE,
+                                  .dest     = S("document"),
+                                  .discreet = true});
+        CHECK(!r.err[0] && r.status == 403);
+        res_free(&r);
+        atomic_store(&g_proxy.mode, PROXY_WORKS);
+    }
     net_free(n);
+}
+
+static bool waiting;
+static u64 held_id;
+
+/**
+ * Tap: hold what a proxy wants a login for.
+ * @param ud (void*) char[64]: gets the address of the proxy
+ * @param q (NetTap*)
+ * @return (void)
+ */
+static void hold_login(void* ud, NetTap* q) {
+    q->ask_answer = q->stage == TAP_SEND;
+    if (!q->proxy)
+        return;
+    CHECK(q->stage == TAP_ANSWER);
+    snprintf(ud, 64, "%s", q->proxy);
+    q->hold = true;
+    waiting = true;
+    held_id = q->id;
+}
+
+/**
+ * Check that a host may give the login while a request waits, also one that tries https first.
+ * @param how (Str) the proxy
+ * @return (void)
+ */
+static void test_login_held(Str how) {
+    Net* n      = net_new(&(NetConfig){.insecure_test_mode = true});
+    char at[64] = "";
+    net_set_proxy(n, how);
+    net_set_tap(n, hold_login, at);
+    atomic_store(&g_proxy.mode, PROXY_ASKS);
+    for (int i = 0; i < 3; i++) {
+        const bool given = i > 0;
+        const Count c    = count();
+        Res r            = {0};
+        NetTap q         = {.stage = TAP_ANSWER, .again = given};
+        waiting          = false;
+        res_start(n,
+                  (NetFetch){.url      = U("http://doc.t.example:%d/resp?body=doc", web.port),
+                             .mode     = MODE_NAVIGATE,
+                             .dest     = S("document"),
+                             .discreet = true},
+                  &r);
+        if (i < 2) {
+            CHECK(res_spin(n, &waiting, 5000) && !r.done && str_eq(str_c(at), how));
+            check_through(c, 0);
+            if (given)
+                net_proxy_login(n, str_c(at), S("me"), S("a b:c"));
+            CHECK(net_tap_go(n, held_id, &q, NULL));
+        }
+        CHECK(res_spin(n, &r.done, 8000));
+        CHECK(given ? !r.err[0] && str_eq(buf_str(&r.body), S("doc"))
+                    : str_eq(str_c(r.err), S(NET_PROXY_ASKS)));
+        if (i < 2)
+            check_through(c, given ? -1 : 0);
+        else
+            CHECK(count().servers - c.servers == count().out - c.out);
+        res_free(&r);
+    }
+    atomic_store(&g_proxy.mode, PROXY_WORKS);
+    net_free(n);
+}
+
+/**
+ * Check that a preflight that is the first to meet a proxy waits for the login too, and that the
+ * request follows it.
+ * @param how (Str) the proxy
+ * @return (void)
+ */
+static void test_login_preflight(Str how) {
+    for (int given = 0; given < 2; given++) {
+        Net* n      = net_new(&(NetConfig){.insecure_test_mode = true});
+        char at[64] = "";
+        char id[16];
+        Res r    = {0};
+        NetTap q = {.stage = TAP_ANSWER, .again = given};
+        waiting  = false;
+        snprintf(id, sizeof id, "pre%d%c", given, how.p[0]);
+        net_set_proxy(n, how);
+        net_set_tap(n, hold_login, at);
+        atomic_store(&g_proxy.mode, PROXY_ASKS);
+        res_start(n,
+                  (NetFetch){.url    = U("http://api.t.example:%d/resp?id=%s&body=yes&h="
+                                         "Access-Control-Allow-Origin:*&h="
+                                         "Access-Control-Allow-Methods:PUT",
+                                         web.port, id),
+                             .mode   = MODE_CORS,
+                             .method = S("PUT"),
+                             .origin = S("http://page.t.example")},
+                  &r);
+        CHECK(res_spin(n, &waiting, 5000) && !r.done && str_eq(str_c(at), how));
+        CHECK(srv_count(&web, id) == 0);
+        if (given)
+            net_proxy_login(n, str_c(at), S("me"), S("a b:c"));
+        CHECK(net_tap_go(n, held_id, &q, NULL));
+        CHECK(res_spin(n, &r.done, 8000));
+        CHECK(given ? !r.err[0] && str_eq(buf_str(&r.body), S("yes"))
+                    : str_eq(str_c(r.err), S(NET_PROXY_ASKS)));
+        CHECK(srv_count(&web, id) == (given ? 2 : 0));
+        res_free(&r);
+        net_free(n);
+        atomic_store(&g_proxy.mode, PROXY_WORKS);
+    }
 }
 
 /**
@@ -577,6 +698,176 @@ static void test_noise(Net* n) {
 
 #ifdef __APPLE__
 /**
+ * Check that nothing goes out while the system wants a proxy that is not known, whatever asks.
+ * @param n (Net*) that goes as the system does
+ * @return (void)
+ */
+static void test_unknown(Net* n) {
+    const Count c    = count();
+    const int before = atomic_load(&datagrams);
+    Talk k;
+    CHECK(net_dns_hides(n, S("a.t.example")));
+    check_load(n, U("http://a.t.example:%d/resp?body=x", web.port), NET_PROXY_UNKNOWN);
+    check_load(n, U("https://a.t.example:%d/resp?body=x", tls.port), NET_PROXY_UNKNOWN);
+    check_load(n, U("http://192.0.2.7:%d/resp?body=x", web.port), NET_PROXY_UNKNOWN);
+    WsConn* w = talk(n, U("ws://talk.t.example:%d/", sockets.port), &k);
+    CHECK(res_spin(n, &k.closed, 5000) && !k.open);
+    ws_free(w);
+    net_set_dns(n, U("https://names.t.example:%d/dns-query", names.port));
+    check_load(n, U("http://a.t.example:%d/resp?body=x", web.port), NET_PROXY_UNKNOWN);
+    net_set_dns(n, S(""));
+    check_through(c, 0);
+    CHECK(atomic_load(&datagrams) == before);
+    check_load(n, U("http://127.0.0.1:%d/resp?body=x", web.port), "");
+}
+
+static _Atomic(const char*) script_says;
+static atomic_int script_asked, script_ended, script_slow;
+static char script_heard[300], script_text[100];
+
+/**
+ * NetScripts.start.
+ * @param script (Str)
+ * @return (void*)
+ */
+static void* script_start(Str script) {
+    snprintf(script_text, sizeof script_text, STR_FMT, STR_ARG(script));
+    return script_text;
+}
+
+/**
+ * NetScripts.ask.
+ * @param s (void*)
+ * @param url (Str)
+ * @param host (Str)
+ * @param look (void (*)(void* ud, Str host, bool all, Buf* out))
+ * @param ud (void*)
+ * @param out (Buf*)
+ * @return (int)
+ */
+static int script_ask(void* s, Str url, Str host,
+                      void (*look)(void* ud, Str host, bool all, Buf* out), void* ud, Buf* out) {
+    const char* says = atomic_load(&script_says);
+    snprintf(script_heard, sizeof script_heard, STR_FMT " " STR_FMT, STR_ARG(url), STR_ARG(host));
+    atomic_fetch_add(&script_asked, 1);
+    os_sleep(atomic_load(&script_slow));
+    buf_puts(out, str_c(says));
+    return says ? 1 : -1;
+}
+
+/**
+ * NetScripts.end.
+ * @param s (void*)
+ * @return (void)
+ */
+static void script_end(void* s) { atomic_fetch_add(&script_ended, 1); }
+
+/**
+ * Check that what a script says is kept to: one way, several in their order, none that is known
+ * here, and no answer at all.
+ * @return (void)
+ */
+static void test_script(void) {
+    static const NetScripts how = {script_start, script_ask, script_end};
+
+    static const struct {
+        const char* says;
+        const char* error;
+        int out;
+    } all[] = {{"PROXY 127.0.0.1:%d", "", 1},
+               {" SOCKS5 localhost:%d ; DIRECT", "", 1},
+               {"socks 127.0.0.1:%d", "", 1},
+               {"PROXY 127.0.0.1:1; PROXY 127.0.0.1:%d; DIRECT", "", 1},
+               {"PROXY missing.example:1; SOCKS 127.0.0.1:%d", "", 1},
+               {"HTTPS 127.0.0.1:1; PROXY 127.0.0.1:%d", "", 1},
+               {"PROXY 127.0.0.1:1", "proxy: it cannot be reached", 0},
+               {"PROXY 127.0.0.1:2; PROXY 127.0.0.1:3", "proxy: it cannot be reached", 0},
+               {"HTTPS 127.0.0.1:%d", NET_PROXY_UNKNOWN, 0},
+               {"HTTPS 127.0.0.1:1; DIRECT", NET_PROXY_UNKNOWN, 0},
+               {"PROXY 127.0.0.1:%d/x", NET_PROXY_UNKNOWN, 0},
+               {"PROXY http://127.0.0.1:%d", NET_PROXY_UNKNOWN, 0},
+               {"nonsense", NET_PROXY_UNKNOWN, 0},
+               {"DIRECTLY", NET_PROXY_UNKNOWN, 0},
+               {"DIRECT", "dns: ", -1},
+               {"", "dns: ", -1},
+               {"PROXY 127.0.0.1:1; DIRECT", "dns: ", -1},
+               {NULL, NET_PROXY_UNKNOWN, 0}};
+
+    char pac[100], says[ARRAY_LEN(all)][100];
+    snprintf(pac, sizeof pac, "http://127.0.0.1:%d/resp?body=the-script", web.port);
+    set_system((Setting){.script = true, .pac = pac});
+    Net* m = net_new(&(NetConfig){0});
+    check_load(m, U("http://a.t.example:%d/resp?body=x", web.port), NET_PROXY_UNKNOWN);
+    net_free(m);
+    CHECK(!net_scripts_work());
+    net_use_scripts(&how);
+    for (size_t i = 0; i < ARRAY_LEN(all); i++) {
+        Net* n = net_new(&(NetConfig){0});
+        snprintf(says[i], sizeof says[i], all[i].says ? all[i].says : "%d", g_proxy.s.port);
+        atomic_store(&script_says, all[i].says ? says[i] : NULL);
+        const Count c = count();
+        check_load(n, U("https://pac%zu.t.example:%d/resp?body=x&secret=1", i, tls.port),
+                   all[i].error);
+        const Count d = count();
+        CHECK(d.out - c.out == MAX(all[i].out, 0) &&
+              d.servers - c.servers == d.out - c.out + (i == 0));
+        CHECK(all[i].out < 0 || is_apart() || strstr(all[i].says ? all[i].says : "", "missing") ||
+              d.asked == c.asked);
+        CHECK(net_scripts_work() == (all[i].says != NULL));
+        CHECK_STR(str_c(script_heard),
+                  U("https://pac%zu.t.example:%d/ pac%zu.t.example", i, tls.port, i));
+        net_free(n);
+    }
+    CHECK_STR(str_c(script_text), S("the-script"));
+    CHECK(atomic_load(&script_ended) == 1);
+    set_system((Setting){0});
+}
+
+/**
+ * Check that requests wait for a script that is slow, are let go meanwhile, and that its answers
+ * are used again.
+ * @return (void)
+ */
+static void test_script_slow(void) {
+    char pac[100], says[64];
+    snprintf(pac, sizeof pac, "http://127.0.0.1:%d/resp?body=another", web.port);
+    snprintf(says, sizeof says, "PROXY 127.0.0.1:%d", g_proxy.s.port);
+    atomic_store(&script_says, says);
+    atomic_store(&script_slow, 400);
+    set_system((Setting){.script = true, .pac = pac});
+    Net* n = net_new(&(NetConfig){0});
+    Res r = {0}, gone = {0};
+    Talk k;
+    const Count c = count();
+    res_start(n, (NetFetch){.url = U("http://slow.t.example:%d/resp?body=x", web.port)}, &gone);
+    res_start(n, (NetFetch){.url = U("http://slow.t.example:%d/resp?body=x", web.port)}, &r);
+    WsConn* w = talk(n, U("ws://slow.t.example:%d/", sockets.port), &k);
+    os_sleep(100);
+    net_poll(n);
+    CHECK(!r.done && count().out == c.out);
+    net_cancel(gone.r);
+    CHECK(res_spin(n, &r.done, 8000) && !r.err[0] && res_spin(n, &k.heard, 8000) && !gone.done);
+    const int asked = atomic_load(&script_asked);
+    check_load(n, U("http://slow.t.example:%d/resp?body=y", web.port), "");
+    CHECK(atomic_load(&script_asked) == asked);
+    NetGate* g = net_gate(n);
+    CHECK(net_gate_shut(g) && net_dns_hides(n, S("slow.t.example")));
+    net_gate_drop(g);
+    ws_free(w);
+    res_free(&r);
+    r = (Res){0};
+    res_start(n, (NetFetch){.url = U("http://slower.t.example:%d/", web.port)}, &r);
+    os_sleep(50);
+    net_free(n);
+    CHECK(!r.done);
+    res_free(&r);
+    res_free(&gone);
+    os_sleep(500);
+    atomic_store(&script_slow, 0);
+    set_system((Setting){0});
+}
+
+/**
  * Check the settings of the system: which proxy is for what, and the exceptions.
  * @param n (Net*)
  * @return (void)
@@ -592,7 +883,8 @@ static void test_system(Net* n) {
     test_through(n, true);
     CHECK(net_gate_shut(g));
     set_system((Setting){.script = true});
-    CHECK(!net_gate_shut(g));
+    CHECK(net_gate_shut(g));
+    test_unknown(n);
     net_gate_drop(g);
     OsProxy p;
     os_proxy(true, "", &p);
@@ -614,6 +906,8 @@ static void test_system(Net* n) {
     }
     CHECK(net_dns_hides(n, S("far.example")) && !net_dns_hides(n, S("a.near.example")));
     net_set_dns(n, U("https://names.t.example:%d/dns-query", names.port));
+    net_nudge(n);
+    os_sleep(100);
     const Count c = count();
     check_load(n, U("http://a.near.t.example:%d/resp?body=x", web.port), "");
     const Count d = count();
@@ -670,6 +964,95 @@ static void test_lists(void) {
 }
 
 /**
+ * Check which hosts go past a proxy that was chosen.
+ * @param how (Str) the proxy
+ * @return (void)
+ */
+static void test_past(Str how) {
+    static const struct {
+        const char *list, *host;
+        bool past;
+    } all[] = {{"a.example", "a.example", true},
+               {"a.example", "b.a.example", false},
+               {"a.example", "A.Example.", true},
+               {".a.example", "b.a.example", true},
+               {".a.example", "a.example", false},
+               {".a.example", "ba.example", false},
+               {"*.a.example", "b.a.example", true},
+               {"*a*e", "xaxe", true},
+               {"*a*e", "xaxex", false},
+               {"x; b , a.example", "a.example", true},
+               {"", "a.example", false},
+               {",;", "a.example", false},
+               {"<local>", "box", true},
+               {"<local>", "a.example", false},
+               {"<-loopback>", "a.example", false},
+               {"10.0.*", "10.0.3.4", true}};
+
+    Net* n = net_new(&(NetConfig){0});
+    net_set_proxy(n, how);
+    for (size_t i = 0; i < ARRAY_LEN(all); i++) {
+        CHECK(net_set_proxy_past(n, str_c(all[i].list)));
+        if (net_dns_hides(n, str_c(all[i].host)) == all[i].past)
+            printf("%s: %s\n", all[i].list, all[i].host);
+        CHECK(net_dns_hides(n, str_c(all[i].host)) != all[i].past);
+    }
+    static const char* const odd[] = {"10.0.0.0/8",
+                                      "a.example:",
+                                      "a.example:0",
+                                      "a:65536",
+                                      "a:1:2",
+                                      "ftp://a.example",
+                                      ":80",
+                                      "http://",
+                                      "<local>:80",
+                                      "a:8x",
+                                      "https://a.example/",
+                                      "x;http://<local>"};
+    for (size_t i = 0; i < ARRAY_LEN(odd); i++)
+        CHECK(!net_set_proxy_past(n, str_c(odd[i])));
+    CHECK(!net_dns_hides(n, S("10.0.3.4")));
+    net_set_proxy_past(n, S("*.t.example"));
+    const Count c = count();
+    check_load(n, U("http://past.elsewhere.example:%d/resp?body=x", web.port), "");
+    check_through(c, 1);
+    check_load(n, U("http://past.t.example:%d/resp?body=x", web.port), "dns: ");
+    CHECK(count().out == c.out + 1 && (is_apart() || count().asked > c.asked));
+    net_free(n);
+}
+
+/**
+ * Check exceptions that are for one scheme or port only: the name stays the proxy's to look up.
+ * @param how (Str) the proxy
+ * @return (void)
+ */
+static void test_past_part(Str how) {
+    static const struct {
+        const char* list;
+        bool tls, past;
+    } all[] = {{"*.t.example:%d", false, true},           {"*.t.example:%d", true, true},
+               {"*.t.example:1", false, false},           {"http://*.t.example", false, true},
+               {"http://*.t.example", true, false},       {"https://*.t.example", false, false},
+               {"HTTPS://.t.example:%d", true, true},     {"http://part.t.example:%d", false, true},
+               {"http://part.t.example:1", false, false}, {"x:1, http://*:%d", false, true}};
+
+    for (size_t i = 0; i < ARRAY_LEN(all); i++) {
+        Net* n         = net_new(&(NetConfig){0});
+        const int port = all[i].tls ? tls.port : web.port;
+        char list[64];
+        snprintf(list, sizeof list, all[i].list, port);
+        CHECK(net_set_proxy_past(n, str_c(list)));
+        net_set_proxy(n, how);
+        CHECK(net_dns_hides(n, S("part.t.example")));
+        const Count c = count();
+        check_load(n, U("%s://part.t.example:%d/resp?body=x", all[i].tls ? "https" : "http", port),
+                   all[i].past ? "dns: " : "");
+        CHECK((count().out == c.out) == all[i].past);
+        net_free(n);
+    }
+}
+
+/**
  * Run all tests of proxies.
  * @return (int)
  */
@@ -715,11 +1098,19 @@ int main(void) {
     test_udp(n, http);
     test_login(http, "proxy: it wants a kind of login");
     test_login(socks, NULL);
+    test_past(http);
+    test_past_part(http);
+    test_login_held(http);
+    test_login_held(socks);
+    test_login_preflight(http);
+    test_login_preflight(socks);
     test_nowhere(n);
     test_noise(n);
     test_trial(http);
 #ifdef __APPLE__
     test_system(n);
+    test_script();
+    test_script_slow();
 #endif
     net_free(n);
     shutdown(udp, SHUT_RDWR);

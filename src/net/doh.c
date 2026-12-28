@@ -91,13 +91,15 @@ static bool read_server(Str url, Url* u) {
  * Append the host in the address of a name server.
  * @param url (Str)
  * @param host (Buf*)
+ * @param port (int*)
  * @return (bool)
  */
-bool doh_host(Str url, Buf* host) {
+bool doh_host(Str url, Buf* host, int* port) {
     Url u;
     if (!read_server(url, &u))
         return false;
     buf_puts(host, u.host);
+    *port = u.port >= 0 ? u.port : 443;
     url_free(&u);
     return true;
 }
@@ -156,9 +158,7 @@ void doh_use(Net* n, Str url) {
             s->known = (int)i;
     s->host = str_own(u.host);
     s->port = u.port < 0 ? 443 : u.port;
-    buf_puts(&b, u.host);
-    if (u.port >= 0)
-        buf_printf(&b, ":%d", u.port);
+    url_part_text(&u, URL_HOST, &b);
     s->authority = str_own(buf_str(&b));
     b.n          = 0;
     buf_puts(&b, u.path);
@@ -174,7 +174,7 @@ void doh_use(Net* n, Str url) {
  * @param host (Str)
  * @return (bool)
  */
-static bool local_name(Str host) {
+bool dns_local_name(Str host) {
     static const char* const ends[] = {".local", ".lan", ".home.arpa", ".internal", ".localdomain"};
     if (host.n && host.p[host.n - 1] == '.')
         host.n--;
@@ -198,7 +198,7 @@ static bool our_own(const Group* g) { return str_starts(g->dns_key, S(DOH_PARTIT
  * @return (bool)
  */
 bool doh_wanted(const Net* n, const Group* g) {
-    return n->doh_on && !g->proxy && !our_own(g) && !local_name(g->host);
+    return n->doh_on && !g->proxy && !our_own(g) && !dns_local_name(g->host);
 }
 
 /**
@@ -208,7 +208,7 @@ bool doh_wanted(const Net* n, const Group* g) {
  * @return (bool)
  */
 bool net_dns_hides(Net* n, Str host) {
-    return (n->names_hidden && !local_name(host)) || proxy_has_names(n, host);
+    return (n->names_hidden && !dns_local_name(host)) || proxy_has_names(n, host);
 }
 
 /**
@@ -356,7 +356,8 @@ void doh_proxy_changed(Net* n) {
     for (struct DohAsk* a = n->doh_asks; a; a = a->next)
         for (size_t i = 0; i < ARRAY_LEN(a->part); i++) {
             DohPart* p = &a->part[i];
-            if (p->over || p->x.proxy == (n->server ? n->doh_proxy : proxy_for(n, true, p->x.host)))
+            if (p->over || p->x.waits ||
+                p->x.proxy == (n->server ? n->doh_proxy : proxy_for(n, true, p->x.host, p->x.port)))
                 continue;
             xfer_cancel(&p->x);
             p->over = true;

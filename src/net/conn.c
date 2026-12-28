@@ -59,6 +59,7 @@ static void group_free(Group* g) {
     str_free(&g->host);
     str_free(&g->dns_key);
     OSSL_ECHSTORE_free(g->ech);
+    issuer_forget(g);
     free(g);
 }
 
@@ -87,11 +88,34 @@ static void enqueue(Xfer* x) {
  * Decide what an exchange goes through.
  * @param n (Net*)
  * @param x (Xfer*)
+ * @return (bool) false: that is not known yet
+ */
+static bool choose_proxy(Net* n, Xfer* x) {
+    const bool tls = str_eq(x->scheme, S("https"));
+    if (n->server)
+        return true;
+    if (proxy_waits(n, tls, x->host, x->port))
+        return false;
+    x->proxy = proxy_for(n, tls, x->host, x->port);
+    return x->proxy || !n->wire || !netwire_dns_waits(n);
+}
+
+/**
+ * Keep an exchange until it is known what it goes through.
+ * @param n (Net*)
+ * @param x (Xfer*)
  * @return (void)
  */
-static void choose_proxy(Net* n, Xfer* x) {
-    if (!n->server)
-        x->proxy = proxy_for(n, str_eq(x->scheme, S("https")), x->host);
+static void wait_for_proxy(Net* n, Xfer* x) {
+    Xfer** p = &n->waiting;
+    while (*p)
+        p = &(*p)->next;
+    *p        = x;
+    x->next   = NULL;
+    x->proxy  = NULL;
+    x->c      = NULL;
+    x->wire   = NULL;
+    x->active = x->waits = true;
 }
 
 /**
@@ -103,9 +127,12 @@ static void choose_proxy(Net* n, Xfer* x) {
 void xfer_start(Net* n, Xfer* x) {
     x->net     = n;
     x->seq     = ++n->seq;
-    x->retried = x->paused = x->reached = false;
-    x->fresh                            = x->unused;
-    choose_proxy(n, x);
+    x->retried = x->paused = x->reached = x->got_head = false;
+    x->fresh                                          = x->unused;
+    if (!choose_proxy(n, x)) {
+        wait_for_proxy(n, x);
+        return;
+    }
     if (n->wire) {
         netwire_start(n, x, false);
         return;
@@ -121,7 +148,8 @@ void xfer_start(Net* n, Xfer* x) {
  * @return (void)
  */
 void xfer_connect(Net* n, Xfer* x) {
-    choose_proxy(n, x);
+    if (!choose_proxy(n, x))
+        return;
     if (n->wire) {
         netwire_start(n, x, true);
         return;
@@ -150,7 +178,8 @@ void xfer_requeue(Xfer* x) {
 void xfer_finish(Xfer* x, const char* err) {
     x->c      = NULL;
     x->active = false;
-    x->ops->done(x, err);
+    if (!proxy_next(x, err))
+        x->ops->done(x, err);
 }
 
 /**
@@ -162,6 +191,14 @@ void xfer_cancel(Xfer* x) {
     if (!x->active)
         return;
     x->active = false;
+    if (x->waits) {
+        Xfer** p = &x->net->waiting;
+        while (*p != x)
+            p = &(*p)->next;
+        *p       = x->next;
+        x->waits = false;
+        return;
+    }
     if (x->wire) {
         netwire_cancel(x);
         return;
@@ -290,7 +327,7 @@ static void attempt_next(Conn* c) {
     }
     c->next_attempt = INFINITY;
     if (!c->natt)
-        conn_fail(c, c->g->proxy ? "proxy: it cannot be reached" : connect_error(c->last_errno));
+        conn_fail(c, c->g->proxy ? NET_PROXY_GONE : connect_error(c->last_errno));
 }
 
 /**
@@ -301,10 +338,10 @@ static void attempt_next(Conn* c) {
 u8 conn_near(const Conn* c) {
     if (c && c->g->proxy)
         return net_host_near(c->net, c->g->host);
-    u8 near = c && c->naddrs ? NEAR_ALL : 0;
+    u8 reach = c && c->naddrs ? NEAR_ALL : 0;
     for (size_t i = 0; c && i < c->naddrs; i++)
-        near = MIN(near, addr_near(&c->addrs[i]));
-    return near;
+        reach = MIN(reach, addr_near(&c->addrs[i]));
+    return reach;
 }
 
 static char kind_v4, kind_v6;
@@ -346,9 +383,11 @@ static void kind_worked(Conn* c) {
  * @return (void)
  */
 static void proxy_ready(Conn* c, const OsAddr* a, size_t n) {
-    const u8 near = net_host_near(c->net, c->g->host) & c->g->outside;
-    if (near || !n) {
-        conn_fail(c, near ? near_error(near) : "proxy: its name was not found");
+    const u8 reach = net_host_near(c->net, c->g->host) & c->g->outside;
+    if (reach || !n) {
+        conn_fail(c, reach                 ? near_error(reach)
+                     : c->g->proxy->host.n ? NET_PROXY_NAMELESS
+                                           : NET_PROXY_UNKNOWN);
         return;
     }
     c->addrs  = memcpy(xreallocarray(NULL, n, sizeof *a), a, n * sizeof *a);
@@ -381,9 +420,9 @@ void conn_dns_ready(Conn* c, const OsAddr* a, size_t n, const char* err) {
     u8 nearest = 0;
     bool named = false;
     for (size_t i = 0; i < n; i++) {
-        u8 near = addr_near(&a[i]);
-        if (near & c->g->outside) {
-            nearest = MAX(nearest, near);
+        u8 reach = addr_near(&a[i]);
+        if (reach & c->g->outside) {
+            nearest = MAX(nearest, reach);
             named |= !addr_nowhere(&a[i]);
         } else
             c->addrs[c->naddrs++] = a[i];
@@ -1008,7 +1047,7 @@ static void start_next(Group* g, Conn* c) {
     c->used    = true;
     x->reached = true;
     x->proto   = (u8)c->proto;
-    x->near    = conn_near(c);
+    x->reach   = conn_near(c);
     if (c->proto == P_H2)
         h2_start(c, x);
     else if (c->proto == P_H3)
@@ -1057,7 +1096,7 @@ static int tcp_connecting(const Net* n, const Group* g) {
  * @return (void)
  */
 static void group_pump(Net* n, Group* g) {
-    while (g->q) {
+    while (g->q && !issuer_waits(g)) {
         bool wait  = false;
         Conn* best = pick_conn(n, g, g->q, &wait);
         bool hold  = !(best && best->quic) && !g->q->ws && try_h3(n, g);
@@ -1168,7 +1207,7 @@ static void quic_limits(Conn* c, f64 now, f64* wake) {
  */
 static void opening_limits(Conn* c, f64 now, f64* wake) {
     if (now >= c->deadline) {
-        conn_fail(c, c->g->proxy && c->st != CS_TLS ? "proxy: it did not answer in time"
+        conn_fail(c, c->g->proxy && c->st != CS_TLS ? NET_PROXY_SILENT
                      : c->st == CS_DNS              ? "timeout: name lookup"
                                                     : "timeout: could not connect");
         *wake = now;
@@ -1248,6 +1287,7 @@ void conns_forget(Net* n) {
             Group* g = n->groups.ents[i].val;
             offer_forget(g);
             alt_forget(g);
+            issuer_forget(g);
             g->small_hello = g->large_hello = false;
         }
     for (Conn* c = n->conns; c; c = c->next)
@@ -1297,6 +1337,9 @@ void conns_forget_site(Net* n, Str site) {
  * @return (void)
  */
 void conns_free_all(Net* n) {
+    for (size_t i = 0; i < n->groups.cap; i++)
+        if (n->groups.ents[i].used)
+            issuer_forget(n->groups.ents[i].val);
     for (Conn* c = n->conns; c; c = c->next)
         c->dead = true;
     conns_reap(n);

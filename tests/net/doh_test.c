@@ -2,6 +2,9 @@
 #include "http_server.h"
 #include <netdb.h>
 #include <openssl/ech.h>
+#include <signal.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 enum { A = 1, AAAA = 28, HTTPS = 65, OPT = 41 };
 
@@ -41,8 +44,12 @@ int connect(int fd, const struct sockaddr* a, socklen_t n) {
             to.sin_port = htons((u16)atomic_load(&port_443));
         a = (const struct sockaddr*)&to;
     }
+#ifdef __APPLE__
     sa_endpoints_t ends = {.sae_dstaddr = a, .sae_dstaddrlen = n};
     return connectx(fd, &ends, SAE_ASSOCID_ANY, 0, NULL, 0, NULL, NULL);
+#else
+    return (int)syscall(SYS_connect, fd, a, n);
+#endif
 }
 
 /**
@@ -232,6 +239,18 @@ static void test_question(void) {
 }
 
 /**
+ * Tell whether a name of the local network is looked up in this process, as always on Linux.
+ * @return (bool)
+ */
+static bool asks_here(void) {
+#ifdef __linux__
+    return true;
+#else
+    return !is_apart();
+#endif
+}
+
+/**
  * Look names up at the server: once for each site, and never at the system.
  * @param n (Net*)
  * @param web (int) port of a site
@@ -261,7 +280,7 @@ static void test_lookups(Net* n, int web) {
     CHECK_STR(str_c(r.err), S("dns: host not found"));
     res_free(&r);
     check_asked(0);
-    CHECK(atomic_exchange(&system_asked, 0) == !is_apart());
+    CHECK(atomic_exchange(&system_asked, 0) == asks_here());
 }
 
 /**

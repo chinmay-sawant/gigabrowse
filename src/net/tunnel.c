@@ -4,7 +4,6 @@
 #define MALFORMED "proxy: it gave an answer that makes no sense"
 #define HUNG_UP "proxy: it ended the connection"
 #define ODD_LOGIN "proxy: it wants a kind of login that is not known here"
-#define REFUSED "proxy: it does not let us connect to this server"
 #define NO_SERVER "connect: the proxy could not reach the server"
 
 enum { SOCKS = 5, NO_LOGIN = 0, LOGIN = 2, NO_METHOD = 0xFF, BY_V4 = 1, BY_NAME = 3, BY_V6 = 4 };
@@ -24,7 +23,7 @@ static void ask_http(Conn* c) {
                STR_ARG(g->host), g->port, STR_ARG(g->host), g->port);
     if (g->proxy->user.n) {
         buf_puts(&c->out, S("Proxy-Authorization: "));
-        proxy_basic(g->proxy, &c->out);
+        basic_put(g->proxy->user, g->proxy->password, &c->out);
         buf_puts(&c->out, S("\r\n"));
     }
     buf_puts(&c->out, S("\r\n"));
@@ -37,15 +36,10 @@ static void ask_http(Conn* c) {
  */
 static void ask_socks(Conn* c) {
     const Group* g = c->g;
-    Str host       = g->host;
-    char z[64]     = "";
+    const Str host = host_bare(g->host);
     OsAddr a;
-    if (host.n > 2 && host.p[0] == '[')
-        host = str_sub(host, 1, host.n - 1);
-    if (host.n < sizeof z)
-        memcpy(z, host.p, host.n);
     buf_put(&c->out, (u8[]){SOCKS, 1, 0}, 3);
-    if (os_addr_parse(z, &a)) {
+    if (host_addr(host, &a)) {
         buf_putc(&c->out, a.v6 ? BY_V6 : BY_V4);
         buf_put(&c->out, a.ip, a.v6 ? ADDR_V6 : ADDR_V4);
     } else {
@@ -136,7 +130,7 @@ static const char* http_refusal(const H1Head* h) {
     const int status = h->status;
     return status == 407                                     ? tunnel_login_error(&h->h)
            : status == 502 || status == 503 || status == 504 ? NO_SERVER
-                                                             : REFUSED;
+                                                             : NET_PROXY_REFUSES;
 }
 
 /**
@@ -181,7 +175,7 @@ static int run_http(Conn* c, const char** err) {
 static const char* socks_refusal(u8 code) {
     enum { FAILURE = 1, NETWORK = 3, HOST, CONNECTION, TTL };
 
-    return code == FAILURE || (code >= NETWORK && code <= TTL) ? NO_SERVER : REFUSED;
+    return code == FAILURE || (code >= NETWORK && code <= TTL) ? NO_SERVER : NET_PROXY_REFUSES;
 }
 
 /**
@@ -267,7 +261,7 @@ static int run_socks(Conn* c, const char** err) {
  */
 int tunnel_run(Conn* c, const char** err) {
     if (c->g->host.n > NAME_MOST || !send_out(c)) {
-        *err = c->g->host.n > NAME_MOST ? REFUSED : HUNG_UP;
+        *err = c->g->host.n > NAME_MOST ? NET_PROXY_REFUSES : HUNG_UP;
         return -1;
     }
     const int r = c->g->proxy->kind == OS_PROXY_SOCKS5 ? run_socks(c, err) : run_http(c, err);

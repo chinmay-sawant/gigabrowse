@@ -1,4 +1,4 @@
-#include "http.h"
+#include "wire.h"
 #include <stdio.h>
 
 enum { MAX_WORKERS = 8 };
@@ -413,14 +413,13 @@ u8 net_host_near(const Net* n, Str host) {
  * @return (size_t)
  */
 static size_t literal_addrs(Net* n, Str host, OsAddr* a) {
-    Buf b = {0};
-    buf_puts(&b, host.n > 2 && host.p[0] == '[' ? str_sub(host, 1, host.n - 1) : host);
-    buf_putc(&b, 0);
     size_t r       = 0;
     bool test_host = is_test_host(n, host);
     memset(a, 0, 2 * sizeof *a);
-    if (os_addr_parse(b.p, a))
+    if (host_addr(host, a))
         r = 1;
+    else if (n->server && serve_known(n, host, a))
+        r = serve_known(n, host, a);
     else if (test_host || host_is_local(host)) {
         os_addr_parse("127.0.0.1", a);
         r = 1;
@@ -429,7 +428,6 @@ static size_t literal_addrs(Net* n, Str host, OsAddr* a) {
             r = 2;
         }
     }
-    buf_free(&b);
     return r;
 }
 
@@ -488,6 +486,10 @@ void dns_expire(Net* n) {
  */
 void dns_wait(Net* n, Conn* c, Str host, int port) {
     OsAddr lit[4];
+    if (!host.n) {
+        conn_dns_ready(c, NULL, 0, "dns: host not found");
+        return;
+    }
     size_t k = doh_server_addrs(n, c->g, port, lit);
     Str key  = c->g->dns_key;
     if (!k)

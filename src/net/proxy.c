@@ -2,16 +2,50 @@
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
 
+enum { BAD_MS = 300 * 1000 };
+
 typedef enum { USE_SYSTEM, USE_NONE, USE_OWN } ProxyUse;
 
 struct NetGate {
     atomic_int refs, use;
 };
 
+typedef struct {
+    Str like;
+    int port;
+    bool plain, tls;
+} Past;
+
 static struct {
     bool set;
     char how[512], login[2048];
 } g_start;
+
+static char g_pretend[1024];
+
+/**
+ * Take the system to want something, whatever it says: a test must not change its settings.
+ * @param what (Str) "unknown": a proxy that cannot be found out; the address of a script; or empty
+ * @return (void)
+ */
+void net_system_pretend(Str what) { snprintf(g_pretend, sizeof g_pretend, STR_FMT, STR_ARG(what)); }
+
+/**
+ * Find the proxy that the system wants for a host.
+ * @param tls (bool)
+ * @param host (const char*) as os_proxy takes it
+ * @param out (OsProxy*)
+ * @return (void)
+ */
+void net_system_proxy(bool tls, const char* host, OsProxy* out) {
+    if (!g_pretend[0]) {
+        os_proxy(tls, host, out);
+        return;
+    }
+    *out = (OsProxy){.script = true};
+    if (strcmp(g_pretend, "unknown") != 0)
+        memcpy(out->url, g_pretend, sizeof out->url);
+}
 
 /**
  * Read the address of a proxy: "http://host:port", "socks5://host:port", or without a scheme, which
@@ -20,7 +54,7 @@ static struct {
  * @param p (Proxy*) gets kind, host and port; the host is malloc'd
  * @return (bool)
  */
-static bool read_proxy(Str text, Proxy* p) {
+bool proxy_parse(Str text, Proxy* p) {
     static const struct {
         const char* scheme;
         u8 kind;
@@ -62,7 +96,7 @@ static bool read_proxy(Str text, Proxy* p) {
  */
 bool net_proxy_ok(Str text) {
     Proxy p;
-    if (!read_proxy(text, &p))
+    if (!proxy_parse(text, &p))
         return false;
     str_free(&p.host);
     return true;
@@ -93,6 +127,121 @@ void net_set_proxy(Net* n, Str how) {
                                 : str_eq(how, S("direct")) ? USE_NONE
                                                            : USE_OWN);
     post_cmd(n, (Cmd){.type = CMD_PROXY, .data = b});
+}
+
+/**
+ * Take the next entry of a list of hosts.
+ * @param list (Str*) gets what is behind it
+ * @return (Str) may be empty
+ */
+static Str next_past(Str* list) {
+    size_t k = 0;
+    while (k < list->n && list->p[k] != ',' && list->p[k] != ';')
+        k++;
+    const Str one = str_trim(str_sub(*list, 0, k));
+    *list         = str_sub(*list, MIN(k + 1, list->n), list->n);
+    return one;
+}
+
+/**
+ * Read an entry of such a list.
+ * @param one (Str) a name with * in it, perhaps with http:// or https:// and a port
+ * @param p (Past*)
+ * @return (bool) false when it cannot be kept to
+ */
+static bool read_past(Str one, Past* p) {
+    *p = (Past){.plain = true, .tls = true};
+    if (str_istarts(one, S("http://"))) {
+        p->tls = false;
+        one    = str_sub(one, 7, one.n);
+    } else if (str_istarts(one, S("https://"))) {
+        p->plain = false;
+        one      = str_sub(one, 8, one.n);
+    }
+    const ptrdiff_t colon = str_find_ch(one, ':');
+    p->like               = colon < 0 ? one : str_sub(one, 0, (size_t)colon);
+    if (colon >= 0) {
+        const Str port = str_sub(one, (size_t)colon + 1, one.n);
+        if (!port.n || port.n > 5)
+            return false;
+        for (size_t i = 0; i < port.n; i++) {
+            if (!ch_digit(port.p[i]))
+                return false;
+            p->port = p->port * 10 + port.p[i] - '0';
+        }
+        if (!p->port || p->port > 65535)
+            return false;
+    }
+    for (size_t i = 0; i < p->like.n; i++) {
+        const char c = p->like.p[i];
+        if (!ch_alpha(c) && !ch_digit(c) && c != '-' && c != '_' && c != '.' && c != '*')
+            return false;
+    }
+    return p->like.n > 0;
+}
+
+/**
+ * Tell whether a list has only entries that can be kept to.
+ * @param list (Str) see net_set_proxy_past
+ * @return (bool)
+ */
+static bool past_ok(Str list) {
+    while (list.n) {
+        const Str one = next_past(&list);
+        Past p;
+        if (one.n && !str_eq(one, S("<local>")) && !str_eq(one, S("<-loopback>")) &&
+            !read_past(one, &p))
+            return false;
+    }
+    return true;
+}
+
+/**
+ * Tell whether a host goes past the proxy that was chosen.
+ * @param n (Net*)
+ * @param tls (bool)
+ * @param host (Str)
+ * @param port (int) 0: whether it does with every scheme and port
+ * @return (bool)
+ */
+static bool goes_past(Net* n, bool tls, Str host, int port) {
+    bool past = false;
+    if (host.n && host.p[host.n - 1] == '.')
+        host.n--;
+    pthread_mutex_lock(&n->mu);
+    Str list = buf_str(&n->proxy_past);
+    while (list.n && !past) {
+        const Str one = next_past(&list);
+        Past p;
+        if (str_eq(one, S("<local>")))
+            past = str_find_ch(host, '.') < 0 && str_find_ch(host, ':') < 0;
+        else if (!read_past(one, &p) || (p.port && p.port != port) ||
+                 !(port ? (tls ? p.tls : p.plain) : p.tls && p.plain))
+            continue;
+        else if (p.like.p[0] == '.')
+            past = host.n > p.like.n &&
+                   str_fits(str_sub(host, host.n - p.like.n, host.n), p.like, true);
+        else
+            past = str_fits(host, p.like, true);
+    }
+    pthread_mutex_unlock(&n->mu);
+    return past;
+}
+
+/**
+ * Choose which hosts go past the proxy that is chosen next.
+ * @param n (Net*)
+ * @param list (Str)
+ * @return (bool) false: it cannot be kept to, and nothing was changed
+ */
+bool net_set_proxy_past(Net* n, Str list) {
+    if (!past_ok(list))
+        return false;
+    pthread_mutex_lock(&n->mu);
+    n->proxy_past.n = 0;
+    buf_puts(&n->proxy_past, list);
+    pthread_mutex_unlock(&n->mu);
+    return true;
 }
 
 /**
@@ -147,6 +296,13 @@ NetGate* net_gate_share(NetGate* g) {
 }
 
 /**
+ * Tell whether the system wants a proxy, be it one that is not known.
+ * @param p (const OsProxy*)
+ * @return (bool)
+ */
+static bool names_one(const OsProxy* p) { return p->kind || p->script; }
+
+/**
  * Tell whether there is a proxy, so that nothing may connect by itself.
  * @param g (const NetGate*) or NULL
  * @return (bool)
@@ -156,9 +312,23 @@ bool net_gate_shut(const NetGate* g) {
     OsProxy web = {0}, tls = {0};
     if (use != USE_SYSTEM)
         return use == USE_OWN;
-    os_proxy(true, "", &tls);
-    os_proxy(false, "", &web);
-    return tls.kind || web.kind;
+    net_system_proxy(true, "", &tls);
+    net_system_proxy(false, "", &web);
+    return names_one(&tls) || names_one(&web);
+}
+
+/**
+ * Ask the system which proxy a host is reached through.
+ * @param tls (bool)
+ * @param host (Str) of a parsed URL
+ * @param out (OsProxy*)
+ * @return (void)
+ */
+static void ask_system(bool tls, Str host, OsProxy* out) {
+    char name[256];
+    host = host_bare(host);
+    snprintf(name, sizeof name, STR_FMT, STR_ARG(host));
+    net_system_proxy(tls, name, out);
 }
 
 /**
@@ -170,13 +340,11 @@ bool net_gate_shut(const NetGate* g) {
 bool proxy_has_names(Net* n, Str host) {
     const int use = atomic_load(&n->gate->use);
     OsProxy web, tls;
-    char name[256];
     if (use == USE_NONE || net_host_near(n, host) == NEAR_COMPUTER)
         return false;
-    snprintf(name, sizeof name, STR_FMT, STR_ARG(host));
-    os_proxy(false, name, &web);
-    os_proxy(true, name, &tls);
-    return use == USE_OWN || web.kind || tls.kind;
+    ask_system(false, host, &web);
+    ask_system(true, host, &tls);
+    return use == USE_OWN ? !goes_past(n, false, host, 0) : names_one(&web) || names_one(&tls);
 }
 
 /**
@@ -252,7 +420,7 @@ void proxy_login_text(Net* n, Str text) {
     const Str rest = str_sub(text, a + 1, text.n);
     const size_t b = (size_t)str_find_ch(rest, '\n');
     Proxy p;
-    if (!read_proxy(str_sub(text, 0, a), &p))
+    if (!proxy_parse(str_sub(text, 0, a), &p))
         return;
     proxy_login(n, proxy_entry(n, &p), str_sub(rest, 0, b), str_sub(rest, b + 1, rest.n));
     str_free(&p.host);
@@ -277,22 +445,34 @@ bool basic_wanted(const Headers* h, Str name) {
 }
 
 /**
- * Append what says to a proxy of HTTP who we are (RFC 7617).
- * @param p (const Proxy*) with a login
+ * Append what says over HTTP who we are (RFC 7617), and overwrite the copy that takes.
+ * @param user (Str)
+ * @param password (Str)
  * @param out (Buf*)
  * @return (void)
  */
-void proxy_basic(const Proxy* p, Buf* out) {
+void basic_put(Str user, Str password, Buf* out) {
     Buf both = {0};
-    buf_reserve(&both, p->user.n + p->password.n + 2);
-    buf_puts(&both, p->user);
+    buf_reserve(&both, user.n + password.n + 2);
+    buf_puts(&both, user);
     buf_putc(&both, ':');
-    buf_puts(&both, p->password);
+    buf_puts(&both, password);
     buf_puts(out, S("Basic "));
-    buf_reserve(out, out->n + (both.n + 2) / 3 * 4 + 1);
+    buf_reserve(out, (both.n + 2) / 3 * 4 + 1);
     out->n += (size_t)EVP_EncodeBlock((u8*)out->p + out->n, (const u8*)both.p, (int)both.n);
     OPENSSL_cleanse(both.p, both.n);
     buf_free(&both);
+}
+
+/**
+ * Append the address of a proxy, as net_proxy_login takes it.
+ * @param p (const Proxy*)
+ * @param out (Buf*)
+ * @return (void)
+ */
+void proxy_address(const Proxy* p, Buf* out) {
+    buf_printf(out, "%s://" STR_FMT ":%d", p->kind == OS_PROXY_HTTP ? "http" : "socks5",
+               STR_ARG(p->host), p->port);
 }
 
 /**
@@ -304,9 +484,90 @@ void proxy_basic(const Proxy* p, Buf* out) {
 void proxy_asked(Net* n, const Proxy* p) {
     pthread_mutex_lock(&n->mu);
     n->proxy_asks.n = 0;
-    buf_printf(&n->proxy_asks, "%s://" STR_FMT ":%d", p->kind == OS_PROXY_HTTP ? "http" : "socks5",
-               STR_ARG(p->host), p->port);
+    proxy_address(p, &n->proxy_asks);
     pthread_mutex_unlock(&n->mu);
+}
+
+/**
+ * Find the way to a server.
+ * @param n (Net*) that decides, so not in the process that only connects
+ * @param tls (bool)
+ * @param host (Str) of a parsed URL
+ * @param port (int)
+ * @param out (const Proxy**) for WAY_PROXY
+ * @return (NetWay)
+ */
+static NetWay way_to(Net* n, bool tls, Str host, int port, const Proxy** out) {
+    OsProxy found;
+    if (n->proxy_use == USE_NONE || net_host_near(n, host) == NEAR_COMPUTER)
+        return WAY_DIRECT;
+    if (n->proxy_use == USE_OWN) {
+        *out = n->own_proxy;
+        return goes_past(n, tls, host, port) ? WAY_DIRECT : WAY_PROXY;
+    }
+    ask_system(tls, host, &found);
+    NetWay way = found.pending ? WAY_WAITS : found.script ? WAY_UNKNOWN : WAY_DIRECT;
+    if (found.script && found.url[0])
+        way = find_way(n, str_c(found.url), tls, host, port, out);
+    if (!found.kind || (way != WAY_UNKNOWN && found.script))
+        return way;
+    *out = proxy_entry(
+        n, &(Proxy){.kind = (u8)found.kind, .host = str_c(found.host), .port = found.port});
+    return WAY_PROXY;
+}
+
+/**
+ * Tell whether it is still being found out which way leads to a server.
+ * @param n (Net*) that decides
+ * @param tls (bool)
+ * @param host (Str) of a parsed URL
+ * @param port (int)
+ * @return (bool)
+ */
+bool proxy_waits(Net* n, bool tls, Str host, int port) {
+    const Proxy* p = NULL;
+    return way_to(n, tls, host, port, &p) == WAY_WAITS;
+}
+
+/**
+ * Take the next way that a script has named when the proxy of an exchange cannot be reached.
+ * @param x (Xfer*) that has just ended
+ * @param err (const char*) or NULL
+ * @return (bool) true: it has begun again
+ */
+bool proxy_next(Xfer* x, const char* err) {
+    static const char* const gone[] = {NET_PROXY_GONE, NET_PROXY_NAMELESS, NET_PROXY_SILENT};
+    Net* n                          = x->net;
+    const Proxy* p                  = NULL;
+    bool is                         = false;
+    for (size_t i = 0; err && i < ARRAY_LEN(gone); i++)
+        is |= !strcmp(err, gone[i]);
+    if (!is || !x->proxy || !x->proxy->host.n || n->server || n->proxy_use != USE_SYSTEM)
+        return false;
+    proxy_entry(n, x->proxy)->bad_until = now_ms() + BAD_MS;
+    const NetWay way = way_to(n, str_eq(x->scheme, S("https")), x->host, x->port, &p);
+    if (way != WAY_DIRECT && (way != WAY_PROXY || p == x->proxy || now_ms() < p->bad_until))
+        return false;
+    xfer_start(n, x);
+    return true;
+}
+
+/**
+ * Begin with the exchanges that have waited; those whose way is still not known wait again.
+ * @param n (Net*)
+ * @return (void)
+ */
+void proxy_go_on(Net* n) {
+    Xfer* x    = n->waiting;
+    n->waiting = NULL;
+    for (Xfer* next; x; x = next) {
+        const bool paused = x->paused;
+        next              = x->next;
+        x->waits          = false;
+        xfer_start(n, x);
+        x->paused = false;
+        xfer_pause(x, paused);
+    }
 }
 
 /**
@@ -314,23 +575,15 @@ void proxy_asked(Net* n, const Proxy* p) {
  * @param n (Net*) that decides, so not in the process that only connects
  * @param tls (bool)
  * @param host (Str) of a parsed URL
+ * @param port (int)
  * @return (const Proxy*) NULL: it goes to the server itself
  */
-const Proxy* proxy_for(Net* n, bool tls, Str host) {
-    OsProxy found;
-    char name[256];
-    if (n->proxy_use == USE_NONE || net_host_near(n, host) == NEAR_COMPUTER)
+const Proxy* proxy_for(Net* n, bool tls, Str host, int port) {
+    const Proxy* p   = NULL;
+    const NetWay way = way_to(n, tls, host, port, &p);
+    if (way == WAY_DIRECT)
         return NULL;
-    if (n->proxy_use == USE_OWN)
-        return n->own_proxy;
-    if (host.n > 2 && host.p[0] == '[')
-        host = str_sub(host, 1, host.n - 1);
-    snprintf(name, sizeof name, STR_FMT, STR_ARG(host));
-    os_proxy(tls, name, &found);
-    return found.kind ? proxy_entry(n, &(Proxy){.kind = (u8)found.kind,
-                                                .host = str_c(found.host),
-                                                .port = found.port})
-                      : NULL;
+    return way == WAY_PROXY ? p : proxy_entry(n, &(Proxy){.kind = OS_PROXY_HTTP});
 }
 
 /**
@@ -344,6 +597,7 @@ static void end_others(Net* n) {
     n->proxied        = net_gate_shut(n->gate);
     if (!before && !n->proxied)
         return;
+    find_forget(n);
     ws_proxy_changed(n);
     fetches_proxy_changed(n);
     if (n->wire)
@@ -351,6 +605,7 @@ static void end_others(Net* n) {
     else
         doh_proxy_changed(n);
     conns_forget(n);
+    map_free(&n->plain_hosts);
 }
 
 /**
@@ -364,7 +619,7 @@ void proxy_use(Net* n, Str how) {
     n->own_proxy = NULL;
     n->proxy_use = !how.n ? USE_SYSTEM : str_eq(how, S("direct")) ? USE_NONE : USE_OWN;
     if (n->proxy_use == USE_OWN) {
-        read_proxy(how, &p);
+        proxy_parse(how, &p);
         n->own_proxy = proxy_entry(n, &p);
         str_free(&p.host);
     } else if (n->proxy_use == USE_SYSTEM)
@@ -413,6 +668,7 @@ void proxy_begin(Net* n) {
  * @return (void)
  */
 void proxy_free(Net* n) {
+    find_forget(n);
     while (n->proxies) {
         Proxy* p   = n->proxies;
         n->proxies = p->next;
@@ -422,5 +678,6 @@ void proxy_free(Net* n) {
         free(p);
     }
     buf_free(&n->proxy_asks);
+    buf_free(&n->proxy_past);
     net_gate_drop(n->gate);
 }
