@@ -50,11 +50,13 @@ typedef struct Printing {
     Buf range;
     bool bad;
     int copies, place;
-    int nwanted;
+    int nwanted, left;
+    bool writing;
+    Buf to, pdf;
     VEC(SheetView) sheets;
     VEC(bool) wanted;
     PrinterList printers;
-    Element *field[PF__N], *desk, *count, *go, *own, *only_paper, *trouble;
+    Element *field[PF__N], *desk, *count, *go, *own, *only_paper, *trouble, *fields;
     f32 fitted;
 } Printing;
 
@@ -73,6 +75,6 @@ void print_offer(Printing* q);
 const Paper* print_paper(void);
 bool print_range(Str s, int n, bool* out);
 void print_wish(Printing* q, PrintWant want);
-bool print_save(Printing* q, const char* path);
+void print_save(Printing* q, const char* path);
 const PrinterOps* print_ops(void);
 #endif

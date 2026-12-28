@@ -12,6 +12,7 @@
 #include <time.h>
 
 #define PATIENCE_MS 8000
+#define WRITE_MS 30
 #define PT_PX 0.75f
 
 static Printing* current;
@@ -186,6 +187,8 @@ static void printing_free(Printing* q) {
     vec_free(&q->sheets);
     vec_free(&q->wanted);
     buf_free(&q->range);
+    buf_free(&q->to);
+    buf_free(&q->pdf);
     printers_free(&q->printers);
     free(q);
 }
@@ -312,38 +315,35 @@ static void complain(Printing* q, const char* what) {
 }
 
 /**
- * Make the PDF of the pages that are wanted.
+ * Keep the choices from changing while the file is written, or let them change again.
  * @param q (Printing*)
- * @param out (Buf*)
- * @return (bool)
+ * @param on (bool)
+ * @return (void)
  */
-static bool make_pdf(Printing* q, Buf* out) {
-    bool ok = false;
-    if (!q->place && q->nwanted == (int)q->sheets.n)
-        PG(ok = page_pdf(q->of, out));
-    if (!ok)
-        PG(ok = page_print_pdf(q->of, q->wanted.p, out));
-    return ok && out->n;
+static void set_writing(Printing* q, bool on) {
+    q->writing = on;
+    q->left    = q->nwanted;
+    if (on)
+        PG(el_set(q->fields, A_inert, S("")));
+    else
+        PG(el_remove_attr(q->fields, A_inert));
+    PG(print_marks(q));
 }
 
 /**
- * Write the pages that are wanted into a file and leave the preview, which stays if that fails.
+ * Write the file to where it was asked to go and leave the preview, which stays if that fails.
  * @param q (Printing*)
- * @param path (const char*)
  * @return (bool)
  */
-bool print_save(Printing* q, const char* path) {
-    Tab* t           = q->t;
-    Buf pdf          = {0};
-    const bool saved = make_pdf(q, &pdf) && file_save(path, buf_str(&pdf));
-    buf_free(&pdf);
-    if (!saved) {
+static bool put_file(Printing* q) {
+    Tab* t = q->t;
+    if (!file_save(q->to.p, buf_str(&q->pdf))) {
         complain(q, "The file could not be saved there.");
         return false;
     }
     Buf say          = {0};
-    const char* last = strrchr(path, '/');
-    buf_printf(&say, tr("Saved %s"), last ? last + 1 : path);
+    const char* last = strrchr(q->to.p, '/');
+    buf_printf(&say, tr("Saved %s"), last ? last + 1 : q->to.p);
     buf_putc(&say, 0);
     print_close(t);
     if (t->win)
@@ -353,37 +353,20 @@ bool print_save(Printing* q, const char* path) {
 }
 
 /**
- * Ask where to save and write the file there.
+ * Send the pages to the printer that was chosen and leave the preview, which stays if that fails.
  * @param q (Printing*)
- * @return (void)
+ * @return (bool)
  */
-static void save(Printing* q) {
-    Tab* t   = q->t;
-    Buf name = {0}, path = {0};
-    win_page_name(t, ".pdf", &name);
-    if (plat_save_panel(t->win, name.p, &path) && t->print == q) {
-        buf_putc(&path, 0);
-        print_save(q, path.p);
-    }
-    buf_free(&name);
-    buf_free(&path);
-}
-
-/**
- * Send the pages to the printer that was chosen.
- * @param q (Printing*)
- * @return (void)
- */
-static void send(Printing* q) {
+static bool send_file(Printing* q) {
     Tab* t            = q->t;
     const Printer* to = &q->printers.p[q->place - 1];
 
     const char* title = app.prof.incognito || !t->title || !*t->title ? "Page" : t->title;
-    Buf pdf = {0}, say = {0}, dir = {0}, path = {0};
-    const bool apart = make_pdf(q, &pdf) && os_temp_dir("print", &dir);
+    Buf say = {0}, dir = {0}, path = {0};
+    const bool apart = os_temp_dir("print", &dir);
     buf_printf(&path, "%s/page.pdf", apart ? dir.p : "");
     buf_putc(&path, 0);
-    bool ok = apart && file_replace(path.p, buf_str(&pdf), false);
+    bool ok = apart && file_replace(path.p, buf_str(&q->pdf), false);
     ok      = ok && print_ops()->send(&(PrintJob){.printer   = to->id,
                                                   .title     = title,
                                                   .file      = path.p,
@@ -406,8 +389,90 @@ static void send(Printing* q) {
             win_toast(t->win, say.p, 0);
     } else
         complain(q, "The printer did not take the pages.");
-    buf_free(&pdf);
     buf_free(&say);
+    return ok;
+}
+
+/**
+ * Do a little more of the file, and put it where it goes once it is whole.
+ * @param q (Printing*)
+ * @return (void)
+ */
+static void write_on(Printing* q) {
+    int left = 0;
+    if (!q->pdf.n)
+        PG(left = page_print_pdf_step(q->of, q->wanted.p, WRITE_MS, &q->pdf));
+    if (left > 0) {
+        q->left = left;
+        PG(print_marks(q));
+        return;
+    }
+    set_writing(q, false);
+    if (left < 0 || !q->pdf.n)
+        complain(q, q->place ? "The printer did not take the pages."
+                             : "The file could not be saved there.");
+    else if (q->place)
+        send_file(q);
+    else
+        put_file(q);
+}
+
+/**
+ * Stop writing the file; the preview stays.
+ * @param q (Printing*)
+ * @return (void)
+ */
+static void stop_writing(Printing* q) {
+    PG(page_print_pdf_stop(q->of));
+    set_writing(q, false);
+}
+
+/**
+ * Begin to write the pages that are wanted; print_step goes on with it.
+ * @param q (Printing*) with the choices made
+ * @return (void)
+ */
+static void begin_writing(Printing* q) {
+    bool whole = false;
+    q->pdf.n   = 0;
+    if (!q->place && q->nwanted == (int)q->sheets.n)
+        PG(whole = page_pdf(q->of, &q->pdf));
+    if (!whole)
+        q->pdf.n = 0;
+    complain(q, "");
+    set_writing(q, true);
+    plat_wake();
+}
+
+/**
+ * Write the pages that are wanted into a file; the preview is left when that is done.
+ * @param q (Printing*)
+ * @param path (const char*)
+ * @return (void)
+ */
+void print_save(Printing* q, const char* path) {
+    q->to.n = 0;
+    buf_puts(&q->to, str_c(path));
+    buf_putc(&q->to, 0);
+    q->place = 0;
+    begin_writing(q);
+}
+
+/**
+ * Ask where to save and begin to write the file there.
+ * @param q (Printing*)
+ * @return (void)
+ */
+static void save(Printing* q) {
+    Tab* t   = q->t;
+    Buf name = {0}, path = {0};
+    win_page_name(t, ".pdf", &name);
+    if (plat_save_panel(t->win, name.p, &path) && t->print == q) {
+        buf_putc(&path, 0);
+        print_save(q, path.p);
+    }
+    buf_free(&name);
+    buf_free(&path);
 }
 
 /**
@@ -438,6 +503,10 @@ static void lay_out(Printing* q) {
  */
 f64 print_step(Tab* t, f64 budget) {
     Printing* q = t->print;
+    if (q->writing && q->want == PRINT_CANCEL && !later.cmd) {
+        q->want = PRINT_NOTHING;
+        stop_writing(q);
+    }
     if (page_document(q->of) != q->doc || q->want == PRINT_CANCEL) {
         print_close(t);
         return 0;
@@ -453,13 +522,23 @@ f64 print_step(Tab* t, f64 budget) {
             return MIN(now_ms() + 30, page_next_wake(q->under));
         q->ready = q->stale = true;
     }
+    if (q->writing) {
+        q->want = PRINT_NOTHING;
+        write_on(q);
+        if (t->print != q)
+            return 0;
+        if (q->writing) {
+            PG(print_draw(q));
+            return now_ms();
+        }
+    }
     if (q->stale && (now_ms() >= q->relay || q->want))
         lay_out(q);
     if (q->want == PRINT_GO && !q->stale) {
         q->want = PRINT_NOTHING;
         if (q->nwanted && !q->bad) {
             if (q->place)
-                send(q);
+                begin_writing(q);
             else
                 save(q);
         }

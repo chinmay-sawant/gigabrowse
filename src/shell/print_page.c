@@ -357,6 +357,7 @@ bool print_build(Printing* q, Page* pg, Document* d) {
     q->count = add(head, T_span, "count");
     el_set(q->count, ATOM("aria-live"), S("polite"));
     Element* in         = add(form, T_div, "fields");
+    q->fields           = in;
     q->field[PF_PLACE]  = choices(row(in, "Printer"), file, 1, 0);
     q->field[PF_PAGES]  = field(row(in, "Pages"), S(""));
     q->only_paper       = add(in, T_div, NULL);
@@ -510,7 +511,9 @@ void print_marks(Printing* q) {
         if (out == q->wanted.p[i])
             el_set(q->sheets.p[i].box, A_class, out ? S("sheet") : S("sheet out"));
     }
-    if (q->nwanted == n || q->bad)
+    if (q->writing)
+        snprintf(t, sizeof t, tr("%d of %d pages"), q->nwanted - q->left, q->nwanted);
+    else if (q->nwanted == n || q->bad)
         snprintf(t, sizeof t, trn((u64)n, "%d page", "%d pages"), n);
     else
         snprintf(t, sizeof t, tr("%d of %d pages"), q->nwanted, n);
@@ -518,7 +521,7 @@ void print_marks(Printing* q) {
     node_set_text_content(&q->go->n, q->place ? S("Print") : S("Save\xE2\x80\xA6"));
     el_set(as_el(q->field[PF_PAGES]->n.parent), A_class, q->bad ? S("row bad") : S("row"));
     node_set_text_content(&q->trouble->n, q->bad ? S("Type pages such as 1-3, 5 or 8-") : S(""));
-    const bool can = n && !q->bad;
+    const bool can = n && !q->bad && !q->writing;
     if (can == el_has(q->go, A_disabled)) {
         if (can)
             el_remove_attr(q->go, A_disabled);

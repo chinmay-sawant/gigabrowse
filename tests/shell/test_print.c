@@ -133,6 +133,16 @@ static void act(const char* js) {
     rest(2);
 }
 
+/**
+ * Let the file that is being written get done.
+ * @return (void)
+ */
+static void finish(void) {
+    for (int i = 0; i < 4000 && front()->print && front()->print->writing; i++)
+        rest(1);
+    rest(2);
+}
+
 #define FIND                                                                                       \
     "var f=n=>[...document.querySelectorAll('label')].find(l=>l.textContent.startsWith("           \
     "n)).querySelector('select,input');var tell=e=>e.dispatchEvent(new "                           \
@@ -241,18 +251,72 @@ static void saves(const char* dir) {
     preview();
     buf_printf(&path, "%s/no/where.pdf", dir);
     buf_putc(&path, 0);
-    CHECK(!print_save(t->print, path.p) && t->print);
+    print_save(t->print, path.p);
+    finish();
+    CHECK(t->print != NULL);
     eval("document.querySelector('.trouble').textContent", "The file could not be saved there.");
     path.n = 0;
     buf_printf(&path, "%s/a.pdf", dir);
     buf_putc(&path, 0);
-    CHECK(print_save(t->print, path.p) && !t->print);
+    print_save(t->print, path.p);
+    finish();
+    CHECK(!t->print);
     CHECK(file_read(path.p, &pdf) && str_starts(buf_str(&pdf), S("%PDF-")));
     CHECK_STR(str_c(app.wins.p[0]->toast.text), S("Saved a.pdf"));
     Buf name = {0};
     win_file_name(S("A/B: long"), ".pdf", &name);
     CHECK_STR(str_c(name.p), S("A-B- long.pdf"));
     buf_free(&name);
+    buf_free(&path);
+    buf_free(&pdf);
+}
+
+/**
+ * Test a long file: it is written a little at a time, says how far it is, can be stopped, and the
+ * window does not wait for it.
+ * @param dir (const char*)
+ * @return (void)
+ */
+static void long_file(const char* dir) {
+    Tab* t      = show(S("<!DOCTYPE html><title>Long</title><style>p{margin:0;height:400px}"
+                         "</style><p></p><script>for(let i=0;i<4000;i++)"
+                         "document.write('<p>'+i+' the quick brown fox')</script>"));
+    Printing* q = preview();
+    Buf path = {0}, pdf = {0};
+    buf_printf(&path, "%s/long.pdf", dir);
+    buf_putc(&path, 0);
+    const int n = q->nwanted;
+    CHECK(n > 100);
+    print_save(q, path.p);
+    CHECK(q->writing);
+    const f64 from = cpu_ms();
+    print_step(t, 4);
+    const f64 took = cpu_ms() - from;
+    CHECK(t->print == q && q->writing);
+    if (t->print != q || !q->writing)
+        return;
+    CHECK(q->left > 0 && q->left < n && took < 500);
+    eval("document.querySelector('.go').disabled+' '+"
+         "document.querySelector('.fields').hasAttribute('inert')+' '+"
+         "/^[0-9]+ of [0-9]+ pages$/.test(document.querySelector('.count').textContent)",
+         "true true true");
+    print_wish(q, PRINT_CANCEL);
+    print_step(t, 4);
+    CHECK(t->print == q && !q->writing);
+    eval("document.querySelector('.go').disabled+' '+"
+         "document.querySelector('.fields').hasAttribute('inert')",
+         "false false");
+    CHECK(access(path.p, F_OK) != 0);
+    print_save(q, path.p);
+    finish();
+    CHECK(!t->print && file_read(path.p, &pdf) && str_starts(buf_str(&pdf), S("%PDF-")));
+    preview();
+    print_save(t->print, path.p);
+    print_step(t, 4);
+    act("document.querySelector('button').click()");
+    CHECK(t->print && !t->print->writing);
+    act("document.querySelector('button').click()");
+    CHECK(!t->print);
     buf_free(&path);
     buf_free(&pdf);
 }
@@ -272,10 +336,12 @@ static void sends(void) {
     eval("document.querySelector('.go').textContent", "Print");
     refuse = true;
     act("document.querySelector('.go').click()");
+    finish();
     CHECK(t->print == q);
     eval("document.querySelector('.trouble').textContent", "The printer did not take the pages.");
     refuse = false;
     act("document.querySelector('.go').click()");
+    finish();
     CHECK(!t->print && sent.copies == 3 && !sent.two_sided && !sent.landscape);
     CHECK(fabsf(sent.w - 595) < 1 && fabsf(sent.h - 842) < 1);
     CHECK_STR(str_c(sent_to), S("two"));
@@ -330,12 +396,15 @@ static void files(const char* dir) {
     path.n = 0;
     buf_printf(&path, "%s/copy.pdf", dir);
     buf_putc(&path, 0);
-    CHECK(print_save(q, path.p) && !t->print);
+    print_save(q, path.p);
+    finish();
+    CHECK(!t->print);
     CHECK(file_read(path.p, &out) && str_eq(buf_str(&out), buf_str(&m.b)));
     preview();
     act(FIND "f('Printer').selectedIndex=2;tell(f('Printer'));f('Pages').value='2';"
              "tell(f('Pages'))");
     act("document.querySelector('.go').click()");
+    finish();
     CHECK(!t->print);
     PdfStatus st;
     Buf made = {0};
@@ -581,6 +650,7 @@ int main(int argc, char** argv) {
     wishes();
     choices();
     saves(dir);
+    long_file(dir);
     sends();
     files(dir);
     privately();
