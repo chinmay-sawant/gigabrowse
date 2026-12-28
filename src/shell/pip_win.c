@@ -136,8 +136,10 @@ static void bits_size(int w, int h) {
                                      .biCompression = BI_RGB}};
     win.dc          = CreateCompatibleDC(NULL);
     win.bitmap      = CreateDIBSection(win.dc, &info, DIB_RGB_COLORS, &win.bits, NULL, 0);
-    if (win.bits)
+    if (win.bits) {
+        SelectObject(win.dc, win.bitmap);
         win.bw = w, win.bh = h;
+    }
 }
 
 /**
