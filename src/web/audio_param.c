@@ -163,18 +163,17 @@ WEB_SET(AudioParam, value) {
 }
 
 /**
- * Give a parameter the value from the options of its node.
- * @param w (WCall*)
- * @param param (JSValue)
- * @param v (f32)
- * @return (bool)
+ * Give a parameter its value from the options, if there are any.
+ * @param o (AudioObj*)
+ * @param i (int)
+ * @param d (const WVal*) the options or NULL
+ * @param member (int)
+ * @return (void)
  */
-bool audio_param_first(WCall* w, JSValue param, f32 v) {
-    const ParamObj* p = web_unwrap(param, WI_AudioParam);
-    UNUSED(w);
-    if (p && audio_param_get(p->p) != v)
-        audio_param_set(p->p, v);
-    return p != NULL;
+void audio_param_first(AudioObj* o, int i, const WVal* d, int member) {
+    const ParamObj* p = d && d[member].has ? web_unwrap(o->params[i], WI_AudioParam) : NULL;
+    if (p && audio_param_get(p->p) != (f32)d[member].d)
+        audio_param_set(p->p, (f32)d[member].d);
 }
 
 WEB_OP(AudioParam, setValueAtTime) { return move(w, AUDIO_SET, w->a[0].d, w->a[1].d, 0); }

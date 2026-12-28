@@ -129,16 +129,17 @@ void cache_rec_free(CacheRec* r) {
 }
 
 /**
- * Append the NUL-terminated path of the folder for a storage key.
+ * Append the NUL-terminated path of what is kept for a key.
  * @param dir (Str) of the profile
+ * @param place (const char*) folder in it
  * @param key (Str)
  * @param out (Buf*)
  * @return (void)
  */
-void cache_folder(Str dir, Str key, Buf* out) {
+void cache_folder(Str dir, const char* place, Str key, Buf* out) {
     u8 h[SHA256_DIGEST_LENGTH];
     SHA256((const u8*)key.p, key.n, h);
-    buf_printf(out, STR_FMT "/caches/", STR_ARG(dir));
+    buf_printf(out, STR_FMT "/%s/", STR_ARG(dir), place);
     for (int i = 0; i < 16; i++)
         buf_printf(out, "%02x", h[i]);
     buf_putc(out, 0);
@@ -536,7 +537,7 @@ u64 cache_files_site(Str dir, Str site, bool drop) {
  * @return (void)
  */
 static void path_for(Str dir, Str key, u64 id, Buf* out) {
-    cache_folder(dir, key, out);
+    cache_folder(dir, "caches", key, out);
     if (!id)
         return;
     out->n--;

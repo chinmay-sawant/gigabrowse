@@ -284,7 +284,7 @@ static Store* store_of(Web* w) {
         s->last = 1;
         if (dir.n || cache_is_away()) {
             Buf folder = {0};
-            cache_folder(dir, s->key, &folder);
+            cache_folder(dir, "caches", s->key, &folder);
             s->folder = folder.p;
             store_load_files(s);
         }

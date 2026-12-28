@@ -119,7 +119,7 @@ JSValue audio_dest_new(Web* w, AudioCtx* c);
 
 JSValue audio_param_js(Web* w, AudioObj* o, int i, bool fixed);
 AudioParam* audio_param_of(JSValue v, AudioObj** owner, int* index);
-bool audio_param_first(WCall* w, JSValue param, f32 v);
+void audio_param_first(AudioObj* o, int i, const WVal* d, int member);
 
 JSValue audio_buffer_js(Web* w, AudioData* d);
 AudioData* audio_buffer_take(Web* w, JSValue buffer);

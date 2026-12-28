@@ -26,20 +26,6 @@ static JSValue new_source(WCall* w, AudioObj* o, SourceFn fn, bool ctor) {
     return ok ? self : JS_EXCEPTION;
 }
 
-/**
- * Give a parameter its value from the options, if there are any.
- * @param w (WCall*)
- * @param o (AudioObj*)
- * @param i (int)
- * @param d (const WVal*) the options or NULL
- * @param member (int)
- * @return (void)
- */
-static void first(WCall* w, AudioObj* o, int i, const WVal* d, int member) {
-    if (d && d[member].has)
-        audio_param_first(w, o->params[i], (f32)d[member].d);
-}
-
 WEB_CLASS(AudioScheduledSourceNode, .trace = audio_obj_trace, .finalize = audio_obj_free);
 
 /**
@@ -84,7 +70,7 @@ WEB_OP(AudioScheduledSourceNode, stop) {
  */
 static bool make_constant(WCall* w, AudioObj* o, AudioCtx* c, const WVal* d) {
     audio_obj_init(w, o, c, &(AudioSpec){.kind = AUDIO_CONSTANT, .outputs = 1}, NULL);
-    first(w, o, AUDIO_P_OFFSET, d, WD_ConstantSourceOptions_offset);
+    audio_param_first(o, AUDIO_P_OFFSET, d, WD_ConstantSourceOptions_offset);
     return true;
 }
 
@@ -191,8 +177,8 @@ static bool put_wave(WCall* w, AudioObj* o, const WaveObj* p) {
 static bool make_oscillator(WCall* w, AudioObj* o, AudioCtx* c, const WVal* d) {
     if (!audio_obj_init(w, o, c, &(AudioSpec){.kind = AUDIO_OSCILLATOR, .outputs = 1}, d))
         return false;
-    first(w, o, AUDIO_P_FREQUENCY, d, WD_OscillatorOptions_frequency);
-    first(w, o, AUDIO_P_DETUNE, d, WD_OscillatorOptions_detune);
+    audio_param_first(o, AUDIO_P_FREQUENCY, d, WD_OscillatorOptions_frequency);
+    audio_param_first(o, AUDIO_P_DETUNE, d, WD_OscillatorOptions_detune);
     const bool custom = d && d[WD_OscillatorOptions_periodicWave].has;
     if (custom)
         return put_wave(w, o, d[WD_OscillatorOptions_periodicWave].p);
@@ -262,8 +248,8 @@ static bool make_buffer(WCall* w, AudioObj* o, AudioCtx* c, const WVal* d) {
     o->thing = JS_NULL;
     if (!d)
         return true;
-    first(w, o, AUDIO_P_RATE, d, WD_AudioBufferSourceOptions_playbackRate);
-    first(w, o, AUDIO_P_BDETUNE, d, WD_AudioBufferSourceOptions_detune);
+    audio_param_first(o, AUDIO_P_RATE, d, WD_AudioBufferSourceOptions_playbackRate);
+    audio_param_first(o, AUDIO_P_BDETUNE, d, WD_AudioBufferSourceOptions_detune);
     o->loop      = d[WD_AudioBufferSourceOptions_loop].b;
     o->v[V_FROM] = d[WD_AudioBufferSourceOptions_loopStart].d;
     o->v[V_TO]   = d[WD_AudioBufferSourceOptions_loopEnd].d;

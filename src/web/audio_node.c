@@ -381,20 +381,6 @@ static JSValue make(WCall* w, WebIfaceId id, MakeFn fn) {
 }
 
 /**
- * Give a parameter its value from the options, if there are any.
- * @param w (WCall*)
- * @param o (AudioObj*)
- * @param i (int)
- * @param d (const WVal*) the options or NULL
- * @param member (int)
- * @return (void)
- */
-static void first(WCall* w, AudioObj* o, int i, const WVal* d, int member) {
-    if (d && d[member].has)
-        audio_param_first(w, o->params[i], (f32)d[member].d);
-}
-
-/**
  * GainNode.
  * @param w (WCall*)
  * @param o (AudioObj*)
@@ -405,7 +391,7 @@ static void first(WCall* w, AudioObj* o, int i, const WVal* d, int member) {
 static bool make_gain(WCall* w, AudioObj* o, AudioCtx* c, const WVal* d) {
     if (!audio_obj_init(w, o, c, &(AudioSpec){.kind = AUDIO_GAIN, .inputs = 1, .outputs = 1}, d))
         return false;
-    first(w, o, AUDIO_P_GAIN, d, WD_GainOptions_gain);
+    audio_param_first(o, AUDIO_P_GAIN, d, WD_GainOptions_gain);
     return true;
 }
 
@@ -432,7 +418,7 @@ static bool make_delay(WCall* w, AudioObj* o, AudioCtx* c, const WVal* d) {
             w, o, c, &(AudioSpec){.kind = AUDIO_DELAY, .inputs = 1, .outputs = 1, .max_delay = max},
             d))
         return false;
-    first(w, o, AUDIO_P_DELAY, d, WD_DelayOptions_delayTime);
+    audio_param_first(o, AUDIO_P_DELAY, d, WD_DelayOptions_delayTime);
     return true;
 }
 
@@ -452,10 +438,10 @@ WEB_GET(DelayNode, delayTime) { return AOBJ->params[AUDIO_P_DELAY]; }
 static bool make_biquad(WCall* w, AudioObj* o, AudioCtx* c, const WVal* d) {
     if (!audio_obj_init(w, o, c, &(AudioSpec){.kind = AUDIO_BIQUAD, .inputs = 1, .outputs = 1}, d))
         return false;
-    first(w, o, AUDIO_P_FREQUENCY, d, WD_BiquadFilterOptions_frequency);
-    first(w, o, AUDIO_P_DETUNE, d, WD_BiquadFilterOptions_detune);
-    first(w, o, AUDIO_P_Q, d, WD_BiquadFilterOptions_Q);
-    first(w, o, AUDIO_P_BGAIN, d, WD_BiquadFilterOptions_gain);
+    audio_param_first(o, AUDIO_P_FREQUENCY, d, WD_BiquadFilterOptions_frequency);
+    audio_param_first(o, AUDIO_P_DETUNE, d, WD_BiquadFilterOptions_detune);
+    audio_param_first(o, AUDIO_P_Q, d, WD_BiquadFilterOptions_Q);
+    audio_param_first(o, AUDIO_P_BGAIN, d, WD_BiquadFilterOptions_gain);
     o->type = d ? d[WD_BiquadFilterOptions_type].e : AUDIO_LOWPASS;
     audio_biquad_type(o->n, o->type);
     return true;
@@ -651,7 +637,7 @@ static bool make_stereo(WCall* w, AudioObj* o, AudioCtx* c, const WVal* d) {
             &(AudioSpec){.kind = AUDIO_STEREO, .inputs = 1, .outputs = 1, .mode = AUDIO_CLAMPED},
             d))
         return false;
-    first(w, o, AUDIO_P_PAN, d, WD_StereoPannerOptions_pan);
+    audio_param_first(o, AUDIO_P_PAN, d, WD_StereoPannerOptions_pan);
     return true;
 }
 
@@ -732,7 +718,7 @@ static bool make_panner(WCall* w, AudioObj* o, AudioCtx* c, const WVal* d) {
         if (!set_place(w, o, (int)i, d ? d[numbers_of[i]].d : plain[i]))
             return false;
     for (size_t i = 0; i < ARRAY_LEN(params); i++)
-        first(w, o, (int)i, d, params[i]);
+        audio_param_first(o, (int)i, d, params[i]);
     o->type = d ? d[WD_PannerOptions_panningModel].e | d[WD_PannerOptions_distanceModel].e << 1
                 : WE_DistanceModelType_inverse << 1;
     put_place(o);
@@ -943,11 +929,11 @@ static bool make_compressor(WCall* w, AudioObj* o, AudioCtx* c, const WVal* d) {
                 .kind = AUDIO_COMPRESSOR, .inputs = 1, .outputs = 1, .mode = AUDIO_CLAMPED},
             d))
         return false;
-    first(w, o, AUDIO_P_THRESHOLD, d, WD_DynamicsCompressorOptions_threshold);
-    first(w, o, AUDIO_P_KNEE, d, WD_DynamicsCompressorOptions_knee);
-    first(w, o, AUDIO_P_RATIO, d, WD_DynamicsCompressorOptions_ratio);
-    first(w, o, AUDIO_P_ATTACK, d, WD_DynamicsCompressorOptions_attack);
-    first(w, o, AUDIO_P_RELEASE, d, WD_DynamicsCompressorOptions_release);
+    audio_param_first(o, AUDIO_P_THRESHOLD, d, WD_DynamicsCompressorOptions_threshold);
+    audio_param_first(o, AUDIO_P_KNEE, d, WD_DynamicsCompressorOptions_knee);
+    audio_param_first(o, AUDIO_P_RATIO, d, WD_DynamicsCompressorOptions_ratio);
+    audio_param_first(o, AUDIO_P_ATTACK, d, WD_DynamicsCompressorOptions_attack);
+    audio_param_first(o, AUDIO_P_RELEASE, d, WD_DynamicsCompressorOptions_release);
     return true;
 }
 

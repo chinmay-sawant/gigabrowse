@@ -34,7 +34,7 @@ void cache_take(CacheIn* r, void* out, size_t n);
 Str cache_take_str(CacheIn* r);
 bool cache_write_file(const char* path, Str head, Str body);
 
-void cache_folder(Str dir, Str key, Buf* out);
+void cache_folder(Str dir, const char* place, Str key, Buf* out);
 char* cache_write(const char* folder, Str key, u64 id, Str shelf, const CacheRec* r);
 void cache_scan(const char* folder, Str key, CacheFiles* out);
 void cache_remove(const char* path);

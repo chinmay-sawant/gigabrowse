@@ -41,17 +41,12 @@ void web_sw_elsewhere(const WebSwFiles* f) { away = f; }
  * @return (void)
  */
 static void path_of(Str dir, Str key, Str scope, Buf* out) {
-    u8 h[SHA256_DIGEST_LENGTH];
     Buf name = {0};
     buf_puts(&name, key);
     buf_putc(&name, '\n');
     buf_puts(&name, scope);
-    SHA256((const u8*)name.p, name.n, h);
+    cache_folder(dir, "serviceworkers", buf_str(&name), out);
     buf_free(&name);
-    buf_printf(out, STR_FMT "/serviceworkers/", STR_ARG(dir));
-    for (int i = 0; i < 16; i++)
-        buf_printf(out, "%02x", h[i]);
-    buf_putc(out, 0);
 }
 
 /**
@@ -318,7 +313,21 @@ static void load_file(void* ud, const char* path, u64 bytes) {
 }
 
 /**
- * Take in all registrations of a profile.
+ * Find a registration by its key and scope.
+ * @param h (SwHost*)
+ * @param key (Str)
+ * @param scope (Str)
+ * @return (SwReg*) or NULL
+ */
+static SwReg* reg_with(SwHost* h, Str key, Str scope) {
+    for (size_t i = 0; i < h->regs.n; i++)
+        if (str_eq(h->regs.p[i]->key, key) && str_eq(h->regs.p[i]->scope, scope))
+            return h->regs.p[i];
+    return NULL;
+}
+
+/**
+ * Take in the registrations of a profile that are not there yet.
  * @param h (SwHost*)
  * @return (void)
  */
@@ -329,7 +338,7 @@ void sw_load(SwHost* h) {
         CacheIn in = {buf_str(&all), false};
         Saved s;
         while (in.s.n && !in.bad)
-            if (parse(cache_take_str(&in), &s))
+            if (parse(cache_take_str(&in), &s) && !reg_with(h, s.key, s.scope))
                 restore(h, &s);
         buf_free(&all);
         return;
@@ -456,20 +465,6 @@ static void give_head(void* ud, const char* path, u64 bytes) {
  */
 void web_sw_files(Str dir, void (*each)(void* ud, Str head), void* ud) {
     each_file(dir, give_head, &(Heads){each, ud});
-}
-
-/**
- * Find a registration by its key and scope.
- * @param h (SwHost*)
- * @param key (Str)
- * @param scope (Str)
- * @return (SwReg*) or NULL
- */
-static SwReg* reg_with(SwHost* h, Str key, Str scope) {
-    for (size_t i = 0; i < h->regs.n; i++)
-        if (str_eq(h->regs.p[i]->key, key) && str_eq(h->regs.p[i]->scope, scope))
-            return h->regs.p[i];
-    return NULL;
 }
 
 /**
