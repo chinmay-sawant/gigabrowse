@@ -82,9 +82,9 @@ static void make_place(Web* w) {
 }
 
 /**
- * Return the process of a page, a new one if there is none that lives. NULL: none can be had.
+ * Return the process of a page, a new one if there is none that lives.
  * @param w (Web*)
- * @return (GLShare*)
+ * @return (GLShare*) NULL: none can be had
  */
 static GLShare* share_of(Web* w) {
     if (w->gpu_losses >= LOSSES_MAX)
@@ -210,7 +210,7 @@ bool gl_affordable(GL* gl, u64 bytes) {
 }
 
 /**
- * Note that something no longer holds an object. A deleted one goes with its last use.
+ * Note that something no longer holds an object.
  * @param o (GLObject*)
  * @return (void)
  */
@@ -436,7 +436,6 @@ static void show_row(const GL* gl, const u32* from, u32* to) {
 
 /**
  * Ask for the picture of the drawing buffer, which goes to this place in the room of answers.
- * Returns how much room it takes.
  * @param gl (GL*)
  * @param room (u64)
  * @return (u64)
@@ -509,10 +508,10 @@ static bool take_frame(GLShare* s, int ms) {
 }
 
 /**
- * Have all that was asked for done, and return what was read. NULL: lost.
+ * Have all that was asked for done, and return what was read.
  * @param gl (GL*)
  * @param room (size_t)
- * @return (const u8*)
+ * @return (const u8*) NULL: lost
  */
 const u8* gl_wait(GL* gl, size_t room) {
     while (!take_frame(gl->share, 100))
@@ -555,8 +554,7 @@ bool web_webgl_waiting(Web* w) {
 }
 
 /**
- * Show what the contexts of a page have drawn since the last frame. A chip that is slow does not
- * hold up the browser: its pictures are taken in a later frame.
+ * Show what the contexts of a page have drawn since the last frame.
  * @param w (Web*)
  * @return (void)
  */
@@ -599,8 +597,7 @@ void web_present_canvases(Web* w) {
 }
 
 /**
- * Tell whether the chip is two frames of a page behind: the next one has to wait. One is drawn by
- * script while the chip works on the one before.
+ * Tell whether the chip is two frames of a page behind: the next one has to wait.
  * @param w (Web*)
  * @return (bool)
  */

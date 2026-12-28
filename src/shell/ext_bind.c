@@ -1240,7 +1240,7 @@ static void will_answer(ExtCtx* c, u64 n) {
 }
 
 /**
- * One of those who were to answer a question will not. When it was the last one there is no answer.
+ * One of those who were to answer a question will not.
  * @param c (ExtCtx*)
  * @param n (u64) of the question
  * @return (void)
@@ -1255,8 +1255,7 @@ static void no_answer(ExtCtx* c, u64 n) {
 }
 
 /**
- * The function that a listener of onMessage answers with. It is also called with what the promise
- * of a listener came to, where nothing means no answer.
+ * The function that a listener of onMessage answers with.
  * @param k (JSCall*)
  * @return (JSValue)
  */

@@ -519,8 +519,7 @@ static size_t whole(const Sctp* s, size_t i, size_t* bytes) {
 }
 
 /**
- * Hand over messages that are complete and whose turn it is. The numbers of those that lie beyond
- * a hole stay until it is filled: reports need them.
+ * Hand over messages that are complete and whose turn it is.
  * @param s (Sctp*)
  * @return (void)
  */
@@ -799,8 +798,7 @@ static bool expired(const Piece* p, f64 now) {
 }
 
 /**
- * Forget a message that waits. It is near the front, so those before it move up, not the many
- * behind it.
+ * Forget a message that waits.
  * @param s (Sctp*)
  * @param i (size_t)
  * @return (void)

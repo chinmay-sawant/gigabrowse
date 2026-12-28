@@ -1022,7 +1022,7 @@ static bool is_loop(const JitFlow* f, u32 pc) {
 }
 
 /**
- * Find the types at the start of every block. They only ever grow, so this ends.
+ * Find the types at the start of every block.
  * @param f (JitFlow*)
  * @return (void)
  */

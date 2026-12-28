@@ -9,7 +9,7 @@
 static const void* member(const void* body, const IpcField* f) { return (const u8*)body + f->at; }
 
 /**
- * Append the fields of a message to out. Handles are not part of the bytes, only their size is.
+ * Append the fields of a message to out.
  * @param m (const IpcMessage*)
  * @param body (const void*)
  * @param out (Buf*)
@@ -174,8 +174,7 @@ bool ipc_decode(const IpcMessage* m, Str frame, IpcHandle handle, void* body) {
 }
 
 /**
- * Copy a message with its strings into one block, which outlives the next ipc_recv. A NUL is behind
- * each string.
+ * Copy a message with its strings into one block, which outlives the next ipc_recv.
  * @param in (const IpcIncoming*)
  * @return (IpcIncoming*)
  */

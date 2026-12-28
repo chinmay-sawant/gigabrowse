@@ -251,12 +251,12 @@ static bool good_number(ControlType t, const Element* e, Str s, f64* out) {
 }
 
 /**
- * Get the min or max of an input; a range has 0 and 100 by default. False: no limit.
+ * Get the min or max of an input; a range has 0 and 100 by default.
  * @param e (const Element*)
  * @param t (ControlType)
  * @param max (bool)
  * @param out (f64*)
- * @return (bool)
+ * @return (bool) false: no limit
  */
 bool web_input_limit(const Element* e, ControlType t, bool max, f64* out) {
     if (good_number(t, e, el_get(e, max ? A_max : A_min), out))

@@ -91,7 +91,6 @@ static bool is_key(Str s, size_t i) {
 
 /**
  * Append a text as one word for a shell, with nothing in it that does something when it is pasted.
- * Pages write most of these texts.
  * @param s (Str)
  * @param out (Buf*)
  * @return (void)

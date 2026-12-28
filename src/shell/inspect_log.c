@@ -91,7 +91,7 @@ IValue* inspect_value(const Json* j, Str name, bool plain) {
 }
 
 /**
- * Open or shut a value. What is in it is asked for the first time.
+ * Open or shut a value.
  * @param v (Inspect*)
  * @param x (IValue*)
  * @return (void)
@@ -284,8 +284,7 @@ static void log_error(Inspect* v, const Json* d, char mark) {
 static bool g_pastes;
 
 /**
- * Tell whether a text may be pasted into the console. The first time the user is warned: who talks
- * others into pasting something there has their accounts.
+ * Tell whether a text may be pasted into the console.
  * @param v (Inspect*)
  * @return (bool)
  */

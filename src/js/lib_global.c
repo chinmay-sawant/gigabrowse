@@ -194,7 +194,6 @@ static int hex_at(JSString* s, u32 i, int digits) {
 
 /**
  * Decode the rest of a %-encoded UTF-8 sequence with the given lead byte; -1 if it is invalid.
- * *i goes from the last digit of the lead byte to the last digit of the sequence.
  * @param s (JSString*)
  * @param lead (u32)
  * @param i (u32*)

@@ -159,8 +159,7 @@ static void round_trip(void) {
 }
 
 /**
- * A crash can stop a write after any byte. Whatever is there then, all that was written before is
- * read, and the next write makes the file good again.
+ * A crash can stop a write after any byte.
  * @return (void)
  */
 static void cut_anywhere(void) {
@@ -197,7 +196,7 @@ static void cut_anywhere(void) {
 
 /**
  * Bytes that a failing disk has changed cost the line that they are in, and nothing reads what is
- * not there. Lost lines about copies are made again out of the copies.
+ * not there.
  * @return (void)
  */
 static void damaged(void) {
@@ -271,7 +270,6 @@ static void later_version(void) {
 
 /**
  * The version before this one changes the bookmarks: it adds, removes and gives another address.
- * What is kept with a bookmark that is gone waits a while, and is there when it comes back.
  * @return (void)
  */
 static void older_version_between(void) {

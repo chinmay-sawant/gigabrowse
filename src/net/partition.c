@@ -172,7 +172,7 @@ void exceptions_free(Exceptions* x) {
 
 /**
  * Turn the protection from third parties off, or on again, for the site at url as the top-level
- * page. Requests see it at once, storage with the next load.
+ * page.
  * @param n (Net*)
  * @param url (Str)
  * @param on (bool)
@@ -198,7 +198,7 @@ void net_set_protection(Net* n, Str url, bool on) {
 }
 
 /**
- * Turn the protection from third parties off, or on again, for every site. Not kept in the profile.
+ * Turn the protection from third parties off, or on again, for every site.
  * @param n (Net*)
  * @param on (bool)
  * @return (void)
@@ -293,7 +293,7 @@ bool third_party(const Origin* top, const Url* u) {
 
 /**
  * Tell whether a request to u must do without cookies that are not partitioned: u is a third party
- * and the user made no exception. An exception for u itself holds only for what its own frames ask.
+ * and the user made no exception.
  * @param n (Net*)
  * @param top (const Origin*)
  * @param from (const Origin*) who asks
@@ -312,7 +312,7 @@ bool third_party_refused(Net* n, const Origin* top, const Origin* from, const Ur
 
 /**
  * Append the host that decides how long the data of a storage key is kept: that of the top-level
- * site, which follows a '^' in the keys of third parties. None for an extension: it was installed.
+ * site, which follows a '^' in the keys of third parties.
  * @param key (Str)
  * @param out (Buf*)
  * @return (void)

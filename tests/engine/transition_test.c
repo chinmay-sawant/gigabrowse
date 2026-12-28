@@ -3,7 +3,7 @@
 #include "image.h"
 
 /**
- * Paint the page as it is now; the caller frees the picture. A PNG goes to $SHOTS.
+ * Paint the page as it is now; the caller frees the picture.
  * @param name (const char*)
  * @return (Surface*)
  */

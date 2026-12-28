@@ -171,7 +171,7 @@ static void index_cards(const Sets* l) {
 }
 
 /**
- * Return whether the cards could be read. It is tried once.
+ * Return whether the cards could be read.
  * @return (SecretState)
  */
 SecretState fills_state(void) {
@@ -192,7 +192,7 @@ SecretState fills_state(void) {
 void fills_retry(void) { read_cards &= state == SECRET_OK; }
 
 /**
- * Write the addresses or the cards. When that fails, all is as it was before.
+ * Write the addresses or the cards.
  * @param card (bool)
  * @param l (Sets*) taken over and emptied
  * @param rest (Buf*) freed
@@ -235,7 +235,7 @@ void fills_close(void) {
 }
 
 /**
- * Begin with the sets of a profile. Its cards are read when they are needed.
+ * Begin with the sets of a profile.
  * @param p (const Profile*)
  * @return (void)
  */
@@ -418,7 +418,7 @@ void fills_used(u32 id) {
 }
 
 /**
- * Bring back the set that was removed last. When that fails, it can be tried again.
+ * Bring back the set that was removed last.
  * @return (bool)
  */
 bool fills_undo(void) {

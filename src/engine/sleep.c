@@ -63,8 +63,7 @@ bool page_rests(Page* p) {
 }
 
 /**
- * Page host: a page nobody looks at asks in vain. One that objects to being left stays, and none
- * gets its tab shown by an alert.
+ * Page host: a page nobody looks at asks in vain.
  * @param ud (void*)
  * @param kind (int)
  * @param msg (Str)
@@ -82,7 +81,7 @@ static int no_dialog(void* ud, int kind, Str msg, Str deflt, Buf* out) {
 }
 
 /**
- * Tell a tab whether anybody can see it. One that is hidden runs no animations and rare timers.
+ * Tell a tab whether anybody can see it.
  * @param p (Page*)
  * @param shown (bool)
  * @return (void)
@@ -445,8 +444,7 @@ void page_state_free(PageState* s) {
 }
 
 /**
- * Tell whether v is the document that the state of its page is about. An address can lead elsewhere
- * by now, say to a sign-in page, which must not get what was typed.
+ * Tell whether v is the document that the state of its page is about.
  * @param v (const View*)
  * @return (bool)
  */

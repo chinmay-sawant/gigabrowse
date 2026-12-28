@@ -1377,8 +1377,7 @@ static bool continues_expression(Parser* P) {
 }
 
 /**
- * Directive prologue. Returns the statements parsed so far (they are ordinary expression
- * statements).
+ * Directive prologue.
  * @param P (Parser*)
  * @param l (NodeList*)
  * @return (bool)
@@ -3749,7 +3748,7 @@ static Node* parse_var_list(Parser* P, VarKind kind, u32 pos, bool in_for, int u
 }
 
 /**
- * 1 `using x`, 2 `await using x`, 0 neither. Does not consume.
+ * 1 `using x`, 2 `await using x`, 0 neither.
  * @param P (Parser*)
  * @param in_for (bool)
  * @return (int)

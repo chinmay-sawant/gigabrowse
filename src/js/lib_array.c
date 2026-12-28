@@ -1516,7 +1516,7 @@ static bool merge_sort(SortCx* s, ValArray* a, ValArray* t, size_t n) {
 }
 
 /**
- * Reads `n` elements and sorts them. Returns the pairs, or NULL when something threw.
+ * Reads `n` elements and sorts them.
  * @param cx (JSContext*)
  * @param o (JSObject*)
  * @param n (i64)

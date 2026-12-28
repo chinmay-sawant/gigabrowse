@@ -271,7 +271,7 @@ static f64 folds(Ear* e, const Ear* to, size_t now, f64 k, f32 y) {
 }
 
 /**
- * Let two ears hear a sound. From block to block they move without a jump.
+ * Let two ears hear a sound.
  * @param n (AudioNode*)
  * @param in (const AudioBus*) may be silent
  * @param o (AudioBus*)

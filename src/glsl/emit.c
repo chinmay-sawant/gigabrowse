@@ -7,7 +7,7 @@
 static void emit_expr(Emit* e, Buf* b, const Expr* x);
 
 /**
- * Write a type. Samplers are a texture and a sampler together.
+ * Write a type.
  * @param e (Emit*)
  * @param b (Buf*)
  * @param t (GType)
@@ -101,7 +101,7 @@ static void emit_value(Emit* e, Buf* b, GType t, const Cell* v) {
 }
 
 /**
- * Return the number of the helper that does what key says. *fresh: it has to be written.
+ * Return the number of the helper that does what key says.
  * @param e (Emit*)
  * @param key (Str)
  * @param fresh (bool*)
@@ -1004,7 +1004,7 @@ static void emit_decl(Emit* e, Buf* b, const GStmt* s, bool hoisted) {
 }
 
 /**
- * Write a loop. The counter of turns is part of the condition, so that continue counts too.
+ * Write a loop.
  * @param e (Emit*)
  * @param b (Buf*)
  * @param s (const GStmt*)
@@ -1040,7 +1040,7 @@ static void emit_loop(Emit* e, Buf* b, const GStmt* s) {
 }
 
 /**
- * Write a switch. Its declarations come first: a label cannot jump over one.
+ * Write a switch.
  * @param e (Emit*)
  * @param b (Buf*)
  * @param s (const GStmt*)
@@ -1208,7 +1208,7 @@ static void emit_context(Emit* e) {
 }
 
 /**
- * Write the functions of one stage and all they need. Function "Xf" of main is called by link.c.
+ * Write the functions of one stage and all they need.
  * @param e (Emit*)
  * @return (void)
  */

@@ -26,8 +26,7 @@ typedef struct Walk {
 static bool alnum(char c) { return ch_alpha(c) || ch_digit(c); }
 
 /**
- * Tell whether a word of a class or id begins with one of the words. A word ends at anything that
- * is no letter or digit, and before a capital after a small letter.
+ * Tell whether a word of a class or id begins with one of the words.
  * @param s (Str)
  * @param words (const char* const*) lower case, ends with NULL; "=x" has to be all of the word
  * @return (bool)

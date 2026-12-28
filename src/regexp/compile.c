@@ -401,7 +401,6 @@ static NOINLINE void gen_cat(Compiler* c, const Node* nd, const Follow* after) {
 
 /**
  * Emits the choice between entering `nd` (next instruction) and going elsewhere, preferring nd.
- * `other` is what the other branch can begin with. Returns the pc whose target is the other branch.
  * @param c (Compiler*)
  * @param nd (const Node*)
  * @param other (const Follow*)
@@ -678,10 +677,10 @@ static bool is_anchored(const Node* nd) {
 }
 
 /**
- * Collects the literal text every match starts with. Returns false when it ends inside nd.
+ * Collects the literal text every match starts with.
  * @param c (Compiler*)
  * @param nd (const Node*)
- * @return (bool)
+ * @return (bool) false when it ends inside nd
  */
 static bool collect_prefix(Compiler* c, const Node* nd) {
     Regexp* re = c->re;
@@ -795,7 +794,7 @@ static void build_sets(Compiler* c) {
 }
 
 /**
- * Compile a UTF-16 pattern; NULL with a static message in *err on failure. See regexp.h.
+ * Compile a UTF-16 pattern; NULL with a static message in *err on failure.
  * @param pat (const u16*)
  * @param n (size_t)
  * @param flags (int)

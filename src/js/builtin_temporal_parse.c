@@ -520,7 +520,7 @@ static void duration_fraction(Duration* d, int u, i32 frac) {
 }
 
 /**
- * Parse an ISO 8601 duration; false when malformed. Its limits are not checked.
+ * Parse an ISO 8601 duration; false when malformed.
  * @param s (Str)
  * @param d (Duration*)
  * @return (bool)

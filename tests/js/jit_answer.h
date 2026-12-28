@@ -39,12 +39,11 @@ static bool run_asked(void* ud) {
 }
 
 /**
- * Run a program in a runtime of its own; what it left in h, or what it threw, as text. NULL when
- * it was stopped.
+ * Run a program in a runtime of its own; what it left in h, or what it threw, as text.
  * @param src (Str)
  * @param run (Run)
  * @param out (Arena*)
- * @return (Str)
+ * @return (Str) NULL when it was stopped
  */
 static Str answer(Str src, Run run, Arena* out) {
     JSRuntime* rt = js_runtime_new();

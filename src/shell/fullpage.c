@@ -13,8 +13,7 @@
 #define LEAVE_LABEL "Leave Full Page View"
 
 /**
- * Turn Full Page View on or off. What the settings say about the sidebar and the bars stays as it
- * is, so all is as before when it is off again.
+ * Turn Full Page View on or off.
  * @param w (Win*)
  * @param on (bool)
  * @return (void)
@@ -102,7 +101,7 @@ bool fullpage_command(Win* w, int cmd) {
 
 /**
  * Do what Escape does when neither the page nor anything over it had a use for it: close the
- * question of a site, then the search, then leave this view. A key that is held down does not.
+ * question of a site, then the search, then leave this view.
  * @param w (Win*)
  * @return (void)
  */

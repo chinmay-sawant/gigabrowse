@@ -92,7 +92,7 @@ static void on_crash(int sig, siginfo_t* si, void* uc) {
 }
 
 /**
- * Install on_crash on a stack of its own. The sanitizer keeps its handlers.
+ * Install on_crash on a stack of its own.
  * @return (void)
  */
 static void crash_setup(void) {
@@ -215,7 +215,7 @@ static bool on_clipboard(void* ud, bool write, Buf* text) {
 }
 
 /**
- * Note why the page under test did not load. The error page stays empty.
+ * Note why the page under test did not load.
  * @param ud (void*)
  * @param url (Str)
  * @param err (Str)
@@ -246,9 +246,9 @@ static PermState on_permission(void* ud, Str origin, Permission what) {
 }
 
 /**
- * Open a tab and start loading url in it unless that is empty. NULL: refused.
+ * Open a tab and start loading url in it unless that is empty.
  * @param url (Str)
- * @return (Page*)
+ * @return (Page*) NULL: refused
  */
 static Page* tab_new(Str url) {
     Tab* t = xcalloc(1, sizeof *t);

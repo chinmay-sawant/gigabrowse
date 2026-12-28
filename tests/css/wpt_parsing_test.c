@@ -533,8 +533,7 @@ static void walk(const char* dir) {
 }
 
 /**
- * The floor is what passed when it was last raised: a lower count is a regression. It only applies
- * to a full run.
+ * The floor is what passed when it was last raised: a lower count is a regression.
  * @param n (const char*)
  * @param s (Score)
  * @param floor (int)

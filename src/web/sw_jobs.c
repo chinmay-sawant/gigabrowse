@@ -199,8 +199,7 @@ static void drop_empty(SwReg* r) {
 }
 
 /**
- * The script of a version has run. For a new one that ends the registering and begins the
- * installing.
+ * The script of a version has run.
  * @param h (SwHost*)
  * @param v (SwVersion*)
  * @param ok (bool)
@@ -324,7 +323,7 @@ static void script_data(void* ud, Str s) {
 static void job_compare(SwJob* j);
 
 /**
- * Fetch callback: a script is there. The main one is judged, then all are compared.
+ * Fetch callback: a script is there.
  * @param ud (void*) SwJob*
  * @param err (const char*)
  * @return (void)
@@ -404,8 +403,7 @@ static void script_fetch(SwJob* j, Str url) {
 }
 
 /**
- * Compare the script that has come with that of the newest version. The same again: go on with the
- * next one that it imports, and there is nothing new when all are the same.
+ * Compare the script that has come with that of the newest version.
  * @param j (SwJob*)
  * @return (void)
  */

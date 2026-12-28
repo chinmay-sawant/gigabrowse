@@ -317,13 +317,13 @@ bool hp_get_int(const u8** p, const u8* e, int prefix, u64* out) {
 }
 
 /**
- * Read a string literal; the result borrows from the input or from tmp. False when malformed.
+ * Read a string literal; the result borrows from the input or from tmp.
  * @param p (const u8**)
  * @param e (const u8*)
  * @param prefix (int) bits of its length in the first byte; the one above says how it is coded
  * @param tmp (Buf*)
  * @param out (Str*)
- * @return (bool)
+ * @return (bool) false when malformed
  */
 bool hp_get_str(const u8** p, const u8* e, int prefix, Buf* tmp, Str* out) {
     if (*p >= e)

@@ -76,7 +76,7 @@ static void await_bodies(WTeam* t, u32 n) {
 }
 
 /**
- * Take bodies until none is left. Runs on several threads.
+ * Take bodies until none is left.
  * @param ud (void*) the team
  * @return (void*)
  */
@@ -163,7 +163,7 @@ static void disband(WTeam* t) {
 }
 
 /**
- * Work along until all bodies are compiled. The first one that is not valid leaves through d.
+ * Work along until all bodies are compiled.
  * @param d (WDec*)
  * @return (void)
  */

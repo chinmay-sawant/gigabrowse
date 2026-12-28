@@ -41,8 +41,7 @@ static LBox* positioned_cb(LBox* vp, const LBox* b) {
 }
 
 /**
- * Set the containing block of a box. When an out-of-flow box has another one than before, a grid
- * has to say which part of it that is, and the old one no longer overflows with the box.
+ * Set the containing block of a box.
  * @param L (Layout*)
  * @param b (LBox*) not the viewport
  * @return (void)
@@ -331,8 +330,7 @@ void ly_survey(Layout* L) {
 }
 
 /**
- * Note that the child list of a box has changed. The boxes of inline content count to the box
- * around it. New boxes are found through the box they were put into.
+ * Note that the child list of a box has changed.
  * @param L (Layout*)
  * @param b (LBox*) may be NULL
  * @return (void)

@@ -150,8 +150,7 @@ static CFArrayRef one(CFTypeRef v) {
 }
 
 /**
- * Return what the Finder is told about a kind of file that the browser opens. It is offered under
- * "Open With", and what the user has chosen for these files stays.
+ * Return what the Finder is told about a kind of file that the browser opens.
  * @param name (const char*)
  * @param kinds (const char* const*)
  * @param n (int)
@@ -167,7 +166,7 @@ static CFDictionaryRef opens(const char* name, const char* const* kinds, int n) 
 }
 
 /**
- * Write Info.plist in binary form. The servers and the key are in it only when they were given.
+ * Write Info.plist in binary form.
  * @return (void)
  */
 static void info(void) {
@@ -265,7 +264,7 @@ static void write_rights(const char* const* rights, char* list, size_t cap) {
 
 /**
  * Sign the bundle with the hardened runtime: no other program can load code into the browser or
- * change its memory. `rights` are the exceptions; each one has to be needed by code in this tree.
+ * change its memory.
  * @return (void)
  */
 static void sign_app(void) {
@@ -284,8 +283,7 @@ static void sign_app(void) {
 }
 
 /**
- * Copy a program for confined children from beside the main one. It keeps the signature it has,
- * which allows it nothing, unless the app gets one of a known maker: then it needs the same.
+ * Copy a program for confined children from beside the main one.
  * @param bin (const char*)
  * @param child (const char*)
  * @param compiles (bool) it may turn memory that it wrote into code

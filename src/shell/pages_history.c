@@ -38,7 +38,7 @@ static int by_visit(const void* a, const void* b) {
 }
 
 /**
- * Append the row of a page. The whole address is shown only when that is where a word was found.
+ * Append the row of a page.
  * @param p (Profile*)
  * @param l (Library*)
  * @param h (const HistEnt*)

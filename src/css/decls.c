@@ -655,7 +655,7 @@ static bool bars(const Decls* d, Str name, bool important) {
 }
 
 /**
- * Parses one declaration's tokens and emits its longhands. False when invalid.
+ * Parses one declaration's tokens and emits its longhands.
  * @param d (Decls*)
  * @param name (Str)
  * @param t (const Tok*)
@@ -664,7 +664,7 @@ static bool bars(const Decls* d, Str name, bool important) {
  * @param has_var (bool)
  * @param important (bool)
  * @param emit (Emit)
- * @return (bool)
+ * @return (bool) false when invalid
  */
 static bool parse_decl(Decls* d, Str name, const Tok* t, int n, Str text, bool has_var,
                        bool important, Emit emit) {
@@ -1150,12 +1150,12 @@ static void collect_garbage(Decls* d) {
 }
 
 /**
- * Set a property as setProperty() does; an empty value removes it. False when invalid.
+ * Set a property as setProperty() does; an empty value removes it.
  * @param d (Decls*)
  * @param name (Str)
  * @param value (Str)
  * @param important (bool)
- * @return (bool)
+ * @return (bool) false when invalid
  */
 bool decls_set(Decls* d, Str name, Str value, bool important) {
     css_init();
@@ -1328,8 +1328,7 @@ static void put_one(Buf* b, Str name, Str value, bool important, size_t start) {
 }
 
 /**
- * From i on, a whole `all`: every longhand it sets, side by side, with one value. Returns their
- * number, or 0.
+ * From i on, a whole `all`: every longhand it sets, side by side, with one value.
  * @param d (const Decls*)
  * @param i (size_t)
  * @return (size_t)

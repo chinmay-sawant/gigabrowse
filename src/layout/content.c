@@ -491,7 +491,6 @@ static void apply_ops(Count* c, Element* e, const ComputedStyle* cs, int depth, 
 
 /**
  * quotes: auto - the marks of the language, after CLDR: open, close, inner open, inner close.
- * Regions come before the bare language.
  * @param lang (Atom)
  * @param level (int)
  * @param close (bool)
@@ -794,8 +793,7 @@ static bool thin_space(u32 cp, bool after) {
 }
 
 /**
- * Bytes of s that ::first-letter covers (css-pseudo-4 2.2). *letter: whether the letter itself has
- * been seen, before and after.
+ * Bytes of s that ::first-letter covers (css-pseudo-4 2.2).
  * @param s (Str)
  * @param lang (Atom)
  * @param letter (bool*)

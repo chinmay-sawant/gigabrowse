@@ -377,7 +377,7 @@ void ly_unlink(LBox* c) {
 
 /**
  * Tell the ancestors of a box, up to the first one out of flow, that something in them has to be
- * laid out. Their caches stay for ly_settle() to look at.
+ * laid out.
  * @param b (LBox*)
  * @return (void)
  */

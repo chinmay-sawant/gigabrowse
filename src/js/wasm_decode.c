@@ -208,7 +208,7 @@ static void await(WDec* d, size_t n) {
 }
 
 /**
- * Read an element count. Every element takes at least one byte, which bounds what is allocated.
+ * Read an element count.
  * @param d (WDec*)
  * @param what (const char*)
  * @param max (u32)
@@ -1018,8 +1018,7 @@ WModule* wasm_module_take(u8* p, size_t n, char* err, size_t errn) {
 }
 
 /**
- * Compile a module whose bytes are still coming. When something is wrong with them they are read
- * again once all are there: which error is reported does not depend on the network.
+ * Compile a module whose bytes are still coming.
  * @param f (JSWasmFeed*)
  * @param err (char*)
  * @param errn (size_t)

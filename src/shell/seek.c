@@ -105,8 +105,7 @@ static int typos(Str q, Str t, int most) {
 }
 
 /**
- * Rate a word with a typing error or two. The first letter has to be right, or swapped with the
- * second: people get that one right, and without it "dark" is as good as "mark".
+ * Rate a word with a typing error or two.
  * @param q (Str)
  * @param t (Str) a word, or a title without its spaces
  * @return (f32) 0 when it is something else
@@ -276,8 +275,7 @@ f32 seek_fit(Seek* q, Str title, Str also) {
 }
 
 /**
- * Rate a page or a tab. Typing errors do not count here: among thousands of pages everything is
- * nearly something else.
+ * Rate a page or a tab.
  * @param q (Seek*)
  * @param title (Str)
  * @param url (Str)
@@ -377,7 +375,6 @@ static bool stays_last(int g) { return g == SEEK_WEB || g == SEEK_RISKY; }
 
 /**
  * Put the rows in order: group by group, those near the best find first, in each the best first.
- * Loose finds are left out where their group has a better one.
  * @param l (SeekList*)
  * @param most (int) rows of a group
  * @return (void)

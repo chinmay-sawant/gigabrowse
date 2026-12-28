@@ -132,9 +132,7 @@ static bool held(const PdfView* o, const Element* e) {
 }
 
 /**
- * An element leaves the document. When script took out one that the viewer holds, the viewer lets
- * go of all of them and stops: what they are and where they are is not its own any more. The
- * pictures live as long as the document, for the canvases that still show them.
+ * An element leaves the document.
  * @param v (View*)
  * @param e (const Element*)
  * @return (void)

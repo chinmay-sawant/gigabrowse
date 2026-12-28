@@ -641,8 +641,7 @@ WEB_SET(CSSStyleProperties, cssFloat) {
 }
 
 /**
- * The accessors that the IDL gives for every property. They bypass the generic glue: style writes
- * are hot.
+ * The accessors that the IDL gives for every property.
  * @param c (JSCall*)
  * @return (StyleDecl*)
  */

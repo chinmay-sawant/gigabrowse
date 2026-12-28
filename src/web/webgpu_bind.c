@@ -192,10 +192,10 @@ WgGroupLayout* wg_group_layout(WgDevice* d, const WgEntry* entries, size_t n, St
 }
 
 /**
- * Read an entry of a layout. Returns false when it does not have just one kind.
+ * Read an entry of a layout.
  * @param a (const WVal*) the dictionary
  * @param e (WgEntry*) all zero
- * @return (bool)
+ * @return (bool) false when it does not have just one kind
  */
 static bool read_entry(const WVal* a, WgEntry* e) {
     static const u8 buffers[]  = {WGSL_BIND_UNIFORM, WGSL_BIND_STORAGE, WGSL_BIND_STORAGE_READ};

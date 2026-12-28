@@ -637,11 +637,11 @@ static const CalcNode* panchor(CP* c, PS* q, u8 op, Type* t) {
 }
 
 /**
- * Parse the math function at p; its type goes to `*t`. NULL when it is invalid.
+ * Parse the math function at p; its type goes to `*t`.
  * @param c (CP*)
  * @param p (PS*)
  * @param t (Type*)
- * @return (const CalcNode*)
+ * @return (const CalcNode*) NULL when it is invalid
  */
 static const CalcNode* pfunc(CP* c, PS* p, Type* t) {
     *t    = (Type){{0}};
@@ -1044,7 +1044,7 @@ static int count_nodes(const CalcNode* c, int max) {
 
 /**
  * Nesting repeats the inner calculation as often as the outer one says `size`, which doubles with
- * every level. So like terms are put together.
+ * every level.
  * @param c (const CalcNode*)
  * @param by (const CalcNode*)
  * @param a (Arena*)
@@ -1140,7 +1140,7 @@ static f64 do_round(u16 how, f64 a, f64 b) {
 }
 
 /**
- * op applied to canonical numbers. Angles in degrees.
+ * op applied to canonical numbers.
  * @param c (const CalcNode*)
  * @param v (const f64*)
  * @param n (int)
@@ -1756,9 +1756,7 @@ static bool keeps_unit(u8 op) {
 }
 
 /**
- * Evaluate a function whose arguments are all known; NULL when their units are not. Arguments of
- * one relative unit suffice for functions that keep the unit, but not percentages, as the sign
- * of what they refer to could matter.
+ * Evaluate a function whose arguments are all known; NULL when their units are not.
  * @param n (const CalcNode*)
  * @param a (Arena*)
  * @return (const CalcNode*)

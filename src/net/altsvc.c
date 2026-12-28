@@ -61,8 +61,7 @@ static bool sign(Str* s, char c) {
 }
 
 /**
- * Read an Alt-Svc header. Only the server itself on another port counts: another host could be a
- * name made for one visitor.
+ * Read an Alt-Svc header.
  * @param v (Str)
  * @param host (Str) of the server
  * @param port (int*)

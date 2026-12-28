@@ -125,7 +125,7 @@ static void set_window(ANativeWindow* w) {
 static void on_window(ANativeActivity* a, ANativeWindow* w) { set_window(w); }
 
 /**
- * Callback: the surface goes. Nothing may draw on it once this returns.
+ * Callback: the surface goes.
  * @param a (ANativeActivity*)
  * @param w (ANativeWindow*)
  * @return (void)
@@ -153,8 +153,7 @@ static void on_window_change(ANativeActivity* a, ANativeWindow* w) {
 
 /**
  * Callback: the surface has to be drawn before this returns, or the first thing that the user sees
- * is an empty one. The browser may need this very thread meanwhile, so its calls are served, and a
- * page that keeps it busy does not hold up the system for long.
+ * is an empty one.
  * @param a (ANativeActivity*)
  * @param w (ANativeWindow*)
  * @return (void)
@@ -445,8 +444,7 @@ static void prepare(ANativeActivity* a) {
 }
 
 /**
- * What Android calls when an activity starts, by this name. A second one, for a link of another
- * program, takes over from the first: there is one browser.
+ * What Android calls when an activity starts, by this name.
  * @param a (ANativeActivity*)
  * @param saved (void*)
  * @param size (size_t)
@@ -615,9 +613,8 @@ static u32 pixel_of(Color c) {
 }
 
 /**
- * Tell the activity what it has to know of the window that shows: whether its bars are over
- * something dark, and that the system keeps no picture of a private one, neither for the list of
- * recent programs, which it has on disk, nor for others.
+ * Tell the activity whether the bars are over something dark and that private windows are not
+ * captured.
  * @param w (const Win*)
  * @param dark (bool)
  * @param drawn (bool) the picture of w is there; before that it may be the one of a private window
@@ -641,7 +638,7 @@ static void tell_activity(const Win* w, bool dark, bool drawn) {
 }
 
 /**
- * Show a picture. The surface has several buffers and tells itself what is old in the one it gives.
+ * Show a picture.
  * @param p (PWin*)
  * @param f (Frame*)
  * @param damage (Rect) device pixels
@@ -795,8 +792,7 @@ static void follow_caret(PWin* p, Rect r, bool reset) {
 }
 
 /**
- * Follow the field of a dialog of ours. What is composed is not shown there, so the keyboard is
- * asked for one that composes nothing.
+ * Follow the field of a dialog of ours.
  * @param p (PWin*)
  * @return (void)
  */

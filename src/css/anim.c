@@ -291,7 +291,7 @@ static void kf_drop(StyleAnim* a) {
 void style_anim_ref(StyleAnim* a) { a->refs++; }
 
 /**
- * Drop a reference; the last one unregisters and frees the animation. NULL is ignored.
+ * Drop a reference; the last one unregisters and frees the animation.
  * @param a (StyleAnim*)
  * @return (void)
  */
@@ -332,7 +332,7 @@ static Str trans_name(const StyleAnim* a) {
 }
 
 /**
- * Composite order on one element. Transitions that started together go by name.
+ * Composite order on one element.
  * @param x (const StyleAnim*)
  * @param y (const StyleAnim*)
  * @return (int)
@@ -517,7 +517,7 @@ typedef struct Calc {
 } Calc;
 
 /**
- * Return the timing in effect. Without a duration, scrolling makes an animation fill its range.
+ * Return the timing in effect.
  * @param a (const StyleAnim*)
  * @return (AnimTiming)
  */
@@ -542,8 +542,7 @@ static f64 length_of(const StyleAnim* a) {
 }
 
 /**
- * Return the time of what drives an animation in seconds. Scrolling goes through the animation's
- * length from one end of its range to the other.
+ * Return the time of what drives an animation in seconds.
  * @param a (const StyleAnim*)
  * @return (f64) NAN: it is inactive
  */
@@ -570,7 +569,7 @@ static f64 now_of(const StyleAnim* a) {
 }
 
 /**
- * Return the phase at a time. An animation at the very end of its timeline is not over yet.
+ * Return the phase at a time.
  * @param a (const StyleAnim*)
  * @param at (f64)
  * @param from (f64) the start of the active time
@@ -1753,7 +1752,6 @@ static bool var_same(StyleEngine* se, const ComputedStyle* a, const ComputedStyl
 
 /**
  * Find the item of transition-property that applies to each longhand: the last that names it.
- * Returns the last `all`, or -1.
  * @param cs (const ComputedStyle*)
  * @param which (i16[PROP_FIRST_LOGICAL])
  * @return (int)
@@ -1903,12 +1901,12 @@ static bool starting_rules(const StyleEngine* se) {
 }
 
 /**
- * The style an element that was not there a moment ago is taken to come from. NULL without
+ * The style an element that was not there a moment ago is taken to come from.
  * @starting-style.
  * @param se (StyleEngine*)
  * @param r (const AnimRec*)
  * @param parent (const ComputedStyle*)
- * @return (ComputedStyle*)
+ * @return (ComputedStyle*) NULL without
  */
 static ComputedStyle* starting_style(StyleEngine* se, const AnimRec* r,
                                      const ComputedStyle* parent) {
@@ -1988,8 +1986,7 @@ static void cancel_transitions(AnimRec* r) {
 
 /**
  * Return the style that new transitions start from when the last animation has ended since `old`
- * was made. With others still running nothing is known: the declarations may have been edited in
- * place.
+ * was made.
  * @param r (const AnimRec*) or NULL
  * @param old (ComputedStyle*) or NULL
  * @return (ComputedStyle*) old where that is as good
@@ -2368,8 +2365,7 @@ void style_anim_set_timeline(StyleAnim* a, bool active) {
 }
 
 /**
- * Let scrolling drive an animation, or time again. Whoever plays goes on playing, and whoever is
- * paused stays where it is in proportion.
+ * Let scrolling drive an animation, or time again.
  * @param a (StyleAnim*)
  * @param d (const AnimDriver*) NULL: time
  * @return (void)
@@ -2561,7 +2557,7 @@ static bool pause(StyleAnim* a, const char** exc) {
 }
 
 /**
- * Play for script: animation-play-state no longer applies afterwards. See play() for failure.
+ * Play for script: animation-play-state no longer applies afterwards.
  * @param a (StyleAnim*)
  * @param exc (const char**)
  * @return (bool)
@@ -2573,7 +2569,7 @@ bool style_anim_play(StyleAnim* a, const char** exc) {
 }
 
 /**
- * Pause for script: animation-play-state no longer applies afterwards. See pause().
+ * Pause for script: animation-play-state no longer applies afterwards.
  * @param a (StyleAnim*)
  * @param exc (const char**)
  * @return (bool)
@@ -3188,7 +3184,7 @@ int style_anim_keyframes(StyleAnim* a, const AnimKeyframe** out) {
 
 /**
  * animation.effect = x for a CSS animation or transition: it goes on with what `src` holds, or with
- * nothing. Returns what it had, as an animation of script.
+ * nothing.
  * @param a (StyleAnim*)
  * @param src (StyleAnim*)
  * @return (StyleAnim*)

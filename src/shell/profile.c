@@ -663,7 +663,7 @@ static char* icon_path(const Profile* p, Str host);
 
 /**
  * Delete the icon files of the sites of removed pages that no page of the history, no bookmark and
- * nothing in the archive needs any more. The pictures stay in memory, for profile_restore.
+ * nothing in the archive needs any more.
  * @param p (Profile*)
  * @param gone (const HistList*) only their addresses count
  * @return (void)
@@ -1433,8 +1433,7 @@ f32 profile_zoom(const Profile* p, Str host) {
 }
 
 /**
- * Write the list of downloads. One that has not ended is written as cut off, which is what it is
- * should the browser crash; versions that do not know this take it for one that failed.
+ * Write the list of downloads.
  * @param p (Profile*)
  * @return (void)
  */
@@ -1487,7 +1486,7 @@ static void verdict_load(Download* d, Str host, int v) {
 
 /**
  * Remember that a secure page asked for a download, so that trying it again needs a secure
- * connection as well. Which page it was is not on the disk: that of the file stands for it.
+ * connection as well.
  * @param d (Download*)
  * @return (void)
  */
@@ -1652,8 +1651,7 @@ static bool host_marked(const Profile* p, Str host) {
 }
 
 /**
- * Return the icon of the site of a URL, loading it once; NULL when there is none. Private windows
- * have no icons on disk and borrow those of the bookmarks.
+ * Return the icon of the site of a URL, loading it once; NULL when there is none.
  * @param p (Profile*)
  * @param url (Str)
  * @return (const Surface*)
@@ -1826,7 +1824,7 @@ static void put_fav(Buf* b, const SessTab* x, bool active) {
 
 /**
  * Return the tab to show for versions without favorites: the active one, or the one seen last of
- * those that are none. The favorites come after all others.
+ * those that are none.
  * @param w (const SessWin*)
  * @return (int)
  */
@@ -1874,8 +1872,7 @@ static void put_till(Buf* b, Str name, f64 when) {
 }
 
 /**
- * Append a tab to the session file. The time it was seen is rounded down: to even, as numbers are
- * printed, two pages of a view can get the same, and another one would lead it.
+ * Append a tab to the session file.
  * @param b (Buf*)
  * @param x (const SessTab*)
  * @return (void)
@@ -1907,8 +1904,7 @@ static void put_tab(Buf* b, const SessTab* x) {
 }
 
 /**
- * Append lines to a file of the profile, sealed if they are about a space with a lock. When they
- * cannot be sealed they are left out: the promise was that they are not there to read.
+ * Append lines to a file of the profile, sealed if they are about a space with a lock.
  * @param p (const Profile*)
  * @param b (Buf*)
  * @param lines (Buf*) emptied

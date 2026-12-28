@@ -110,7 +110,6 @@ static bool self_contained(const LBox* b) {
 
 /**
  * Compute all sizes of b that are known outside again; false as soon as one comes out otherwise.
- * What was computed until then stays in the caches.
  * @param L (Layout*)
  * @param b (LBox*)
  * @return (bool)
@@ -187,11 +186,11 @@ static void drop_unasked(LBox* b) {
 
 /**
  * Lay out what changed below b as far as that changes no sizes, and forget the cached sizes of the
- * boxes that it does reach. True when nothing outside of b has to be laid out for it.
+ * boxes that it does reach.
  * @param L (Layout*)
  * @param b (LBox*)
  * @param sizes (bool) more than one size is known of the flow around b, which b may be part of
- * @return (bool)
+ * @return (bool) true when nothing outside of b has to be laid out for it
  */
 static bool settle(Layout* L, LBox* b, bool sizes) {
     bool inside = b->b.needs_layout;

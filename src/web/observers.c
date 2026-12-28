@@ -349,8 +349,7 @@ static int depth(const Node* n) {
 }
 
 /**
- * The observers of w as a JS array, so that script may drop them meanwhile. The list also has those
- * that the last collection found dead and has not swept yet: they are not to come back.
+ * The observers of w as a JS array, so that script may drop them meanwhile.
  * @param w (Web*)
  * @param sizer (bool)
  * @return (JSValue)

@@ -29,10 +29,10 @@ static Obj get(Dict k, const char* full, const char* brief) {
 }
 
 /**
- * Decode the stream of a picture. False: not possible, or too large.
+ * Decode the stream of a picture.
  * @param k (Dict)
  * @param s (Samples*)
- * @return (bool)
+ * @return (bool) false: not possible, or too large
  */
 static bool read_samples(Dict k, Samples* s) {
     PdfFile* d = k.d;
@@ -248,12 +248,12 @@ static void shrink_row(Shrinker* k, const u32* row, int h) {
 }
 
 /**
- * Start making a picture of w times h smaller. False: too large.
+ * Start making a picture of w times h smaller.
  * @param k (Shrinker*)
  * @param w (int)
  * @param h (int)
  * @param by (int)
- * @return (bool)
+ * @return (bool) false: too large
  */
 static bool shrink_start(Shrinker* k, int w, int h, int by) {
     *k = (Shrinker){.by = by, .w = w};

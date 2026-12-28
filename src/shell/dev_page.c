@@ -441,7 +441,7 @@ static void log_disable(DevCall* c) { c->s->on &= ~(u32)DEV_LOG; }
 
 /**
  * Security.setIgnoreCertificateErrors: for servers on this computer, and only in a context that a
- * tool has made. Those of all others are checked as ever.
+ * tool has made.
  * @param c (DevCall*)
  * @return (void)
  */

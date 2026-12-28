@@ -123,7 +123,7 @@ static void on_frame(void* ud, Page* p, FrameChange what) {
 }
 
 /**
- * DocumentHooks: what a page was to load does not come. Those of tabs are the browser's.
+ * DocumentHooks: what a page was to load does not come.
  * @param ud (void*) Browser
  * @param p (Page*)
  * @param saved (bool)

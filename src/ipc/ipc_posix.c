@@ -250,8 +250,7 @@ static bool finish_read_only(int fd) {
 }
 #else
 /**
- * Make memory of a fixed size with one descriptor for the other process. The size of this kind can
- * be set only once.
+ * Make memory of a fixed size with one descriptor for the other process.
  * @param n (size_t)
  * @param peer_writes (bool)
  * @param own (int*)
@@ -328,7 +327,7 @@ bool ipc_shm_file(IpcShm* s, const char* path) {
 }
 
 /**
- * Map memory that came with a message. Only the broker makes any, so its word for the size is good.
+ * Map memory that came with a message.
  * @param s (IpcShm*)
  * @param from (const IpcShared*)
  * @param write (bool)

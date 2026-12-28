@@ -76,9 +76,8 @@ Label shape_at(Jit* j, const void* cell) {
 }
 
 /**
- * Leave to `out` unless o has the shape for which its own property was found last, so that the slot
- * need not be looked up. x3 becomes the address of the slots, unless there is no such shape; then
- * the cache decides at run time and w2 is the slot.
+ * Leave to `out` unless o has the shape found last; x3 becomes the address of the slots, w2 the
+ * slot when the cache decides at run time.
  * @param j (Jit*)
  * @param o (u32)
  * @param c (Cache)

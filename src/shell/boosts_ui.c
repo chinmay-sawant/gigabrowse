@@ -96,7 +96,7 @@ void boost_enter(Win* w, int i) {
 }
 
 /**
- * Give the keyboard to the page while the panel stays open. The picker keeps it.
+ * Give the keyboard to the page while the panel stays open.
  * @param w (Win*)
  * @return (void)
  */

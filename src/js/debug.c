@@ -312,7 +312,7 @@ static int by_offset(const void* a, const void* b) {
 }
 
 /**
- * Find where a script can stop, by compiling a copy of it whole. The result is in places.
+ * Find where a script can stop, by compiling a copy of it whole.
  * @param rt (JSRuntime*)
  * @param s (Script*)
  * @return (void)
@@ -564,8 +564,7 @@ bool jd_statement(JSContext* cx, bool always, u32 at) {
 }
 
 /**
- * Tell whether some script on the stack catches what is thrown now. An async function turns it
- * into a rejection, which counts as caught.
+ * Tell whether some script on the stack catches what is thrown now.
  * @param rt (const JSRuntime*)
  * @return (bool)
  */

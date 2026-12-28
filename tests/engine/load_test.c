@@ -1117,7 +1117,6 @@ static void t_teardown(void) {
 
 /**
  * Random changes to the tree while everything is loading, with the page thrown away at any moment.
- * For CFG=debug.
  * @return (void)
  */
 static void t_stress(void) {

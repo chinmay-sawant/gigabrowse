@@ -1,6 +1,5 @@
 /**
- * Write a start tag. The arguments after name are attribute names (const char*), each followed by
- * its value (Str, escaped here); NULL ends them.
+ * Write a start tag.
  * @param q (Rq*)
  * @param b (Buf*)
  * @param name (const char*)
@@ -368,8 +367,7 @@ static bool meta_next(Str* src, Str* key, Str* val) {
 }
 
 /**
- * Tell whether a META global list (or the default, when empty) includes this scope. "worker" and
- * "*" stand for every classic worker.
+ * Tell whether a META global list (or the default, when empty) includes this scope.
  * @param list (Str)
  * @param want (Str)
  * @return (bool)

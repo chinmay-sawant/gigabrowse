@@ -232,7 +232,7 @@ static void check_struct(WgslModule* m, Decl* d) {
 }
 
 /**
- * Check what a function takes and gives. Its body comes later.
+ * Check what a function takes and gives.
  * @param m (WgslModule*)
  * @param d (Decl*)
  * @return (void)
@@ -389,7 +389,7 @@ static const Type* check_target(WgslModule* m, Expr* e) {
 }
 
 /**
- * Check an assignment. One with an operator becomes a plain one of the operation.
+ * Check an assignment.
  * @param m (WgslModule*)
  * @param s (Stmt*)
  * @return (void)
@@ -477,8 +477,8 @@ bool ck_steady(const Expr* e) {
 }
 
 /**
- * Tell whether a for loop ends by itself: it counts up to something steady, one by one, and
- * nothing else writes to its counter. The counter is noted as written by whoever does.
+ * Tell whether a for loop ends by itself: it counts up to something steady, one by one, and nothing
+ * else writes to its counter.
  * @param s (const Stmt*)
  * @return (bool)
  */

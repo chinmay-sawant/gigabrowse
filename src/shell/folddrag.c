@@ -170,8 +170,7 @@ f64 folder_spring(Win* w, f64 now) {
 
 /**
  * Choose the folder for a row that comes after the last one of some folders: it may be in any of
- * them or in none. Near the upper row it is in the innermost, further down in the outermost, and in
- * between it stays what it is; moved to the side it goes in or out by a level for each step.
+ * them or in none.
  * @param w (const Win*)
  * @param inner (Folder*) or NULL
  * @param outer (const Folder*) around inner, or the same one

@@ -1653,8 +1653,7 @@ void paint_security(Win* w, Canvas* c, const Theme* t, const Tab* tab, Str url) 
 }
 
 /**
- * Draw the URL of a page. The host must always be readable: when it is longer than the field, its
- * end wins, because that is the part that identifies the site.
+ * Draw the URL of a page.
  * @param c (Canvas*)
  * @param t (const Theme*)
  * @param tab (const Tab*)

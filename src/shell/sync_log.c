@@ -119,8 +119,7 @@ SyncRec* sync_put(SyncLog* l, const char* key, Str val) {
 }
 
 /**
- * Note that something is not here any more. If it never was, it was not deleted: there was no room
- * for it, or this version cannot show it.
+ * Note that something is not here any more.
  * @param l (SyncLog*)
  * @param r (SyncRec*)
  * @return (void)
@@ -229,8 +228,7 @@ static void join_notes(Str a, Str b, Buf* out) {
 enum { L_ORIGIN, L_USER, L_PASS, L_NOTE, L_OLD, L_MADE, L_USED, L_CHANGED, L_CODE, L_FIELDS };
 
 /**
- * Make one login of two. Nobody can tell which password the site takes, so both stay: the one
- * changed last, and the other as the previous one, or in the note when that place is taken.
+ * Make one login of two.
  * @param win (SyncRec*) gets it
  * @param lose (const SyncRec*)
  * @return (void)

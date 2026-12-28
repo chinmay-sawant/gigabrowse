@@ -63,8 +63,7 @@ void ahead_address(const Str* urls, int n, Buf* out) {
 }
 
 /**
- * Open the connection for the page that the first window will show. A tab that comes back shows
- * what the cache has, however old; then no server is asked.
+ * Open the connection for the page that the first window will show.
  * @param urls (const Str*)
  * @param n (int)
  * @return (void)

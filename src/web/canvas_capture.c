@@ -55,7 +55,7 @@ static JSValue* tracks_of(Element* e) {
 bool canvas_captured(Element* canvas) { return *tracks_of(canvas) != 0; }
 
 /**
- * Task: put what the canvas shows into a track. Pixels that script may not read stay out of it.
+ * Task: put what the canvas shows into a track.
  * @param w (Web*)
  * @param data (JSValue) the track
  * @param ud (void*)

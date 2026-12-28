@@ -236,7 +236,7 @@ static bool picture_update(Page* p, int i, Picture* k) {
 }
 
 /**
- * Return the picture that a part had, or an empty new one. What stays is told apart by its order.
+ * Return the picture that a part had, or an empty new one.
  * @param s (Parts*)
  * @param q (const PaintPart*)
  * @return (Picture*)
@@ -252,8 +252,7 @@ static Picture* picture_of(Parts* s, const PaintPart* q) {
 }
 
 /**
- * Return how a picture is put on the page. One that is only moved goes by whole pixels, as boxes do
- * in a painting.
+ * Return how a picture is put on the page.
  * @param q (const PaintPart*)
  * @param k (const Picture*)
  * @return (Mat)

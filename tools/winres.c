@@ -30,8 +30,7 @@ static void put(Buf* b, u32 v, int n) {
 }
 
 /**
- * Append the icon as a PNG. Other programs leave less space around theirs than those of macOS, so
- * it is drawn larger.
+ * Append the icon as a PNG.
  * @param px (int)
  * @param out (Buf*)
  * @return (bool)

@@ -481,8 +481,7 @@ static void turn(Option* o, TryTactic tactic, AreaFlow cb) {
 }
 
 /**
- * List the ways to place a box: as it is styled, then its fallbacks. Release them with
- * drop_options().
+ * List the ways to place a box: as it is styled, then its fallbacks.
  * @param L (Layout*)
  * @param b (LBox*)
  * @param o (Option*) out, MAX_OPTIONS
@@ -544,7 +543,7 @@ static void take_cells(AreaCells c, const u8* from, Rect a, OofGuide* g) {
 }
 
 /**
- * Return the containing block as the options see it. Where that is the page, it is all of the page.
+ * Return the containing block as the options see it.
  * @param L (const Layout*)
  * @param b (const LBox*)
  * @param r (Rect) the containing block

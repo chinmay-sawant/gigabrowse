@@ -137,7 +137,7 @@ static Entry stx_entry(const Stx* s, u32 state, u32 cls) {
 }
 
 /**
- * Substitute glyph i; the glyph DELETED leaves an invisible one. No-op out of range.
+ * Substitute glyph i; the glyph DELETED leaves an invisible one.
  * @param b (GBuf*)
  * @param i (int)
  * @param gid (u32)

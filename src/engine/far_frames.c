@@ -370,8 +370,7 @@ static Far* settle(Page* p, FarProcess* pr, Far** old) {
 }
 
 /**
- * Let go of the renderer that a frame was in before. That may be waited for, and the network goes
- * on meanwhile: only after the new one has the request.
+ * Let go of the renderer that a frame was in before.
  * @param p (Page*)
  * @param old (Far*) or NULL
  * @return (void)
@@ -893,7 +892,7 @@ void far_ports_end(const FarProcess* pr) {
 }
 
 /**
- * Take in which frames a page has. What it says of others than itself is left out.
+ * Take in which frames a page has.
  * @param f (Far*)
  * @param bytes (Str)
  * @return (bool) false: that is no such list, or there are too many of them

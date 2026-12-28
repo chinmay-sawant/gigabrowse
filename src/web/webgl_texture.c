@@ -990,7 +990,7 @@ static bool from_view(GL* gl, Upload* u, const WVal* v, u64 from) {
 }
 
 /**
- * Take the bytes of the buffer for unpacking. They are in the child and have to come back.
+ * Take the bytes of the buffer for unpacking.
  * @param gl (GL*)
  * @param u (Upload*)
  * @param at (i64)
@@ -1055,7 +1055,7 @@ static JSValue picture_2d(WCall* w, GL* gl, bool sub) {
 
 /**
  * Read the numbers of a call with a size: target, level, then either the internal format or a
- * place, then the size, the border of an image, format and type. *next: the argument after.
+ * place, then the size, the border of an image, format and type.
  * @param w (WCall*)
  * @param gl (GL*)
  * @param u (Upload*)

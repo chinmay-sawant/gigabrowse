@@ -1023,9 +1023,7 @@ bool file_read(const char* path, Buf* out) {
 }
 
 /**
- * Read a file that the caller will replace. One that is there but cannot be read (it belongs to
- * another user after a restored backup, or the disk is failing) gets the name
- * "PATH.unreadable-N", so that the replacement does not destroy what it holds.
+ * Read a file that the caller will replace.
  * @param path (const char*)
  * @param out (Buf*)
  * @return (bool) false with errno set to ENOENT when there is none, or to another value
@@ -1093,8 +1091,7 @@ static bool put_in_place(int fd, const char* tmp, const char* path, bool ok) {
 }
 
 /**
- * Put d in the place of a file at one stroke, readable for this user alone. When it fails, the file
- * is as it was and errno tells why.
+ * Put d in the place of a file at one stroke, readable for this user alone.
  * @param path (const char*)
  * @param d (Str)
  * @param sync (bool) wait for the disk, for what must survive a power cut
@@ -1133,7 +1130,7 @@ bool file_save(const char* path, Str d) {
 }
 
 /**
- * Delete a file or a folder with all that is in it. Links go, and what they lead to stays.
+ * Delete a file or a folder with all that is in it.
  * @param path (const char*)
  * @return (bool)
  */

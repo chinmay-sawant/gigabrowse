@@ -389,13 +389,13 @@ PG void pu_frame(Page* p, Element* e, Canvas* c, Rect r) {
 }
 
 /**
- * Paint a page from a scroll offset; h may be NULL. The caller frees the surface.
+ * Paint a page from a scroll offset; h may be NULL.
  * @param p (Page*)
  * @param scale (f32)
  * @param sx (f32)
  * @param sy (f32)
  * @param h (PaintHooks*)
- * @return (Surface*)
+ * @return (Surface*) the caller frees the surface
  */
 PG Surface* pu_paint(Page* p, f32 scale, f32 sx, f32 sy, PaintHooks* h) {
     PaintHooks k = pu_hooks(p);

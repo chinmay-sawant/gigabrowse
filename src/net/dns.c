@@ -479,8 +479,7 @@ void dns_expire(Net* n) {
 }
 
 /**
- * Resolve host for a connection; conn_dns_ready may run before this returns. What one site in the
- * address bar has looked up is not known to another one.
+ * Resolve host for a connection; conn_dns_ready may run before this returns.
  * @param n (Net*)
  * @param c (Conn*)
  * @param host (Str)

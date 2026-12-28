@@ -141,9 +141,9 @@ WEB_CTOR(CustomElementRegistry) {
 WEB_GET(Window, customElements) { return web_registry_js(w->w); }
 
 /**
- * The registry of a node: its own, or its document's. NULL = none.
+ * The registry of a node: its own, or its document's.
  * @param d (Document*)
- * @return (CERegistry*)
+ * @return (CERegistry*) NULL = none
  */
 static CERegistry* doc_registry(Document* d) {
     if (d->template_owner)
@@ -156,9 +156,9 @@ static CERegistry* doc_registry(Document* d) {
 }
 
 /**
- * Return the registry of a node: its own, or its document's. NULL when there is none.
+ * Return the registry of a node: its own, or its document's.
  * @param n (const Node*)
- * @return (CERegistry*)
+ * @return (CERegistry*) NULL when there is none
  */
 static CERegistry* registry_of(const Node* n) {
     NodeX* x = nodex_get(n);
@@ -583,9 +583,7 @@ void web_ce_push(WebRT* rt) { vec_push(&rt->ce_stack, (CEQueue){0}); }
 static void run_upgrade(Web* w, Element* e, CEDef* d);
 
 /**
- * Run the reactions of all elements in the queue, in order, and free the queue. A reaction that
- * calls into the DOM runs what that queues for its own element first, in a run_queue of its own:
- * that is why the element, and not this call, knows how far it has come.
+ * Run the reactions of all elements in the queue, in order, and free the queue.
  * @param rt (WebRT*)
  * @param q (CEQueue*)
  * @return (void)
@@ -1047,9 +1045,7 @@ typedef struct ClonePair {
 } ClonePair;
 
 /**
- * Carry "is" values and registries over to a cloned tree and queue its upgrades. The clone may have
- * less than what it was made of: no children, no contents of templates, and only the shadow trees
- * that can be cloned. So what is there says how to go on, and never the original alone.
+ * Carry "is" values and registries over to a cloned tree and queue its upgrades.
  * @param w (Web*)
  * @param from (Node*)
  * @param copy (Node*)

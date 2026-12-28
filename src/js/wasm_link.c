@@ -30,7 +30,7 @@ static void eval_const(WInst* in, Str e, u8 type, WSlot out[2]) {
 }
 
 /**
- * Link an imported function. An exported WebAssembly function is called directly.
+ * Link an imported function.
  * @param l (WLink*)
  * @param im (const WImport*)
  * @param v (JSValue)
@@ -410,8 +410,7 @@ static WInst* new_instance(JSContext* cx, JSValue mod_obj, JSValue proto) {
 }
 
 /**
- * Instantiate a module: link, fill tables and memory, run the start function. The instance object,
- * or an exception.
+ * Instantiate a module: link, fill tables and memory, run the start function.
  * @param cx (JSContext*)
  * @param mod_obj (JSValue)
  * @param imports (JSValue)

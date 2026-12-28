@@ -344,8 +344,7 @@ typedef struct {
 typedef VEC(Span) Spans;
 
 /**
- * Map, normalize, break, convert/validate. On success `all` holds the Unicode labels and `labels`
- * their spans.
+ * Map, normalize, break, convert/validate.
  * @param domain (Str)
  * @param all (Cps*)
  * @param labels (Spans*)

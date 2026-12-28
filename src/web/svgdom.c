@@ -294,8 +294,7 @@ WEB_OP(SVGGraphicsElement, getCTM) { return ctm(w, false); }
 WEB_OP(SVGGraphicsElement, getScreenCTM) { return ctm(w, true); }
 
 /**
- * A path has a length without being rendered. No engine for styles is in the answer when the window
- * has no page any more: then there are no shapes.
+ * A path has a length without being rendered.
  * @param w (WCall*)
  * @param e (Element*)
  * @return (SvgEnv)
@@ -1163,8 +1162,7 @@ WEB_OP(SVGTransformList, clear) {
 }
 
 /**
- * how: 0 only item, 1 before index, 2 instead of index, 3 at the end. The new item joins the list,
- * or a copy of it when it is in one already.
+ * how: 0 only item, 1 before index, 2 instead of index, 3 at the end.
  * @param w (WCall*)
  * @param how (int)
  * @return (JSValue)

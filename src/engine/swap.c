@@ -15,8 +15,7 @@ static bool wants_pictures(View* v, const Swap* s, Buf* types) {
 }
 
 /**
- * Fire pageswap at the document of a page, and take pictures of it if it wants a transition. Its
- * scripts may do anything, even close the tab.
+ * Fire pageswap at the document of a page, and take pictures of it if it wants a transition.
  * @param p (Page*)
  * @param s (const Swap*)
  * @param key (Str*) gets that of the new entry; NULL: the entry is there already

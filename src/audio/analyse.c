@@ -61,7 +61,7 @@ void audio_analyser_times(AudioNode* n, f32* out, int size) {
 }
 
 /**
- * Work out how strong each frequency is. Asked twice within a block, it answers the same.
+ * Work out how strong each frequency is.
  * @param n (AudioNode*)
  * @param l (const AudioLook*)
  * @param out (f32*) size / 2 values in dB

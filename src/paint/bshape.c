@@ -18,8 +18,7 @@ static f32 area_of(const Point* p, size_t n) {
 }
 
 /**
- * in, moved outwards by `by` everywhere (inwards when negative). The outline of a stroke has both
- * of these: a closed line gives one contour along each side.
+ * in, moved outwards by `by` everywhere (inwards when negative).
  * @param in (const Path*)
  * @param by (f32)
  * @param scale (f32)

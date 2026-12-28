@@ -1,7 +1,7 @@
 #include "event.h"
 
 /**
- * Queue fn to run from the event loop after delay ms; data is kept alive. Ignored if w is dead.
+ * Queue fn to run from the event loop after delay ms; data is kept alive.
  * @param w (Web*)
  * @param fn (WebTaskFn)
  * @param data (JSValue)

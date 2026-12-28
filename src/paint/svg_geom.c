@@ -759,7 +759,7 @@ bool sv_is_shape(const Element* e) {
 }
 
 /**
- * Append the path of the d property; false when it is not set. *ok: something was appended.
+ * Append the path of the d property; false when it is not set.
  * @param cs (const ComputedStyle*)
  * @param out (Path*)
  * @param ok (bool*)

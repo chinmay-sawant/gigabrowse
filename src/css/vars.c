@@ -351,8 +351,7 @@ static VarVal* copy_val(Arena* a, const VarVal* v) {
 
 /**
  * Long inheritance chains would make lookups slow: merges the upper sets, down to one that is much
- * bigger than they are together. The thousand variables of a theme at the root stay where they are,
- * shared by everybody, and sizes that double keep the chain short.
+ * bigger than they are together.
  * @param s (VarSet*)
  * @return (VarSet*)
  */

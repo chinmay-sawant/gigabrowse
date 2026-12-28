@@ -118,7 +118,7 @@ static inline JSValue* stack_top(JSRuntime* rt) {
 }
 
 /**
- * args must lie on the VM stack with free space behind them. NULL = exception pending.
+ * args must lie on the VM stack with free space behind them.
  * @param cx (JSContext*)
  * @param f (JSFunction*)
  * @param args (JSValue*)
@@ -126,7 +126,7 @@ static inline JSValue* stack_top(JSRuntime* rt) {
  * @param this_val (JSValue)
  * @param nt (JSValue)
  * @param flags (int)
- * @return (Frame*)
+ * @return (Frame*) NULL = exception pending
  */
 static inline Frame* push_frame(JSContext* cx, JSFunction* f, JSValue* args, u32 argc,
                                 JSValue this_val, JSValue nt, int flags) {
@@ -438,7 +438,6 @@ static __attribute__((noinline)) JSValue call_any_kind(JSContext* cx, JSValue fv
 
 /**
  * Call or, when nt is not undefined, construct any value; throws if that is not possible.
- * The callbacks of sort, map, forEach and the like take the short way.
  * @param cx (JSContext*)
  * @param fv (JSValue)
  * @param this_val (JSValue)
@@ -2127,7 +2126,7 @@ static JSValue init_generator(JSContext* cx, Frame* fp, const u16* pc) {
 }
 
 /**
- * Runs a coroutine until it suspends or ends. *done tells which; an exception leaves it finished.
+ * Runs a coroutine until it suspends or ends.
  * @param cx (JSContext*)
  * @param co (Coroutine*)
  * @param m (ResumeMode)
@@ -2213,8 +2212,7 @@ JSValue vm_resume(JSContext* cx, Coroutine* co, ResumeMode m, JSValue v, bool* d
 static bool at_yield_star(Coroutine* co) { return (co->code->bc[co->pc] & 0xFF) == OP_YIELDSTAR; }
 
 /**
- * next/throw/return of a sync generator. *done valid on success; *raw: the value already is an
- * iterator result object.
+ * next/throw/return of a sync generator.
  * @param cx (JSContext*)
  * @param g (JSGenerator*)
  * @param m (ResumeMode)
@@ -2982,9 +2980,7 @@ enum { CALL_HEAT = 16, JIT_BAILS = 12, JIT_MISSES = 2000 };
 
 /**
  * Tell whether a function that was called and looped often did so quickly enough to be worth
- * compiling. Of hundreds of functions that take turns, each runs too rarely: machine code is many
- * times larger than bytecode, and once the processor's caches do not hold what is in use, it is
- * slower. The more code there is already, the more a function has to insist.
+ * compiling.
  * @param c (FnCode*)
  * @return (bool)
  */
@@ -3019,8 +3015,7 @@ static __attribute__((noinline)) bool heat_up(FnCode* c) {
 }
 
 /**
- * Return the compiled code for a loop that has become hot, or NULL. When the function was compiled
- * before the loop had ever run, it is compiled again after some rounds.
+ * Return the compiled code for a loop that has become hot, or NULL.
  * @param c (FnCode*)
  * @param pc (u32) of the LOOP
  * @return (void*)
@@ -3043,8 +3038,7 @@ static __attribute__((noinline)) void* loop_entry(FnCode* c, u32 pc) {
 
 /**
  * Note that compiled code gave up; when it does so often it is dropped, to be made again with what
- * the interpreter has learned since. It learns nothing from a function that compiled code performs
- * in place and that gets arguments of other types: that becomes an ordinary call.
+ * the interpreter has learned since.
  * @param c (FnCode*)
  * @param pc (u16*) where it gave up
  * @return (void)
@@ -4929,9 +4923,7 @@ L_STOP:
 }
 
 /**
- * Let compiled code find an own property in the lookup cache next time. It comes here although the
- * inline cache is right after a collection, which empties the lookup cache, and when it was
- * compiled for another shape than the inline cache has now.
+ * Let compiled code find an own property in the lookup cache next time.
  * @param rt (JSRuntime*)
  * @param ic (const IC*)
  * @param v (JSValue)
@@ -5529,8 +5521,7 @@ JSValue jh_push(JSContext* cx, JSValue* window) {
 }
 
 /**
- * Note that a call compiled for script functions reached a C function. A call that had not run when
- * its function was compiled does so every time.
+ * Note that a call compiled for script functions reached a C function.
  * @param fp (Frame*)
  * @param f (const JSNativeFn*)
  * @return (bool) whether it happened so often that the function should be compiled again
@@ -5561,11 +5552,11 @@ JitCall jh_call(JSContext* cx, JSValue* window, u64 argc, void* ret) {
 
 /**
  * Find the arguments of a spread call, which are in an array: script functions get a copy on the
- * stack. NULL when there is no room.
+ * stack.
  * @param cx (JSContext*)
  * @param list (JSValue)
  * @param copy (bool)
- * @return (JSValue*)
+ * @return (JSValue*) NULL when there is no room
  */
 static JSValue* spread_args(JSContext* cx, JSValue list, bool copy) {
     JSObject* a  = as_obj(list);

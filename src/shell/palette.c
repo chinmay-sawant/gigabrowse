@@ -807,9 +807,7 @@ bool palette_key(Win* w, const KeyInfo* k) {
 }
 
 /**
- * Open the list. When it is there already: show what else can be done with the row that was sought
- * or chosen, go back from that, or close the list while nothing was done in it. From the field of
- * Command-T, what was typed comes along.
+ * Open the list.
  * @param w (Win*)
  * @param cmd (int)
  * @return (bool) false when it is another command

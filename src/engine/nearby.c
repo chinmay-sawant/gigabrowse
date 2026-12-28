@@ -74,7 +74,7 @@ WsReach page_reach(Page* p) {
 }
 
 /**
- * Return where a service worker may not go. Nobody is asked for it: it has no window.
+ * Return where a service worker may not go.
  * @param b (Browser*)
  * @param a (const ServiceAsk*)
  * @return (u8) NEAR_ bits
@@ -88,8 +88,7 @@ u8 browser_service_beyond(Browser* b, const ServiceAsk* a) {
 }
 
 /**
- * Net: a request has come to a place that needs the user's word. Those of a document that wait for
- * the same share one question.
+ * Net: a request has come to a place that needs the user's word.
  * @param ud (void*) Browser*
  * @param q (const NetNear*)
  * @return (void)

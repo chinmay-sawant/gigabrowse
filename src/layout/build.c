@@ -1060,7 +1060,7 @@ static bool only_space(const LBox* a, const LBox* end) {
 }
 
 /**
- * Wraps every run of children for which `ok` is false. Runs of white space vanish.
+ * Wraps every run of children for which `ok` is false.
  * @param L (Layout*)
  * @param p (LBox*)
  * @param ok (bool (*)(const LBox*))
@@ -1475,8 +1475,7 @@ static bool goes_by_nodes(const Layout* L, const LBox* p) {
 }
 
 /**
- * Return the next box after b, which is untouched, that may need work; NULL when none does. Going
- * by the nodes leaves the boxes of many siblings out of the cache.
+ * Return the next box after b, which is untouched, that may need work; NULL when none does.
  * @param L (const Layout*)
  * @param b (LBox*)
  * @return (LBox*)

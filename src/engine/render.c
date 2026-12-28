@@ -186,8 +186,7 @@ void page_set_zoom(Page* p, f32 z) {
 f32 page_zoom(Page* p) { return p->zoom; }
 
 /**
- * Set the preferred color scheme of a page. A frame prefers what is used for its element, which
- * frames_layout hands on; one without a style, as in display: none, does as its parent.
+ * Set the preferred color scheme of a page.
  * @param p (Page*)
  * @param dark (bool)
  * @return (void)
@@ -380,9 +379,9 @@ static void scan_new_boxes(View* v) {
 }
 
 /**
- * Brings style and layout up to date. No script runs in here. Returns true when something changed.
+ * Brings style and layout up to date.
  * @param v (View*)
- * @return (bool)
+ * @return (bool) true when something changed
  */
 bool view_update(View* v) {
     if (v->dead || v->updating)
@@ -729,8 +728,7 @@ static f32 lh_scroll(void* ud, Element* e, int axis) {
 static void lh_snapper(void* ud, Element* e) { vec_push(&((View*)ud)->snappers, e); }
 
 /**
- * Return the color of the canvas behind a page: white, or near black in dark mode. Until a page
- * that wakes up is there, its tab has the color it had.
+ * Return the color of the canvas behind a page: white, or near black in dark mode.
  * @param v (View*)
  * @return (Color)
  */
@@ -770,7 +768,6 @@ static bool frame_is_opaque(View* frame, const Element* e) {
 
 /**
  * Return what a frame that is painted by itself has behind it: nothing, unless it needs a ground.
- * What colour scheme its element has is what it was told to prefer.
  * @param v (View*)
  * @return (Color)
  */
@@ -1051,7 +1048,7 @@ bool page_extent(Page* p, Rect* out) {
 
 /**
  * Paint a part of the document of a tab as if it was not scrolled, so that what stays in its place
- * on screen is there once, at the top. The tab shows nothing of this.
+ * on screen is there once, at the top.
  * @param p (Page*)
  * @param part (Rect) in px of the document
  * @param scale (f32) device pixels for one of these
@@ -1211,7 +1208,7 @@ static void paint_diff(Page* p, Surface* target, CanvasSum* shown) {
 }
 
 /**
- * Paint what differs between a tab and a surface of its size. Comes right after page_sum().
+ * Paint what differs between a tab and a surface of its size.
  * @param p (Page*)
  * @param target (Surface*)
  * @param shown (CanvasSum*) what target shows, brought up to date

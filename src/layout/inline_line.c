@@ -1237,8 +1237,7 @@ static int enter(Build* B, LBox* b) {
 }
 
 /**
- * In vertical-lr the side that lines call "over" is the block's end. While a line is built
- * everything is measured from the over side; at the end the line is turned around.
+ * In vertical-lr the side that lines call "over" is the block's end.
  * @param b (const LBox*)
  * @return (bool)
  */
@@ -1704,8 +1703,7 @@ static void drop_cluster(LineSink* s, Frag* f, ShapedRun* run, bool left) {
 }
 
 /**
- * The text of a string as style_text() gives it. Line breaks count as spaces: a mark never makes a
- * line.
+ * The text of a string as style_text() gives it.
  * @param L (Layout*)
  * @param v (Str)
  * @return (Str)
@@ -1833,8 +1831,7 @@ static bool cuts_overflow(const LBox* b) {
 
 /**
  * text-overflow, and the "…" of a clamped line: hides what reaches past the edge and puts the
- * ellipsis there. The first character or box of the line stays in any case (css-overflow-3 5.1),
- * and may get clipped.
+ * ellipsis there.
  * @param B (Build*)
  * @param n (Line*)
  * @param always (bool)
@@ -3226,8 +3223,7 @@ static void add_solid(Widths* s, f32 line, f32 word) {
 }
 
 /**
- * Add the contribution of a float beside the line. One that its margin pulls out of the container
- * takes no room, and gives none to the line either.
+ * Add the contribution of a float beside the line.
  * @param s (Widths*)
  * @param o (const LBox*)
  * @param k (MinMax)

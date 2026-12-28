@@ -384,7 +384,6 @@ static bool copy_body(Weave* w, Body* b) {
 
 /**
  * Give a function bytecode in which the calls of small functions are replaced by those functions.
- * Without such calls nothing changes.
  * @param f (JitFlow*)
  * @return (void)
  */

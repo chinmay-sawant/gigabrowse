@@ -171,7 +171,7 @@ static bool direct(JSContext* cx, JSValue o, Iter* it) {
 }
 
 /**
- * IteratorStep without the value read, as take/drop need it. 1 = result in *r, 0 done, -1 threw
+ * IteratorStep without the value read, as take/drop need it.
  * @param cx (JSContext*)
  * @param it (JSValue)
  * @param next (JSValue)

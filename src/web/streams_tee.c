@@ -476,12 +476,12 @@ static JSValue bt_pull0(Web* w, JSValue tv, JSValue a, JSValue b) { return bt_pu
 static JSValue bt_pull1(Web* w, JSValue tv, JSValue a, JSValue b) { return bt_pull(w, tv, 1); }
 
 /**
- * Split a stream into out; clone copies the chunks of the second. False = threw (locked).
+ * Split a stream into out; clone copies the chunks of the second.
  * @param w (Web*)
  * @param sv (JSValue)
  * @param clone (bool)
  * @param out (JSValue[2])
- * @return (bool)
+ * @return (bool) false = threw (locked)
  */
 bool web_readable_tee(Web* w, JSValue sv, bool clone, JSValue out[2]) {
     bool bytes     = rc_of(rs_of(sv)->ctl)->bytes;
@@ -812,7 +812,7 @@ static JSValue it_next(Web* w, JSValue iv, JSValue v) {
 static JSValue it_value(Web* w, JSValue value, JSValue v) { return read_result(w, value, true); }
 
 /**
- * Step: run return(); d is [iterator, value]. Cancels the stream unless preventCancel.
+ * Step: run return(); d is [iterator, value].
  * @param w (Web*)
  * @param d (JSValue)
  * @param v (JSValue)

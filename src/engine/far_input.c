@@ -139,8 +139,7 @@ static void moved_to(Far* f) {
 }
 
 /**
- * A page says which of its frames an event is for. The event is the one that the browser has sent
- * it, and a frame gets it once; a press only where the user sees the frame.
+ * A page says which of its frames an event is for.
  * @param f (Far*)
  * @param frame (u32) 0: the mouse is on the page itself
  * @param bytes (Str) FarPass

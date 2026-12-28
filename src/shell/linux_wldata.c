@@ -253,8 +253,7 @@ bool wldata_own_picture(Str png, bool secret) {
 }
 
 /**
- * Empty the clipboard if it holds our text. An empty text takes its place: when an offer is only
- * withdrawn, servers that keep a copy of their own offer that one.
+ * Empty the clipboard if it holds our text.
  * @return (void)
  */
 void wldata_disown(void) {

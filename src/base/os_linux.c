@@ -32,9 +32,7 @@
 #endif
 
 /**
- * Set what has to be so before anything else runs. A connection that breaks while OpenSSL writes to
- * it must not end the program, and Android's allocator must not mark the top byte of pointers,
- * where JSValue keeps its type.
+ * Set what has to be so before anything else runs.
  * @return (void)
  */
 __attribute__((constructor)) static void os_setup(void) {
@@ -209,8 +207,7 @@ const char* os_app_folder(const char* program) {
 }
 
 /**
- * Write the path of a folder of this user for files that may go at any time. It is on the disk of
- * his home, where /tmp often is not.
+ * Write the path of a folder of this user for files that may go at any time.
  * @param out (Buf*)
  * @return (bool) false when it cannot be made
  */
@@ -298,8 +295,7 @@ static void* follow_pressure(void* arg) {
 }
 
 /**
- * Have a function called when programs have waited for memory for a fifth of some seconds. Kernels
- * before 6.5 let no user ask for that, and Android does not either: no word ever comes there.
+ * Have a function called when programs have waited for memory for a fifth of some seconds.
  * @param f (void (*)(void* ud))
  * @return (void)
  */
@@ -876,8 +872,7 @@ bool os_constants(const char* literal, const char** from, const char** to) {
 }
 
 /**
- * Return a directory with fonts, or NULL after the last. Not those of the user: pages can ask for a
- * font by name, and the ones that somebody has installed are as good as a name of his.
+ * Return a directory with fonts, or NULL after the last.
  * @param i (int)
  * @return (const char*)
  */
@@ -987,7 +982,7 @@ const OsFonts os_fonts = {
 };
 
 /**
- * Tell whether a file may have holes. FAT fills them with zeros, and what a FUSE does is unknown.
+ * Tell whether a file may have holes.
  * @param fd (int)
  * @return (bool)
  */

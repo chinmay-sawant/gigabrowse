@@ -1,8 +1,7 @@
 #include "http.h"
 
 /**
- * End of the head (index just past the empty line), or 0. Resumes at *scan so that slow peers
- * cannot make this quadratic.
+ * End of the head (index just past the empty line), or 0.
  * @param in (Str)
  * @param scan (size_t*)
  * @return (size_t)
@@ -492,8 +491,7 @@ static void on_head(Conn* c, H1Head* h) {
 }
 
 /**
- * Parse the received bytes and hand them to the exchange. Every callback may cancel the exchange
- * (c->dead, c->x == NULL) or pause it, so state is re-read after each one.
+ * Parse the received bytes and hand them to the exchange.
  * @param c (Conn*)
  * @return (void)
  */

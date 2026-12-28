@@ -21,7 +21,7 @@ static J* j_new(Rq* q, JKind t, Str s) {
 }
 
 /**
- * Append a value to an array, or a member to an object. Returns `to`.
+ * Append a value to an array, or a member to an object.
  * @param to (J*)
  * @param key (Str)
  * @param v (J*)
@@ -53,7 +53,7 @@ static J* j_get(const J* o, Str key) {
 }
 
 /**
- * Set a member of an object in its place, or append it. Returns o.
+ * Set a member of an object in its place, or append it.
  * @param q (Rq*)
  * @param o (J*)
  * @param key (Str)
@@ -729,8 +729,7 @@ static Str urlencode1(Rq* q, Str bytes) {
 }
 
 /**
- * Encode the query again without the parameter skip. Absent skip: only the first of each name
- * stays, as in a dict.
+ * Encode the query again without the parameter skip.
  * @param q (Rq*)
  * @param skip (Str)
  * @return (Str)

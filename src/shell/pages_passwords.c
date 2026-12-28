@@ -423,7 +423,7 @@ static void complain(Library* l, Element* row, const char* cls, const char* why)
 }
 
 /**
- * Read the origin of a site that was entered. Without a scheme it is an encrypted one.
+ * Read the origin of a site that was entered.
  * @param s (Str)
  * @param out (Buf*)
  * @return (bool) false when it is no address of the web
@@ -622,7 +622,7 @@ static void remove_login(Library* l, Element* row) {
 }
 
 /**
- * Bring back the logins that were removed last. The button stays when the keychain refuses that.
+ * Bring back the logins that were removed last.
  * @param l (Library*)
  * @return (void)
  */

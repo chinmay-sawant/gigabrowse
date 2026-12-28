@@ -268,8 +268,7 @@ static void constrain(f32* w, f32* h, Lim lw, Lim lh) {
 }
 
 /**
- * Compute the content size of a replaced box whose width and height are both auto. One with nothing
- * but a ratio fills the room there is, and adds nothing to the width of what goes by its content.
+ * Compute the content size of a replaced box whose width and height are both auto.
  * @param i (const ReplacedInfo*)
  * @param q (const RatioBox*)
  * @param room (f32)
@@ -432,9 +431,7 @@ static i64 int_attr(const Element* e, Atom name, i64 dflt, i64 max) {
 }
 
 /**
- * The width of `cols` average characters. Browsers take the width of an x for the average, rounded
- * when that makes it wider, and make a text field a little wider still, as if its last character
- * were a wide one. Some old system fonts say nothing about their average: there it is a zero.
+ * The width of `cols` average characters.
  * @param L (Layout*)
  * @param cs (const ComputedStyle*)
  * @param cols (i64)

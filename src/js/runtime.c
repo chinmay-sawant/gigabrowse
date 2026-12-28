@@ -153,7 +153,7 @@ void js_set_free_hook(JSRuntime* rt, void (*fn)(JSRuntime*)) { rt->free_hook = f
 JSRuntime* js_runtime(JSContext* cx) { return cx->rt; }
 
 /**
- * Limit the heap; a script that exceeds it is stopped. 0 means no limit.
+ * Limit the heap; a script that exceeds it is stopped.
  * @param rt (JSRuntime*)
  * @param bytes (size_t)
  * @return (void)
@@ -550,24 +550,24 @@ JSValue js_get_v(JSContext* cx, JSValue o, JSValue key) {
 JSValue js_get_index(JSContext* cx, JSValue o, u32 i) { return jv_get(cx, o, KEY_INDEX(i)); }
 
 /**
- * Set a named property as strict code does: a refusal throws. False on exception.
+ * Set a named property as strict code does: a refusal throws.
  * @param cx (JSContext*)
  * @param o (JSValue)
  * @param name (Str)
  * @param v (JSValue)
- * @return (bool)
+ * @return (bool) false on exception
  */
 bool js_set(JSContext* cx, JSValue o, Str name, JSValue v) {
     return jv_set(cx, o, atom_utf8(cx->rt, name), v, true) >= 0;
 }
 
 /**
- * Set a named property as sloppy code does: a refusal is ignored. False on exception.
+ * Set a named property as sloppy code does: a refusal is ignored.
  * @param cx (JSContext*)
  * @param o (JSValue)
  * @param name (Str)
  * @param v (JSValue)
- * @return (bool)
+ * @return (bool) false on exception
  */
 bool js_put(JSContext* cx, JSValue o, Str name, JSValue v) {
     return jv_set(cx, o, atom_utf8(cx->rt, name), v, false) >= 0;
@@ -680,14 +680,14 @@ bool js_define_v(JSContext* cx, JSValue o, JSValue key, JSValue v, int attrs) {
 }
 
 /**
- * Define an accessor; g and s may be undefined, JS_WRITABLE is ignored. False on exception.
+ * Define an accessor; g and s may be undefined, JS_WRITABLE is ignored.
  * @param cx (JSContext*)
  * @param o (JSValue)
  * @param k (PropKey)
  * @param g (JSValue)
  * @param s (JSValue)
  * @param attrs (int)
- * @return (bool)
+ * @return (bool) false on exception
  */
 static bool define_accessor(JSContext* cx, JSValue o, PropKey k, JSValue g, JSValue s, int attrs) {
     PropDesc d = {.value = JS_UNDEFINED,
@@ -699,14 +699,14 @@ static bool define_accessor(JSContext* cx, JSValue o, PropKey k, JSValue g, JSVa
 }
 
 /**
- * Define a named accessor property; g and s may be undefined. False on exception.
+ * Define a named accessor property; g and s may be undefined.
  * @param cx (JSContext*)
  * @param o (JSValue)
  * @param name (Str)
  * @param g (JSValue)
  * @param s (JSValue)
  * @param attrs (int)
- * @return (bool)
+ * @return (bool) false on exception
  */
 bool js_define_accessor(JSContext* cx, JSValue o, Str name, JSValue g, JSValue s, int attrs) {
     return define_accessor(cx, o, atom_utf8(cx->rt, name), g, s, attrs);

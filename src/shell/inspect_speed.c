@@ -155,7 +155,7 @@ static void take_spans(Speed* s, const Json* l) {
 }
 
 /**
- * Take the functions of a profile. Their numbers are their places in the list, from 1.
+ * Take the functions of a profile.
  * @param s (Speed*)
  * @param l (const Json*) nodes
  * @return (void)
@@ -347,7 +347,7 @@ static void head(IList* l, const char* name) {
 }
 
 /**
- * Make the lines of what the user saw. The limits are those that web.dev gives for "good".
+ * Make the lines of what the user saw.
  * @param v (Inspect*)
  * @param s (const Speed*)
  * @return (void)

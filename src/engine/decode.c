@@ -23,9 +23,7 @@ static ImgJob *head, *tail;
 static int nthreads, nwaiting;
 
 /**
- * Return a number for the site in the address bar above a document. Pictures of two sites are not
- * decoded in one process, and those of a document without a site only beside their own. Nor are
- * pictures of private windows decoded beside those of the same site in others.
+ * Return a number for the site in the address bar above a document.
  * @param v (const View*)
  * @return (u64)
  */
@@ -159,8 +157,7 @@ static void* worker(void* arg) {
 }
 
 /**
- * Tell whether another thread helps. Each has a process of its own decode for it, which takes
- * longer to start than a few small pictures need, and half of the machine is for other things.
+ * Tell whether another thread helps.
  * @return (bool)
  */
 static bool wants_thread(void) {
@@ -268,8 +265,7 @@ void img_job_drop(ImgJob* j) {
 }
 
 /**
- * Hands over what is finished. What that starts holds the load event back before the job lets go of
- * it.
+ * Hands over what is finished.
  * @param b (Browser*)
  * @return (bool)
  */

@@ -272,7 +272,6 @@ static bool put_host(Wr* w, JSValue v) {
 
 /**
  * Write a typed array or DataView.
- * Its buffer comes first and gets the smaller id, which reading relies on.
  * @param w (Wr*)
  * @param t (JSTyped*)
  * @return (bool)

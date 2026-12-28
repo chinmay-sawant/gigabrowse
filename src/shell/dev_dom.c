@@ -655,7 +655,7 @@ int dev_push_node(DevCall* c, Node* n) {
 }
 
 /**
- * Note a session. It has seen no nodes yet.
+ * Note a session.
  * @param s (DevSession*)
  * @return (void)
  */
@@ -1022,8 +1022,7 @@ static void focus(DevCall* c) {
 }
 
 /**
- * Bring the layout of the document that a node is in up to date. Scripts can run meanwhile and take
- * the node away.
+ * Bring the layout of the document that a node is in up to date.
  * @param t (const Tab*)
  * @param n (Node*)
  * @return (Page*) that shows the node; NULL: none does, and the node may be gone

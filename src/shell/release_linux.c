@@ -32,8 +32,7 @@ void release_load(void) {
 }
 
 /**
- * Note the program or a library. Of its path only the last part is kept: the rest can hold the name
- * of the user.
+ * Note the program or a library.
  * @param d (struct dl_phdr_info*)
  * @param size (size_t)
  * @param n (void*) int, how many there are
@@ -72,7 +71,7 @@ void release_images(void) {
 }
 
 /**
- * Name the library that an address is in. Safe inside a signal.
+ * Name the library that an address is in.
  * @param at (uintptr_t)
  * @param offset (u64*) from its beginning, which is the same in every run
  * @return (const char*) or NULL
@@ -87,8 +86,7 @@ const char* release_image(uintptr_t at, u64* offset) {
 }
 
 /**
- * List where the thread that crashed was, innermost call first. Safe inside a signal: the kernel
- * copies the stack, so that a broken one ends the list and nothing else.
+ * List where the thread that crashed was, innermost call first.
  * @param context (void*) as signal handlers get it
  * @param out (uintptr_t*)
  * @param max (int)
@@ -377,7 +375,7 @@ int release_is_default(void) {
 }
 
 /**
- * Have the links of other programs open here. The desktop may ask the user once more.
+ * Have the links of other programs open here.
  * @return (void)
  */
 void release_make_default(void) {

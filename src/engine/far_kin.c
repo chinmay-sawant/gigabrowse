@@ -3,8 +3,7 @@
 enum { NAME_MAX_BYTES = 1024, POLICY_MAX = 8192, SIDE_MAX = 32767 };
 
 /**
- * Write or read a text of limited length. A longer one is left out, as half of it would mean
- * something else.
+ * Write or read a text of limited length.
  * @param p (Pack*)
  * @param s (Str*)
  * @param most (size_t)

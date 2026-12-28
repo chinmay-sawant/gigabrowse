@@ -30,9 +30,7 @@ typedef struct Len {
 f32 len_resolve(Len l, f32 basis);
 
 /**
- * A CALC with calc and pct 1 is a calc-size() on a percentage: for layout like any other, but it
- * does not animate to and from keywords. calc-size(): `calc` beside a keyword is a calculation on
- * the size that the keyword gives. Beside PX: `v` is its value with percentages of nothing.
+ * A calc-size(): with pct 1 on a percentage, else `calc` is applied to the size of the keyword.
  * @param l (Len)
  * @return (bool)
  */

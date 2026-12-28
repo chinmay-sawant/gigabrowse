@@ -204,10 +204,7 @@ static bool put_id(Element* e, Buf* out) {
 }
 
 /**
- * Write a selector that matches one element only, and is likely to do so on the next visit: its
- * id, else its tag and classes, else an attribute, else those with as many of its ancestors as it
- * takes. One of bare tags goes down from the body: "p" may be alone here, and is everything on the
- * next page.
+ * Write a selector that matches one element only and is likely to do so on the next visit.
  * @param e (Element*) in the tree of its document
  * @param out (Buf*)
  * @return (bool) false when there is none of a sensible length
@@ -266,8 +263,7 @@ static bool same_place(Rect a, Rect b) {
 }
 
 /**
- * Collect the elements that can be hidden at a place, from the inside out. Of those that take the
- * same place only the outermost counts, since hiding it leaves nothing behind.
+ * Collect the elements that can be hidden at a place, from the inside out.
  * @param p (Page*)
  * @param x (f32) CSS pixels of the document
  * @param y (f32)

@@ -37,9 +37,7 @@ static void forget_documents(Browser* b, Str site) {
 }
 
 /**
- * Do what the header says for the site that sent it. "cache" only means the documents kept for
- * Back: the cache of the network cannot be emptied for one site alone. Only secure answers count,
- * and only those of the site in the tab.
+ * Do what the header says for the site that sent it.
  * @param v (const View*) the document in which the answer was asked for
  * @param r (const NetResponse*)
  * @param page (bool) it is the document itself

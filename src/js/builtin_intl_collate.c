@@ -43,7 +43,6 @@ static void push(Ces* o, u64 c) {
 
 /**
  * Move the scripts that a locale puts first in front of the other letters.
- * Every primary weight stays distinct.
  * @param t (const UcaTailoring*)
  * @param p (u32)
  * @return (u32)
@@ -307,8 +306,6 @@ static u32 push_number(Ces* o, const u32* c, u32 i, u32 n) {
 
 /**
  * Extend the sequence seq of *len code points by combining marks that follow later.
- * Marks from c[i] on may still belong to it, unless one of the same class stands between.
- * Those that were taken become 0xffffffff.
  * @param t (const UcaTailoring*)
  * @param c (u32*)
  * @param i (u32)
@@ -343,7 +340,6 @@ static void take_marks(const UcaTailoring* t, u32* c, u32 i, u32 end, u32* seq, 
 
 /**
  * Append the elements of the longest listed sequence at c[*i] and move *i behind it.
- * Returns false when nothing is listed and only one code point was passed.
  * @param o (Ces*)
  * @param t (const UcaTailoring*)
  * @param c (u32*)

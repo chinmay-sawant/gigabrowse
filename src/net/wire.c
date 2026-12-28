@@ -156,7 +156,7 @@ static void close_process(Net* n) {
 }
 
 /**
- * End the process for good. No exchange may be left but those that nobody listens to.
+ * End the process for good.
  * @param n (Net*)
  * @return (void)
  */
@@ -188,8 +188,7 @@ static bool repeatable(const WireEnd* e) {
 }
 
 /**
- * Give up a process that has ended, broken a rule or gone silent. The next one starts at once, or
- * after a while when that has happened too often.
+ * Give up a process that has ended, broken a rule or gone silent.
  * @param n (Net*)
  * @param why (const char*)
  * @return (void)
@@ -843,7 +842,7 @@ void netwire_event(Net* n) {
 }
 
 /**
- * End the exchanges that have failed. Whoever hears of it may start others or cancel them.
+ * End the exchanges that have failed.
  * @param w (struct Wire*)
  * @return (void)
  */

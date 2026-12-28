@@ -149,8 +149,7 @@ static bool is_label(Str s) {
 }
 
 /**
- * End the paragraph of a flow. Short lines before the first real paragraph (names, dates, times to
- * read) are dropped: the head of the reader has them.
+ * End the paragraph of a flow.
  * @param m (Make*)
  * @param f (Flow*)
  * @return (void)

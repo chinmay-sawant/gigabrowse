@@ -481,8 +481,7 @@ static void header_rules(RuleHits* hits, NetTap* q) {
 
 /**
  * Send a request elsewhere, if that is an address to which an extension may send one: of the web,
- * data or a file of its own, never one of this computer. What the browser itself blocks stays
- * blocked.
+ * data or a file of its own, never one of this computer.
  * @param e (const Ext*)
  * @param r (Req*)
  * @param to (Str)
@@ -815,8 +814,7 @@ bool ext_refuses(void* ud, Page* p, Str url) {
 }
 
 /**
- * DocumentHooks: a page wants a connection to a server before it asks for anything there. That
- * tells the server of the visit, so it is not made where a rule or an extension may say no.
+ * DocumentHooks: a page wants a connection to a server before it asks for anything there.
  * @param ud (void*)
  * @param p (Page*)
  * @param url (Str)

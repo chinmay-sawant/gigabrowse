@@ -806,7 +806,7 @@ static bool take_render(Plan* k, const WVal* a) {
 }
 
 /**
- * Make a pipeline. What is wrong with it is left in log.
+ * Make a pipeline.
  * @param w (WCall*)
  * @param draws (bool)
  * @param log (Buf*)

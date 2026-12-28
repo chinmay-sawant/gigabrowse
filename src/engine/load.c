@@ -512,7 +512,7 @@ static Req* req_named(const View* v, const NetRequest* r) {
 }
 
 /**
- * Send a request for script; NULL when the document is gone. The result only names it.
+ * Send a request for script; NULL when the document is gone.
  * @param p (Page*)
  * @param f (const NetFetch*)
  * @param cb (const NetCallbacks*)
@@ -570,8 +570,7 @@ void page_fetch_unread(Page* p, NetRequest* r, ptrdiff_t n) {
 
 /**
  * Block until a request of page_fetch is over, running only its callbacks; false when the time ran
- * out first. One that a preload answers cannot be waited for: XMLHttpRequest, which waits, sends a
- * header of its own and is never such.
+ * out first.
  * @param p (Page*)
  * @param r (NetRequest*)
  * @param timeout_ms (f64)
@@ -643,8 +642,7 @@ void cors_attr(const View* v, const Element* e, bool module, ReqOpts* o) {
 }
 
 /**
- * The Content-Type of a response. A single value stays as the server wrote it, sniffing looks at
- * the exact bytes; several are boiled down to the one that counts.
+ * The Content-Type of a response.
  * @param h (const Headers*)
  * @param out (Str*)
  * @return (void)
@@ -1299,9 +1297,7 @@ void view_set_ready(View* v, const char* s) {
 }
 
 /**
- * Goes to where the history entry was left, or to the fragment. Early, so that a slow image does
- * not keep the reader waiting, and once more when everything is there, unless the reader or a
- * script scrolled in the meantime.
+ * Goes to where the history entry was left, or to the fragment.
  * @param v (View*)
  * @param last (bool)
  * @return (void)

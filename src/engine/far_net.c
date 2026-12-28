@@ -14,10 +14,10 @@ bool far_child_send(const FarView* v, u32 id, const void* body) {
 }
 
 /**
- * Hand an answer of the network to the front half of net. False: the message is about other things.
+ * Hand an answer of the network to the front half of net.
  * @param in (const IpcIncoming*)
  * @param parts (Str) what belongs before its block
- * @return (bool)
+ * @return (bool) false: the message is about other things
  */
 bool far_child_feed(const IpcIncoming* in, Str parts) {
     const FmBlock* b = in->body;
@@ -62,8 +62,7 @@ bool far_child_feed(const IpcIncoming* in, Str parts) {
 }
 
 /**
- * Hand in what is for the network now. The answer that the document comes from has to wait for its
- * turn: the message that announces it may not have been looked at yet.
+ * Hand in what is for the network now.
  * @param in (const IpcIncoming*)
  * @return (bool) false: the message waits with the others
  */
@@ -189,7 +188,7 @@ void far_child_tell(const FarView* v, u32 what, u32 n, Str a, Str b) {
 }
 
 /**
- * NetElsewhere.fetch. The document of the page is on its way already.
+ * NetElsewhere.fetch.
  * @param ud (void*)
  * @param id (u64)
  * @param f (const NetFetch*)

@@ -143,14 +143,14 @@ bool tm_precision(JSContext* cx, JSValue o, TemporalKind k, Precision* p) {
 }
 
 /**
- * Read the options of a round method; `day` allows days. False with an error pending.
+ * Read the options of a round method; `day` allows days.
  * @param cx (JSContext*)
  * @param v (JSValue)
  * @param day (bool)
  * @param inc (i64*)
  * @param unit (int*)
  * @param mode (int*)
- * @return (bool)
+ * @return (bool) false with an error pending
  */
 bool tm_round_options(JSContext* cx, JSValue v, bool day, i64* inc, int* unit, int* mode) {
     JSValue o = tm_unit_or_options(cx, v, "smallestUnit");

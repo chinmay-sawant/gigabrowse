@@ -645,7 +645,7 @@ static int watch_update(const Opts* o) {
 
 /**
  * Tell whether connections are to be in a process of their own: on the Mac, unless
- * BROWSER_NETWORK_PROCESS is 0. Elsewhere that is not tried, and there is no program for it.
+ * BROWSER_NETWORK_PROCESS is 0.
  * @return (bool)
  */
 static bool connections_apart(void) {
@@ -658,8 +658,7 @@ static bool connections_apart(void) {
 }
 
 /**
- * Have confined processes do the work that needs one, as far as their programs are there. The one
- * for connections is first, as a page waits for it, and profiles are compiled one by one.
+ * Have confined processes do the work that needs one, as far as their programs are there.
  * @return (void)
  */
 static void start_children(void) {

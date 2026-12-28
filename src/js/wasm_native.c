@@ -545,7 +545,7 @@ static void emit_ends(Asm* a, Label fail) {
 }
 
 /**
- * An access of compiled code to its memory that is out of bounds becomes a trap. Runs in a signal.
+ * An access of compiled code to its memory that is out of bounds becomes a trap.
  * @param pc (u64)
  * @param regs (const u64*)
  * @param at (u64)
@@ -659,7 +659,7 @@ WNative* wasm_native_new(const WModule* m) {
 }
 
 /**
- * Compile a function that has been validated. Several threads may do that for one module.
+ * Compile a function that has been validated.
  * @param j (WJit*) of the thread
  * @param n (WNative*)
  * @param m (const WModule*)
@@ -675,8 +675,7 @@ void wasm_native_function(WJit* j, WNative* n, const WModule* m, u32 i) {
 }
 
 /**
- * Give the finished code its place in executable memory. The module stays interpreted when there
- * is none left.
+ * Give the finished code its place in executable memory.
  * @param m (WModule*)
  * @param n (WNative*)
  * @return (void)

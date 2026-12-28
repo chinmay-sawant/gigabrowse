@@ -25,8 +25,7 @@ static void put_item(Buf* b, int id, const char* parent, const char* title, Str 
 
 /**
  * Append the items of a tree written as "a(Xb(Yc))d": small letters are tabs, a large one after a
- * bracket is the name of a folder. What is deeper comes first in the file, as the order there means
- * nothing.
+ * bracket is the name of a folder.
  * @param b (Buf*)
  * @param at (const char**) moves to the end of the folder
  * @param parent (const char*)

@@ -623,8 +623,7 @@ static u32 next_random(u32* s) { return (*s = *s * 1664525 + 1013904223) >> 8; }
 static bool out_of_time(void* ud) { return --*(int*)ud < 0; }
 
 /**
- * Change a few bytes of a module at a time; whatever still compiles is run with odd arguments. Only
- * the sanitizers and a crash can fail this.
+ * Change a few bytes of a module at a time; whatever still compiles is run with odd arguments.
  * @param bytes (Str)
  * @param rounds (int)
  * @return (void)

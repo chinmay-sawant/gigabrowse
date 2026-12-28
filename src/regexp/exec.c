@@ -43,9 +43,9 @@ static bool grow_stack(Run* r, size_t need) {
 }
 
 /**
- * Called when the budget runs out. False means stop.
+ * Called when the budget runs out.
  * @param r (Run*)
- * @return (bool)
+ * @return (bool) false means stop
  */
 static bool tick(Run* r) {
     r->budget = TICK;
@@ -115,7 +115,7 @@ static inline bool is_newline(u32 c) {
 #include "exec_tmpl.h"
 
 /**
- * Run a match and fill caps; 1 match, 0 none, -1 limit or interrupt. See regexp.h.
+ * Run a match and fill caps; 1 match, 0 none, -1 limit or interrupt.
  * @param re (Regexp*)
  * @param input (const void*)
  * @param width (int)

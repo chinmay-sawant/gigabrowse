@@ -125,8 +125,7 @@ void ctx_read(CanvasCtx* c) {
 }
 
 /**
- * Get ready to draw. Large bitmaps are painted later, on several threads, unless script keeps
- * reading them.
+ * Get ready to draw.
  * @param c (CanvasCtx*)
  * @return (void)
  */
@@ -441,8 +440,7 @@ static bool hex_color(Str s, Color* out) {
 }
 
 /**
- * text, may be NULL: malloc'd serialization of colours that are not plain sRGB. Scripts set the
- * same few strings over and over: they are remembered.
+ * text, may be NULL: malloc'd serialization of colours that are not plain sRGB.
  * @param w (Web*)
  * @param el (Element*)
  * @param s (Str)
@@ -921,7 +919,7 @@ void ctx_draw(CanvasCtx* c, Rect dev, CDrawFn fn, void* ud) {
 }
 
 /**
- * pm: space of the points. The paint lives in the user space of the call.
+ * pm: space of the points.
  * @param c (CanvasCtx*)
  * @param base (CMat)
  * @param pm (CMat)
@@ -1014,11 +1012,10 @@ static JSValue fill(CanvasCtx* c, const CPath* p, CMat pm, bool evenodd) {
 }
 
 /**
- * Unlike SVG, canvas strokes nothing for lines without a length, not even caps. False: p has none,
- * out is not made.
+ * Unlike SVG, canvas strokes nothing for lines without a length, not even caps.
  * @param p (const Path*)
  * @param out (Path*)
- * @return (bool)
+ * @return (bool) false: p has none, out is not made
  */
 static bool prune(const Path* p, Path* out) {
     static const u8 np[] = {1, 1, 2, 3, 0};

@@ -180,7 +180,7 @@ static inline Row next_row(Win* w, f32* y) {
 
 /**
  * Tell whether the pinned tabs of the space are these, in this order, as in "ab(c(d)e)": those in
- * brackets are in a folder. An empty folder is "()".
+ * brackets are in a folder.
  * @param w (Win*)
  * @param want (const char*)
  * @return (bool)

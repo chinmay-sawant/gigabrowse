@@ -61,7 +61,6 @@ static void wait_size(const char* file, i64 size) {
 
 /**
  * Serve BIG bytes slowly enough to act on, whole or from a place on as Range asks, with an ETag.
- * The first answer breaks off when the path ends in "cut".
  * @param x (Exchange*)
  * @return (void)
  */

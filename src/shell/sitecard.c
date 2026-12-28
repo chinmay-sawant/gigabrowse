@@ -245,7 +245,7 @@ static void site_step(Win* w, int by) {
 }
 
 /**
- * Open the card, or close it when it is open. A new tab has no site, but an address to enter.
+ * Open the card, or close it when it is open.
  * @param w (Win*)
  * @param from (u8) H_SECURITY or H_SHIELD, whichever was clicked; H_NONE from the keyboard
  * @return (void)
@@ -378,8 +378,7 @@ void site_press(Win* w, int item) {
 }
 
 /**
- * Handle a key of the card, given as the editing command that AppKit makes of it. A key that is
- * held down moves and zooms on, but does nothing else again.
+ * Handle a key of the card, given as the editing command that AppKit makes of it.
  * @param w (Win*)
  * @param cmd (Str)
  * @return (void)
@@ -589,8 +588,7 @@ static int refused_more(const Tab* t, const BlockedHost* const* top, int n) {
 }
 
 /**
- * Return the height of the row about links from other programs. Private windows have none, as such
- * links open elsewhere, and a low window goes without.
+ * Return the height of the row about links from other programs.
  * @param w (const Win*)
  * @param web (bool) the page is from a site
  * @param h (f32) of the rest of the card
@@ -601,8 +599,7 @@ static f32 links_height(const Win* w, bool web, f32 h) {
 }
 
 /**
- * Return the height of a row about permissions or tracking. A low window goes without: the settings
- * and the command bar lead to them too.
+ * Return the height of a row about permissions or tracking.
  * @param w (const Win*)
  * @param web (bool) the page is from a site
  * @param h (f32) of the rest of the card

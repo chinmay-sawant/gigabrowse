@@ -101,8 +101,7 @@ static void drop(Thing* t) {
 }
 
 /**
- * Take a view out of the list of its texture. The views of a texture that goes let go of it: they
- * would keep its memory.
+ * Take a view out of the list of its texture.
  * @param c (Chip*)
  * @param t (Thing*)
  * @return (void)
@@ -355,8 +354,7 @@ static void buffer_new(Chip* c, const GpuBuffer* g, const u8* data) {
 }
 
 /**
- * Write into a buffer. One that the chip still reads is replaced, or written by the chip itself
- * when its turn has come.
+ * Write into a buffer.
  * @param c (Chip*)
  * @param g (const GpuBuffer*)
  * @param data (const u8*)
@@ -640,8 +638,7 @@ static bool take_room(Chip* c, const GpuRoom* m) {
 }
 
 /**
- * Do a batch of commands. Whoever wrote them may write on, so they are copied first: what is
- * checked has to be what is done.
+ * Do a batch of commands.
  * @param c (Chip*)
  * @param bytes (u64)
  * @return (void)

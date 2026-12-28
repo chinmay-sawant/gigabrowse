@@ -271,7 +271,7 @@ void wasm_state_free(JSRuntime* rt) {
 }
 
 /**
- * Make an object of a WebAssembly class. When proto is undefined, it is the realm's.
+ * Make an object of a WebAssembly class.
  * @param cx (JSContext*)
  * @param wc (int)
  * @param p (void*)
@@ -329,8 +329,7 @@ JSValue wasm_trap(JSContext* cx, const char* msg) {
 }
 
 /**
- * Make a memory with its object; NULL with a RangeError when the memory cannot be had. The address
- * space for the maximum is reserved at once, so growing never moves it.
+ * Make a memory with its object; NULL with a RangeError when the memory cannot be had.
  * @param cx (JSContext*)
  * @param lim (WLimits)
  * @return (WMemory*)
@@ -418,8 +417,7 @@ static void drop_buffer(WMemory* m) {
 }
 
 /**
- * Add pages to a memory and detach its ArrayBuffer unless that is resizable. The old size, or -1
- * when it cannot grow.
+ * Add pages to a memory and detach its ArrayBuffer unless that is resizable.
  * @param cx (JSContext*)
  * @param m (WMemory*)
  * @param pages (u32)
@@ -521,7 +519,7 @@ WTable* wasm_table_new(JSContext* cx, u8 type, WLimits lim, JSValue init) {
 }
 
 /**
- * Add n elements to a table. The old size, or -1 when it cannot grow.
+ * Add n elements to a table.
  * @param cx (JSContext*)
  * @param t (WTable*)
  * @param n (u32)

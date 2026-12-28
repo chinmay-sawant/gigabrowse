@@ -174,7 +174,7 @@ static void tell_v(const char* fmt, va_list ap) {
 }
 
 /**
- * Send a line to the browser. Line feeds in it become spaces.
+ * Send a line to the browser.
  * @param fmt (const char*)
  * @return (void)
  */

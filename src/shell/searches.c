@@ -183,8 +183,7 @@ bool searches_put(int i, Str key, Str name, Str url, const char** why) {
 }
 
 /**
- * Take a search out of the list and save it. The engine to search with stays the same, or becomes
- * the first when it was this one.
+ * Take a search out of the list and save it.
  * @param i (int)
  * @return (SiteSearch) the caller's; all NULL when there is none
  */
@@ -289,8 +288,7 @@ void engine_url(int engine, Str words, Buf* out) {
 }
 
 /**
- * Take over a line of the settings file. The first one about searches ends the list that comes
- * with the browser.
+ * Take over a line of the settings file.
  * @param f (const Str*) key and values
  * @param n (int) number of fields
  * @return (bool) false when it is about something else
@@ -328,8 +326,7 @@ void searches_loaded(Settings* s) {
 }
 
 /**
- * Append the lines of the settings file. Versions that do not know them leave them out and search
- * with the built-in engine that is named beside.
+ * Append the lines of the settings file.
  * @param s (const Settings*)
  * @param out (Buf*)
  * @return (void)

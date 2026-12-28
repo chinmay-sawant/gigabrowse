@@ -469,7 +469,7 @@ static DevClient* client_of(int serial) {
 }
 
 /**
- * Do again what a tool has asked of all documents to come. It hears no answers.
+ * Do again what a tool has asked of all documents to come.
  * @param c (DevClient*)
  * @return (void)
  */

@@ -178,8 +178,7 @@ void sw_push_forget(SwReg* r) {
 }
 
 /**
- * Tell the service of other subscriptions than before. In a renderer the browser does that when it
- * gets the file of the registration.
+ * Tell the service of other subscriptions than before.
  * @param h (SwHost*)
  * @return (void)
  */
@@ -282,8 +281,7 @@ bool sw_sub_take(SwReg* r, Str s) {
 }
 
 /**
- * Give a message to the service worker that it is for. What cannot be read is dropped, as the
- * standard has it: anybody who knows the address can post to it.
+ * Give a message to the service worker that it is for.
  * @param h (SwHost*)
  * @param l (const SwPushLine*)
  * @return (void)
@@ -367,7 +365,7 @@ static void give(WebInbox* to, u32 ticket, const SwReg* r) {
 }
 
 /**
- * Answer those who wait for a new subscription. One that the service has not heard of goes again.
+ * Answer those who wait for a new subscription.
  * @param h (SwHost*)
  * @param now (f64) those whose time is up get an error; INFINITY: all of them
  * @return (void)
@@ -548,7 +546,7 @@ static void listen_all(SwHost* h) {
 }
 
 /**
- * Return when a request for other topics may begin. That there are none any more is done at once.
+ * Return when a request for other topics may begin.
  * @param h (const SwHost*)
  * @return (f64)
  */

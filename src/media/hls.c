@@ -16,7 +16,7 @@ typedef struct Parser {
 } Parser;
 
 /**
- * Find an attribute in the list of a tag; false when it is not there. Quotes are taken off.
+ * Find an attribute in the list of a tag; false when it is not there.
  * @param s (Str)
  * @param name (Str)
  * @param out (Str*)

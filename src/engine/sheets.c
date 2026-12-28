@@ -270,7 +270,7 @@ static void take(SheetX* x, Str css, Str base) {
 
 /**
  * Tell whether a sheet may do without the right type: old pages may leave it out for their own
- * files. Of other origins that would read their text, as a parser finds rules in anything.
+ * files.
  * @param v (const View*)
  * @param q (const Req*)
  * @return (bool)
@@ -398,8 +398,7 @@ static void refresh(SheetX* x) {
 }
 
 /**
- * The element came, went or changed. Parsing waits for sheets_flush, so that many small changes
- * cost one parse.
+ * The element came, went or changed.
  * @param v (View*)
  * @param e (Element*)
  * @return (void)
@@ -939,7 +938,7 @@ void fonts_scan_all(View* v, Layout* l) {
 }
 
 /**
- * For text that no box holds. Called for every fillText: quick when no face is waiting.
+ * For text that no box holds.
  * @param p (Page*)
  * @param d (const FontDesc*)
  * @param text (Str)

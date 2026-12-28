@@ -184,7 +184,7 @@ static JSValue instance_exports(JSCall* c) {
 }
 
 /**
- * [EnforceRange] unsigned long, at most hi. `what` starts the message.
+ * [EnforceRange] unsigned long, at most hi.
  * @param cx (JSContext*)
  * @param v (JSValue)
  * @param what (const char*)

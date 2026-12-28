@@ -44,7 +44,7 @@ static char* other;
 static void (*on_lock)(void);
 
 /**
- * Have secrets go to the files of the user from now on. Only for real runs of the browser.
+ * Have secrets go to the files of the user from now on.
  * @return (void)
  */
 void secrets_go_live(void) { live = true; }
@@ -116,7 +116,7 @@ SecretState secret_read(const char* name, Buf* out) {
 }
 
 /**
- * Store a secret in the place of the one that is there. The file changes at one stroke.
+ * Store a secret in the place of the one that is there.
  * @param name (const char*)
  * @param data (Str)
  * @return (SecretState)
@@ -235,7 +235,7 @@ bool secret_copy(Str s) {
 }
 
 /**
- * Wait for Windows Hello. Our windows show what they have to and hear nothing: they are disabled.
+ * Wait for Windows Hello.
  * @param op (IUnknown*) the operation
  * @return (bool) false when it failed or was cancelled
  */
@@ -282,8 +282,7 @@ static int answer_of(IUnknown* op, int other_way) {
 }
 
 /**
- * Return the part of Windows Hello that asks who sits here. It is in combase.dll and beyond, where
- * nothing is started unless a password is to be shown.
+ * Return the part of Windows Hello that asks who sits here.
  * @return (Hello*) or NULL
  */
 static Hello* hello_find(void) {
@@ -379,7 +378,6 @@ static bool is_ours(PSID who) {
 
 /**
  * Have Windows check a name and a password, and that they are of the user who runs this program.
- * It lets nobody in with an empty password, but says so only when that is the right one.
  * @param user (WCHAR*) with the domain before it or behind it; changed
  * @param pass (const WCHAR*)
  * @return (bool)
@@ -445,8 +443,7 @@ static bool ask_password(HWND us, const WCHAR* why) {
 }
 
 /**
- * Have Windows ask for a face, a finger, the PIN or the password, and wait. Pages stand still
- * meanwhile.
+ * Have Windows ask for a face, a finger, the PIN or the password, and wait.
  * @param why (const char*) goes on after "Browser is trying to"
  * @return (bool) false also where nothing can be asked for
  */

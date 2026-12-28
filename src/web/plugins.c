@@ -106,8 +106,7 @@ WEB_CLASS(Plugin, .legacy = &shelf, .trace = shelf_trace);
 WEB_CLASS(MimeType, .trace = kind_trace);
 
 /**
- * Return the plugins of a navigator with their types, made on the first call. Each object hangs on
- * the one before from the start, as the collector may run whenever another is made.
+ * Return the plugins of a navigator with their types, made on the first call.
  * @param w (WCall*) a getter of the navigator
  * @return (Shelf*)
  */

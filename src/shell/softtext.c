@@ -2,8 +2,7 @@
 #include "unicode.h"
 
 /**
- * Compare a text with what it was. Text after the caret is not known here, so all that differs is
- * deleted from the end and typed anew.
+ * Compare a text with what it was.
  * @param was (Str)
  * @param now (Str)
  * @param from (size_t)

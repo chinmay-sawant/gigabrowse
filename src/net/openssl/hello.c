@@ -54,8 +54,7 @@ HelloState* hello_state(SSL* s) {
 }
 
 /**
- * Draw the order of the extensions for a connection. The two GREASE ones stay at the ends, and a
- * pre-shared key has to come last of all (RFC 8446, 4.2.11).
+ * Draw the order of the extensions for a connection.
  * @param s (SSL_CONNECTION*)
  * @param st (HelloState*)
  * @return (int) 0 when there is no randomness
@@ -84,7 +83,7 @@ static int draw_order(SSL_CONNECTION* s, HelloState* st) {
 
 /**
  * Move the GREASE value of signature_algorithms from the end of the list, where OpenSSL puts it, to
- * the front, where browsers have it. Does nothing to a list copied from the inner ClientHello.
+ * the front, where browsers have it.
  * @param pkt (WPACKET*) just after the extension
  * @param n (size_t) bytes of the extension
  * @return (void)
@@ -105,7 +104,7 @@ static void grease_first(WPACKET* pkt, size_t n) {
 
 /**
  * Append RSA with SHA-1 to signature_algorithms for QUIC: browsers name it there, and OpenSSL
- * leaves it out of a hello for TLS 1.3 alone. A server that used it would still be refused.
+ * leaves it out of a hello for TLS 1.3 alone.
  * @param s (const SSL_CONNECTION*)
  * @param pkt (WPACKET*) just after the extension
  * @param n (size_t) bytes of the extension
@@ -233,9 +232,8 @@ static int add_shared_grease(SSL_CONNECTION* s, WPACKET* pkt, size_t i, int max_
 }
 
 /**
- * Append the extensions of the inner hello: first those that the outer one repeats, in their order
- * there, then the others in the order of the table, because that is how ossl_ech_encode_inner
- * describes them to the server.
+ * Append the extensions of the inner hello: those the outer one repeats first, in its order, then
+ * the rest.
  * @param s (SSL_CONNECTION*)
  * @param pkt (WPACKET*)
  * @param st (const HelloState*)

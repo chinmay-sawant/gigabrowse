@@ -234,8 +234,7 @@ static bool pointer(PWin* p, UINT msg, WPARAM wp, LPARAM lp, LRESULT* out) {
 }
 
 /**
- * Scroll by the wheel or a touchpad. A notch glides, as it would jump by a hand's width; the fine
- * steps of a touchpad are smooth by themselves.
+ * Scroll by the wheel or a touchpad.
  * @param p (PWin*)
  * @param wp (WPARAM)
  * @param lp (LPARAM) on the screen

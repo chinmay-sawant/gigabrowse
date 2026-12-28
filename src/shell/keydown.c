@@ -450,8 +450,7 @@ static int held_mods(Mods m) {
 }
 
 /**
- * Return what a key is called in the tables: its name, or the letter it types. A layout without
- * Latin letters gives the letter that a US keyboard has in that place, as everywhere.
+ * Return what a key is called in the tables: its name, or the letter it types.
  * @param k (const KeyIn*)
  * @param store (char[2]) two bytes to keep the letter in
  * @return (Str)
@@ -510,8 +509,7 @@ static bool run_edit(Win* w, Str name, int m) {
 }
 
 /**
- * Do all that the press of a key does. The page sees every key but those of keys_window and may
- * keep it for itself, but for the ways out of a page: see keys_reserved.
+ * Do all that the press of a key does.
  * @param w (Win*)
  * @param k (const KeyIn*)
  * @return (void)

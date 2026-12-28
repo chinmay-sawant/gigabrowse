@@ -228,8 +228,7 @@ static void blur_h_part(void* ctx, int i) {
 }
 
 /**
- * Do the vertical passes for part i of the columns. They work along the rows, which vectorizes and
- * stays cache friendly.
+ * Do the vertical passes for part i of the columns.
  * @param ctx (void*) a Pass
  * @param i (int)
  * @return (void)

@@ -371,7 +371,6 @@ static void spread(u64* t, const u64* a, size_t n) {
 
 /**
  * Multiply by a number theoretic transform.
- * It has 16 bits per coefficient, so that sums stay below 2^32 * 2^22 < p.
  * @param r (u64*)
  * @param a (const u64*)
  * @param an (size_t)
@@ -517,9 +516,8 @@ static u64 div_1(u64* q, const u64* a, size_t n, u64 d) {
 }
 
 /**
- * Divide by Knuth's algorithm D.
- * b is normalized with n >= 2 limbs; the top n limbs of a[0, m + n) are below b.
- * q gets m limbs, the remainder is left in a[0, n) and what is above becomes zero.
+ * Divide by Knuth's algorithm D: b is normalized with n >= 2 limbs, a[m, m + n) is below b, q gets
+ * m limbs and a[0, n) the remainder.
  * @param q (u64*)
  * @param a (u64*)
  * @param m (size_t)

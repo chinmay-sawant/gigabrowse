@@ -62,12 +62,12 @@ static f32 apart(Color a, Color b) {
 }
 
 /**
- * Look for a jump of the colour between a and b, places from 0 to 1. True: it lies there now.
+ * Look for a jump of the colour between a and b, places from 0 to 1.
  * @param s (const Shading*)
  * @param t (const f32[2])
  * @param a (GradStop*)
  * @param b (GradStop*)
- * @return (bool)
+ * @return (bool) true: it lies there now
  */
 static bool find_jump(const Shading* s, const f32 t[2], GradStop* a, GradStop* b) {
     f32 whole = apart(a->c, b->c);

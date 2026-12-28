@@ -251,8 +251,7 @@ bool passwords_import(const Query* q, Doc* o) {
 }
 
 /**
- * Append to the import page how passwords get here. Other browsers encrypt their stores with keys
- * of their own, so it takes a file that they write.
+ * Append to the import page how passwords get here.
  * @param o (Doc*)
  * @return (void)
  */
@@ -310,8 +309,7 @@ static void add_room(void* ud, const LoginRow* r) {
 }
 
 /**
- * Write all passwords to a file that only the user can read. It takes the place of another one only
- * once it is complete.
+ * Write all passwords to a file that only the user can read.
  * @param path (const char*)
  * @return (bool)
  */

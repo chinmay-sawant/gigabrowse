@@ -33,7 +33,7 @@ static struct {
 static Buf shown;
 
 /**
- * Show a picture of nothing, in which frames lie. One for which there is no memory yet comes later.
+ * Show a picture of nothing, in which frames lie.
  * @param holes (Str) what it says of them; shown itself once more
  * @return (void)
  */
@@ -490,8 +490,7 @@ static void bend(FmAsk* m) {
 }
 
 /**
- * Be a renderer that attacks. Under /pz and /fz it does what a page does, and says anything beside
- * that.
+ * Be a renderer that attacks.
  * @param c (IpcChannel*)
  * @return (void)
  */

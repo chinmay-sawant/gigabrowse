@@ -382,8 +382,7 @@ static int longest(const Match* m, size_t i, int best, int* dist) {
 }
 
 /**
- * Append the next piece of a raw deflate stream (RFC 1951), which ends at a whole byte. Pieces do
- * not refer to those before.
+ * Append the next piece of a raw deflate stream (RFC 1951), which ends at a whole byte.
  * @param in (Str)
  * @param last (bool) the stream ends with it
  * @param out (Buf*)

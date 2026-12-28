@@ -27,8 +27,7 @@ static bool site_key(Page* top, Buf* out) {
 }
 
 /**
- * Draw the number for a site. It is the same until the browser quits, and says nothing about other
- * sites.
+ * Draw the number for a site.
  * @param b (const Browser*)
  * @param site (Str) from site_key
  * @return (u64) not 0
@@ -46,8 +45,7 @@ u64 mask_of(const Browser* b, Str site) {
 }
 
 /**
- * Draw the number for the document that a tab shows from now on. It is the same for one site until
- * the browser quits, and says nothing about other sites.
+ * Draw the number for the document that a tab shows from now on.
  * @param p (Page*) nothing happens for a frame, which has what its tab has
  * @return (void)
  */
@@ -74,7 +72,7 @@ void browser_mask_anew(Browser* b) {
 
 /**
  * Append what names given out in p may be hashed with, so that they say nothing elsewhere: it is
- * another one for each top-level site, for private windows and in each run. Not for scripts.
+ * another one for each top-level site, for private windows and in each run.
  * @param p (Page*)
  * @param out (Buf*)
  * @return (void)
@@ -104,8 +102,7 @@ Point page_outer(Page* p) {
 
 /**
  * Return the size of the screen that scripts and media queries see: the smallest one of a Mac that
- * the window fits on. It says nothing that the window does not, and is the same every day, as pages
- * choose layouts and pictures by it.
+ * the window fits on.
  * @param p (Page*)
  * @return (Point)
  */
@@ -191,9 +188,7 @@ bool frame_bare(const Page* p) {
 }
 
 /**
- * Tell whether a document is in an <iframe credentialless>. It is a stranger to its own server:
- * cookies, storage and caches are others than elsewhere, and end with the document of the tab.
- * That is why it may be in a page that is careful about what others give.
+ * Tell whether a document is in an <iframe credentialless>.
  * @param p (const Page*)
  * @return (bool)
  */
@@ -223,8 +218,7 @@ Str partition_of(Page* p, bool bare) {
 
 /**
  * Tell whether p is in a tab that asked to be kept apart, and asked itself to be careful about what
- * others give. Such a document has SharedArrayBuffer; page_isolated says whether other threads may
- * get one.
+ * others give.
  * @param p (Page*)
  * @return (bool)
  */

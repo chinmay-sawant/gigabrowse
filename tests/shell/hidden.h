@@ -147,7 +147,7 @@ static void hid_resize(Win* w, f32 x, f32 y) {
 }
 
 /**
- * The surface a layer shows right now. Copies; NULL when hidden.
+ * The surface a layer shows right now.
  * @param w (Win*)
  * @param l (int)
  * @return (Surface*)

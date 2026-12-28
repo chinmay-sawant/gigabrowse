@@ -24,7 +24,7 @@ static struct {
 } on;
 
 /**
- * Have secrets go to the store of the user from now on. Only for real runs of the browser.
+ * Have secrets go to the store of the user from now on.
  * @return (void)
  */
 void secrets_go_live(void) { on.live = true; }
@@ -59,7 +59,7 @@ static DBusMessage* method(const char* path, const char* face, const char* name,
 }
 
 /**
- * Wait for something from the service. Pages stand still, but the desktop sees that we live.
+ * Wait for something from the service.
  * @param done (const bool*) set by secret_news
  * @param ms (f64)
  * @return (void)
@@ -187,8 +187,7 @@ static void put_secret(DBusIter* it, const char* session, Str data) {
 }
 
 /**
- * Open a session with the service. Values cross the bus as they are: whoever can listen there is
- * the same user, who may ask the service as well.
+ * Open a session with the service.
  * @param out (char*) its path, PATH_CAP
  * @return (bool) false when there is no service
  */
@@ -270,8 +269,7 @@ static SecretState collection(char* out) {
 }
 
 /**
- * Find our item and open it. Not every service finds what is in a locked collection, and an item
- * that is only locked must not be taken for one that is not there: a new one would replace it.
+ * Find our item and open it.
  * @param name (const char*)
  * @param item (char*) its path, PATH_CAP
  * @param into (char*) the collection when there is no item, PATH_CAP
@@ -555,8 +553,7 @@ f64 secret_pump(void) {
 }
 
 /**
- * Ask before a password is shown. No desktop here offers programs a way to have the user prove who
- * they are, so the question is only one that a page or a slip of the hand cannot answer.
+ * Ask before a password is shown.
  * @param why (const char*) goes on after "Browser is trying to"
  * @return (bool)
  */

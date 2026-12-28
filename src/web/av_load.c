@@ -107,8 +107,7 @@ static bool content_range(Str s, u64* at, u64* size) {
 
 /**
  * Tell whether a part comes from another origin than the first one while script may not read one of
- * them. Nobody puts a file together like that but a page that wants to learn from its own header
- * how large a file of another site is, or what is in it.
+ * them.
  * @param m (Media*)
  * @param r (const NetResponse*)
  * @return (bool)
@@ -424,8 +423,7 @@ void av_steer(Media* m) {
 }
 
 /**
- * Say which stretches of time have come. Where the bytes of a moment lie is guessed: as far into
- * the file as the moment is into the time.
+ * Say which stretches of time have come.
  * @param m (Media*)
  * @param out (MediaSpans*)
  * @return (void)

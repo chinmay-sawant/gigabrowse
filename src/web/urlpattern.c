@@ -327,8 +327,7 @@ static bool canon_opaque(Str v, Buf* out) {
 }
 
 /**
- * Append the canonical form of a path. A relative one gets "/-" in front for the parser, so that a
- * leading ".." or "." is not resolved.
+ * Append the canonical form of a path.
  * @param u (Url*)
  * @param v (Str)
  * @param out (Buf*)
@@ -890,8 +889,7 @@ static Str base_part(WCall* w, Str s, bool pattern) {
 }
 
 /**
- * Take over the components of the base URL that come before the first one that in has. A pattern
- * does not inherit the user name and password.
+ * Take over the components of the base URL that come before the first one that in has.
  * @param w (WCall*)
  * @param in (const Init*)
  * @param base (const Url*)
@@ -970,8 +968,7 @@ static int path_kind(Str protocol, Str path) {
 }
 
 /**
- * "process a URLPatternInit": resolve in against its base URL. The components stay pattern strings
- * with pattern, and become canonical values without it.
+ * "process a URLPatternInit": resolve in against its base URL.
  * @param w (WCall*)
  * @param in (const Init*)
  * @param pattern (bool)
@@ -1186,8 +1183,7 @@ static bool at_end(Cons* c) {
 }
 
 /**
- * End the protocol; what follows depends on whether it matches a special scheme. Sets c->failed if
- * its pattern is invalid.
+ * End the protocol; what follows depends on whether it matches a special scheme.
  * @param c (Cons*)
  * @return (void)
  */

@@ -347,8 +347,7 @@ void gpu_resized(CanvasCtx* c, int w, int h) {
 }
 
 /**
- * Tell whether a context is of a page. One that waits for the collector is of none: its device may
- * have gone before it.
+ * Tell whether a context is of a page.
  * @param k (const WgCanvas*)
  * @param w (Web*)
  * @return (bool)
@@ -397,8 +396,7 @@ bool web_webgpu_busy(Web* w) {
 }
 
 /**
- * Show what was drawn since the last frame. A chip that is slow does not hold up the browser: its
- * pictures are taken in a later frame.
+ * Show what was drawn since the last frame.
  * @param w (Web*)
  * @return (void)
  */

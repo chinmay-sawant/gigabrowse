@@ -59,8 +59,7 @@ void tab_rename(Win* w, Tab* t) {
 }
 
 /**
- * Give the tab the name in the field. An empty one, and the title of its page, mean that it has no
- * name and follows the page.
+ * Give the tab the name in the field.
  * @param w (Win*)
  * @param t (Tab*) from tab_naming
  * @return (void)

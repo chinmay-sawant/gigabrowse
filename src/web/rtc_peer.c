@@ -357,7 +357,7 @@ static void direct_answer(Web* w, JSValue data, u32 granted) {
 }
 
 /**
- * Look for a way once the user allows it. Who uses the camera or the microphone here has said so.
+ * Look for a way once the user allows it.
  * @param pc (Peer*)
  * @return (void)
  */

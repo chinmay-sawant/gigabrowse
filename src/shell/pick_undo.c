@@ -168,7 +168,7 @@ f64 pick_expire(Win* w, f64 now) {
 
 /**
  * Show a tab that does not go, if the active one is about to: an empty one if none is left in the
- * space. Tabs that go have Tab.leaving.
+ * space.
  * @param w (Win*)
  * @return (void)
  */
@@ -182,8 +182,7 @@ void step_other(Win* w) {
 }
 
 /**
- * Show a tab that is not chosen, if the active one is and is about to go. An empty one that came
- * for that is noted, as Undo takes it away.
+ * Show a tab that is not chosen, if the active one is and is about to go.
  * @param w (Win*)
  * @param s (PickStep*)
  * @return (void)

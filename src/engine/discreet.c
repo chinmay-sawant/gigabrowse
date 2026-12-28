@@ -34,7 +34,7 @@ bool view_foreign(const View* v, Str url) {
 
 /**
  * Tell whether a request that only reports something (a beacon, a keepalive fetch) is kept from its
- * receiver: another site gets none. The page is told that it went out.
+ * receiver: another site gets none.
  * @param p (Page*)
  * @param url (Str)
  * @param beacon (bool) the answer is of no use to anyone, so what a frame of another site tells its

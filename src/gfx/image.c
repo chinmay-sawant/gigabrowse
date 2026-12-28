@@ -462,7 +462,7 @@ static Scaled* scaled_get(const Surface* img, const Surface* level, DRect src, c
 
 /**
  * Get an image as resampled to dev, with at least the rows of need, from the cache; NULL when the
- * image is not one to keep. Release it with scaled_done().
+ * image is not one to keep.
  * @param img (const Surface*)
  * @param level (const Surface*)
  * @param src (DRect)

@@ -4,7 +4,7 @@
 
 /**
  * Append the address of a file without what may be a secret: the name and password of a user, the
- * query and the fragment. Nothing for an address that is not of the web.
+ * query and the fragment.
  * @param url (Str)
  * @param out (Buf*)
  * @return (void)
@@ -24,8 +24,7 @@ void quarantine_address(Str url, Buf* out) {
 }
 
 /**
- * Note on a whole file where it came from. Not for private windows: the note would outlive them,
- * and macOS keeps a list of its own of these.
+ * Note on a whole file where it came from.
  * @param path (const char*)
  * @param url (Str)
  * @return (void)

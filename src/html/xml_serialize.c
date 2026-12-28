@@ -203,7 +203,7 @@ static void check_name(Ser* s, Str local) {
 }
 
 /**
- * "record the namespace information". Returns whether there is a default namespace declaration.
+ * "record the namespace information".
  * @param s (Ser*)
  * @param e (const Element*)
  * @param def (Atom*)

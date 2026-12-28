@@ -355,7 +355,7 @@ static void read_stack(Res* r, bool crashed, Str d) {
 }
 
 /**
- * Read the records a test's process sent. A final status goes straight into r.
+ * Read the records a test's process sent.
  * @param in (Str)
  * @param r (Res*)
  * @param out (Records*)
@@ -539,7 +539,7 @@ typedef struct Progress {
 } Progress;
 
 /**
- * Read what a test's process has sent, without waiting. Too much of it ends the process.
+ * Read what a test's process has sent, without waiting.
  * @param j (Job*)
  * @return (void)
  */
@@ -903,7 +903,7 @@ static void run_selected(ResVec* v, const Map* old) {
 }
 
 /**
- * Print the reports and write the JSON file. Returns the exit code.
+ * Print the reports and write the JSON file.
  * @param v (ResVec*)
  * @param old (const Map*)
  * @return (int)
@@ -958,8 +958,7 @@ static void clean_up(void) {
 }
 
 /**
- * Select tests, start the server, run them and report. Exit code 2: a mistake in the call or no
- * server.
+ * Select tests, start the server, run them and report.
  * @param argc (int)
  * @param argv (char**)
  * @return (int)

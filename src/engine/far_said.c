@@ -50,10 +50,10 @@ static bool has_ties(const Far* f) {
 }
 
 /**
- * Go where a page wants its tab to go. False: only one that was taken over wants that.
+ * Go where a page wants its tab to go.
  * @param f (Far*)
  * @param m (const FmGo*)
- * @return (bool)
+ * @return (bool) false: only one that was taken over wants that
  */
 static bool on_go(Far* f, const FmGo* m) {
     Page* p = f->p;
@@ -208,10 +208,10 @@ static bool ask_power(Far* f, const FmAsk* m, Buf* out) {
 }
 
 /**
- * Do what a page says about things that the user has to allow. False: end its process.
+ * Do what a page says about things that the user has to allow.
  * @param f (Far*)
  * @param m (const FmAsk*)
- * @return (bool)
+ * @return (bool) false: end its process
  */
 static bool about_powers(Far* f, const FmAsk* m) {
     PageHost* h = far_host(f);
@@ -277,8 +277,7 @@ static void show_words(Far* f, const FmAsk* m) {
 }
 
 /**
- * Take in what plays, or a picture for the small window. The host may close the page meanwhile, so
- * the bytes are kept by its process.
+ * Take in what plays, or a picture for the small window.
  * @param f (Far*)
  * @param m (const FmAsk*)
  * @return (void)
@@ -305,10 +304,10 @@ static void close_tab(Far* f) {
 }
 
 /**
- * Do what a page says and expects no answer to. False: end its process.
+ * Do what a page says and expects no answer to.
  * @param f (Far*)
  * @param m (const FmAsk*)
- * @return (bool)
+ * @return (bool) false: end its process
  */
 static bool on_tell(Far* f, const FmAsk* m) {
     PageHost* h = far_host(f);
@@ -363,8 +362,7 @@ static bool on_tell(Far* f, const FmAsk* m) {
 }
 
 /**
- * Let the user choose files for a page. The host asks by an element of ours that has the wishes of
- * the page, and page_set_files brings the answer to far_files.
+ * Let the user choose files for a page.
  * @param f (Far*)
  * @param m (const FmAsk*)
  * @param out (Buf*)
@@ -422,10 +420,10 @@ static bool may_paste(const Far* f) {
 }
 
 /**
- * Answer a page that waits. False: end its process.
+ * Answer a page that waits.
  * @param f (Far*)
  * @param m (const FmAsk*)
- * @return (bool)
+ * @return (bool) false: end its process
  */
 static bool on_ask(Far* f, const FmAsk* m) {
     PageHost* h     = far_host(f);
@@ -597,10 +595,10 @@ static bool on_opened(Far* f, const FmOpened* m) {
 }
 
 /**
- * Handle a message of a page that is there. False: the process is to end.
+ * Handle a message of a page that is there.
  * @param f (Far*)
  * @param in (const IpcIncoming*)
- * @return (bool)
+ * @return (bool) false: the process is to end
  */
 static bool of_page(Far* f, const IpcIncoming* in) {
     const void* m = in->body;
@@ -689,10 +687,10 @@ static bool of_process(FarProcess* pr, const IpcIncoming* in, bool* ok) {
 }
 
 /**
- * Handle one message, the parts before it being in pr->now. False: the process is to end.
+ * Handle one message, the parts before it being in pr->now.
  * @param pr (FarProcess*)
  * @param in (const IpcIncoming*) whose strings last until it returns
- * @return (bool)
+ * @return (bool) false: the process is to end
  */
 bool far_handle(FarProcess* pr, const IpcIncoming* in) {
     bool ok = true;

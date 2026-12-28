@@ -334,8 +334,7 @@ void draw_label(View* v, Canvas* c, const ComputedStyle* cs, Str s, Rect r, Colo
 }
 
 /**
- * Paint hook: draw the date of a field, or what is to be typed there, as the user writes it. While
- * a value is changed by hand the field shows that itself, with the caret in it.
+ * Paint hook: draw the date of a field, or what is to be typed there, as the user writes it.
  * @param ud (void*) View
  * @param b (Box*) the text
  * @param c (Canvas*)

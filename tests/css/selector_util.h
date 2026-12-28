@@ -5,8 +5,6 @@
 
 /**
  * XML-like markup without any HTML fix-ups: <div id=a class="x y">text<shadow>...</shadow></div>.
- * <shadow> attaches a shadow root to its parent, "svg:" and "x:" prefixes pick the SVG and an
- * unknown namespace.
  * @param d (Document*)
  * @param parent (Node*)
  * @param p (const char*)
@@ -134,11 +132,10 @@ static inline void ids_cb(void* ud, Element* e) {
 }
 
 /**
- * Reads a JS string literal at *p into out (UTF-8). False if there is none, or if it is a template
- * with ${}.
+ * Reads a JS string literal at *p into out (UTF-8).
  * @param p (const char**)
  * @param out (Buf*)
- * @return (bool)
+ * @return (bool) false if there is none, or if it is a template with ${}
  */
 static inline bool js_string(const char** p, Buf* out) {
     const char* s = *p;

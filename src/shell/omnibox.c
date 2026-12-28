@@ -482,7 +482,7 @@ static void add(Omnibox* o, int from, SugKind k, Str title, Str url, f64 score) 
 }
 
 /**
- * Add a row for an open tab or a command. A page listed below the first row becomes the tab.
+ * Add a row for an open tab or a command.
  * @param o (Omnibox*)
  * @param k (SugKind)
  * @param title (Str)
@@ -576,8 +576,7 @@ static HistEnt* best_page(Profile* p, Str q, f64 now) {
 }
 
 /**
- * Complete what was typed to a page of the history and suggest the result. Until a path is typed,
- * this offers the site and not a deep page.
+ * Complete what was typed to a page of the history and suggest the result.
  * @param o (Omnibox*)
  * @param page (const HistEnt*)
  * @param q (Str)
@@ -606,8 +605,7 @@ static void complete_to(Omnibox* o, const HistEnt* page, Str q, Buf* completion)
 }
 
 /**
- * Suggest what the Return key does with the input: go to the address or search. A search for
- * something like a host name gets the address as a second row.
+ * Suggest what the Return key does with the input: go to the address or search.
  * @param o (Omnibox*)
  * @param p (Profile*)
  * @param q (Str)
@@ -677,8 +675,7 @@ static void suggest_seen(Omnibox* o, Profile* p, Str q, f64 now) {
 }
 
 /**
- * Offer to search a site, second in the list, when its key or name has been begun. The row has no
- * address: choosing it completes the key.
+ * Offer to search a site, second in the list, when its key or name has been begun.
  * @param o (Omnibox*)
  * @param q (Str)
  * @return (void)

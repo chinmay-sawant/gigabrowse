@@ -306,8 +306,7 @@ static void fill(ReaderPage* r, const ArtScan* s, Page* pg, Document* d) {
 }
 
 /**
- * Fill the reader page from the page below. It looks for the article here and not before, as
- * scripts of that page may run between two calls.
+ * Fill the reader page from the page below.
  * @param r (ReaderPage*)
  * @param pg (Page*)
  * @param d (Document*)
@@ -343,8 +342,7 @@ static bool has_place(Document* d, Str name) {
 }
 
 /**
- * Say where a link of the reader page leads. A part of the page below that is not in the article is
- * shown there.
+ * Say where a link of the reader page leads.
  * @param r (const ReaderPage*)
  * @param url (Str)
  * @param go (Buf*) gets the address

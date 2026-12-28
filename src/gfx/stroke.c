@@ -200,14 +200,14 @@ typedef struct Dash {
 } Dash;
 
 /**
- * Part of a..b inside the cull rect, as distances along it. False when entirely outside.
+ * Part of a..b inside the cull rect, as distances along it.
  * @param r (const Rect*)
  * @param a (Pt)
  * @param d (Pt)
  * @param len (f64)
  * @param t0 (f64*)
  * @param t1 (f64*)
- * @return (bool)
+ * @return (bool) false when entirely outside
  */
 static bool seg_visible(const Rect* r, Pt a, Pt d, f64 len, f64* t0, f64* t1) {
     *t0       = 0;

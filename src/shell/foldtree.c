@@ -116,8 +116,7 @@ static void emit(const Slots* v, int i, int* pins, Rows* out) {
 }
 
 /**
- * Append the rows of a space from top to bottom, those in closed folders included. A folder stands
- * where the first tab in it is, an empty one where it was put.
+ * Append the rows of a space from top to bottom, those in closed folders included.
  * @param w (Win*)
  * @param space (int)
  * @param out (Rows*)

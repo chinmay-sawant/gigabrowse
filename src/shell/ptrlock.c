@@ -30,7 +30,7 @@ bool pointer_host(void* ud, bool on) {
 }
 
 /**
- * Give the pointer back to the user. Script does not run in here, so it can be called at any time.
+ * Give the pointer back to the user.
  * @param w (Win*)
  * @return (bool) false when no page had it
  */

@@ -54,7 +54,6 @@ int pat_field(int c) {
 
 /**
  * Read the next run of a pattern: a field (letter and count) or literal text (*c = 0).
- * Literal pieces come without their quotes.
  * @param p (Str)
  * @param i (size_t*)
  * @param c (char*)
@@ -94,7 +93,6 @@ bool pat_next(Str p, size_t* i, char* c, int* len, Str* lit, bool* quoted) {
 
 /**
  * Classify how a field is written, positive for digits and negative for text.
- * The difference of two values measures how far apart two ways are.
  * @param c (char)
  * @param n (int)
  * @return (int)

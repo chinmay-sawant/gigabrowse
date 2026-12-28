@@ -166,8 +166,7 @@ static f64 span(const LiveFolder* l) { return l->every == LIVE_HOUR ? HOUR : DAY
 
 /**
  * Set the time of the next request, a bit later than it would be, so that not everybody comes on
- * the hour. After errors the time doubles: from ten minutes on when nobody answered, as that is
- * more likely about this side, else from the usual time on.
+ * the hour.
  * @param l (LiveFolder*)
  * @return (void)
  */

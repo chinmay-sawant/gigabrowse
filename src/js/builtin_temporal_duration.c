@@ -870,7 +870,6 @@ static bool target_plain(JSContext* cx, const Duration* t, const Relative* r, Is
 
 /**
  * Read and check the options of Duration.round; false with an error pending.
- * `existing` is the largest unit of the duration.
  * @param cx (JSContext*)
  * @param o (JSValue)
  * @param existing (int)

@@ -276,7 +276,7 @@ static void judge(Signins* all) {
 }
 
 /**
- * Read the cookies of a profile and decide about them. No key is needed: values stay encrypted.
+ * Read the cookies of a profile and decide about them.
  * @param source (int)
  * @param p (const SigninProfile*)
  * @param out (Signins*) empty; free it with signins_free

@@ -91,7 +91,7 @@ void dev_put(Buf* b, const char* fmt, ...) {
 f64 dev_stamp(void) { return now_ms() / 1000; }
 
 /**
- * Switch off what a session has on. After that it hears and does nothing.
+ * Switch off what a session has on.
  * @param s (DevSession*)
  * @return (void)
  */
@@ -228,8 +228,7 @@ static void nobody_left(void) {
 }
 
 /**
- * Disconnect a tool. While a message is at work its memory stays; a page that stood still for it
- * goes on all the same.
+ * Disconnect a tool.
  * @param c (DevClient*)
  * @return (void)
  */

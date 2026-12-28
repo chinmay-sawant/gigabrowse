@@ -70,8 +70,7 @@ static bool can_insert(WCall* w, Node* parent, Node* node, Node* before, Node* r
 }
 
 /**
- * Nodes belong to the realm they were made in for good. Wrappers are made on demand, so before
- * nodes change realms they all get theirs.
+ * Nodes belong to the realm they were made in for good.
  * @param w (Web*)
  * @param root (Node*)
  * @return (void)
@@ -118,7 +117,7 @@ void web_adopt(Web* w, Node* n, Document* d) {
 }
 
 /**
- * DOM "insert": node is already known to fit. Fragments are emptied.
+ * DOM "insert": node is already known to fit.
  * @param w (Web*)
  * @param parent (Node*)
  * @param node (Node*)

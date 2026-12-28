@@ -688,7 +688,7 @@ static void check_place(Media* m, const Element* e) {
 
 /**
  * Look at the state of the player and turn what has changed into events; then say when to look
- * again. Runs as a task.
+ * again.
  * @param m (Media*)
  * @return (void)
  */
@@ -1349,8 +1349,7 @@ WEB_OP(HTMLMediaElement, play) {
 }
 
 /**
- * Play because the user wants it, also what has not been loaded yet. What an error has stopped is
- * loaded again, and goes on where it was.
+ * Play because the user wants it, also what has not been loaded yet.
  * @param m (Media*)
  * @return (void)
  */

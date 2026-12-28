@@ -208,7 +208,7 @@ static void set_op(Setting* m, Element* e, Element* to, bool small) {
 }
 
 /**
- * Set a name, number or text. A name of one letter is slanted.
+ * Set a name, number or text.
  * @param m (Setting*)
  * @param e (Element*)
  * @param to (Element*)

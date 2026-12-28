@@ -141,8 +141,7 @@ static void release(Win* w, Tab* t) {
 }
 
 /**
- * Give the page of a favorite an ordinary tab, as when it comes into a view with other pages. The
- * favorite keeps its place, without a page.
+ * Give the page of a favorite an ordinary tab, as when it comes into a view with other pages.
  * @param t (Tab*)
  * @return (void)
  */
@@ -190,8 +189,7 @@ static void wanted(Win* w, Tabs* out) {
 }
 
 /**
- * Give a window the tabs that the favorites need, before the pinned and the other ones. A page of
- * a favorite that is gone goes on in an ordinary tab.
+ * Give a window the tabs that the favorites need, before the pinned and the other ones.
  * @param w (Win*) with tabs
  * @return (void)
  */
@@ -255,7 +253,7 @@ bool fav_can(const Tab* t) {
 }
 
 /**
- * Make a tab a favorite; it keeps its page. A pinned one keeps the address it returns to.
+ * Make a tab a favorite; it keeps its page.
  * @param t (Tab*)
  * @param at (int) its place, a large number for the last one
  * @return (bool)
@@ -291,7 +289,7 @@ bool fav_add(Tab* t, int at) {
 }
 
 /**
- * Take the favorite of a tab off the list. Open pages of it stay, in ordinary tabs.
+ * Take the favorite of a tab off the list.
  * @param t (Tab*)
  * @return (void)
  */
@@ -359,7 +357,7 @@ bool fav_step(Tab* t, int by, bool go) {
 }
 
 /**
- * Fix the sign-ins that a favorite opens with. Its open page loads again with them.
+ * Fix the sign-ins that a favorite opens with.
  * @param t (Tab*)
  * @param jar (int) -1: those of the space on show
  * @return (void)

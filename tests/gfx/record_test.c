@@ -603,7 +603,7 @@ static bool scaled_at_once(void) {
 }
 
 /**
- * Compare scenes of many seeds, or of the one in SEED. One processor alone never records.
+ * Compare scenes of many seeds, or of the one in SEED.
  * @return (int)
  */
 int main(void) {

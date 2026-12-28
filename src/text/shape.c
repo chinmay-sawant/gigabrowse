@@ -42,8 +42,7 @@ bool cp_ignorable(u32 c) {
 static bool cp_control(u32 c) { return c == 0 || (c >= 9 && c <= 13 && c != 11); }
 
 /**
- * Tell whether c is a control character that shows as the missing glyph (css-text-3 3). Fonts that
- * have a glyph for it have an empty one.
+ * Tell whether c is a control character that shows as the missing glyph (css-text-3 3).
  * @param c (u32)
  * @return (bool)
  */
@@ -269,7 +268,7 @@ typedef struct Req {
 } Req;
 
 /**
- * The caller's value for a feature; def when it does not mention it. Later entries win.
+ * The caller's value for a feature; def when it does not mention it.
  * @param r (const Req*)
  * @param tag (u32)
  * @param def (u32)

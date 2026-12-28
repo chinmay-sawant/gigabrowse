@@ -516,7 +516,7 @@ static Page* no_tab(void* ud, Str url, Str target, bool fg) {
 }
 
 /**
- * Load a page, paint it, touch it and leave. Whatever it asks for is refused at once.
+ * Load a page, paint it, touch it and leave.
  * @param html (Str)
  * @param ms (f64) how long scripts and timers go on
  * @return (void)

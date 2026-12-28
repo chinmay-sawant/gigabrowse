@@ -90,7 +90,7 @@ static bool named(Str host) {
 
 /**
  * Tell whether a host only follows people across sites: the lists name it, or refuse it even to its
- * own pages. They do not do that to a site that also has frames elsewhere.
+ * own pages.
  * @param host (Str)
  * @return (bool)
  */

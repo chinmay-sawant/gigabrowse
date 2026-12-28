@@ -605,7 +605,7 @@ Syn syn_new(Str src, Arena* arena) { return (Syn){.lex = lex_new(src, arena)}; }
 void syn_free(Syn* s) { vec_free(&s->value); }
 
 /**
- * t opened a bracket: skip to its partner. Mismatched closers inside are ignored, as the spec says.
+ * t opened a bracket: skip to its partner.
  * @param l (Lex*)
  * @param open (u8)
  * @return (void)
@@ -661,12 +661,11 @@ static Str range(const Syn* s, u32 a, u32 b) {
 }
 
 /**
- * Consumes a declaration's value up to `;`, the block's `}` or EOF. Returns false when it cannot be
- * a declaration.
+ * Consumes a declaration's value up to `;`, the block's `}` or EOF.
  * @param s (Syn*)
  * @param nested (bool)
  * @param custom (bool)
- * @return (bool)
+ * @return (bool) false when it cannot be a declaration
  */
 static bool take_decl_value(Syn* s, bool nested, bool custom) {
     Lex* l     = &s->lex;

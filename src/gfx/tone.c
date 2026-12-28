@@ -58,9 +58,7 @@ static void to_linear(Lab c, f32 out[3]) {
 }
 
 /**
- * Return the lightness that a tone gives to one of 0 to 1. Each of them is continuous and keeps
- * apart what was apart: the order of light backgrounds is turned around, as is that of texts, and
- * a dark button still stands out from the ground.
+ * Return the lightness that a tone gives to one of 0 to 1.
  * @param tone (Tone)
  * @param l (f32)
  * @return (f32)
@@ -112,7 +110,7 @@ Color tone_color(Tone tone, Color c) {
 }
 
 /**
- * Set how the colours of what is drawn from now on change. Part of the saved state.
+ * Set how the colours of what is drawn from now on change.
  * @param c (Canvas*)
  * @param tone (Tone)
  * @return (void)

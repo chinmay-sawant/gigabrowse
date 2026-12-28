@@ -487,8 +487,7 @@ bool web_audio_info(const Web* w, AvInfo* out) {
 }
 
 /**
- * Pause all contexts that run, or let those go on that the user has paused. What the page asks for
- * meanwhile counts afterwards.
+ * Pause all contexts that run, or let those go on that the user has paused.
  * @param w (Web*)
  * @param on (bool)
  * @return (void)

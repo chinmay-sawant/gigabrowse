@@ -102,12 +102,12 @@ WEB_CLASS(XMLDocument, .legacy = NULL);
 WEB_EXPOSE(XMLDocument)
 
 /**
- * Read ElementCreationOptions; *reg is 0 when not given, JS_NULL for null. False: threw.
+ * Read ElementCreationOptions; *reg is 0 when not given, JS_NULL for null.
  * @param w (WCall*)
  * @param o (const WVal*)
  * @param is (Atom*)
  * @param reg (JSValue*)
- * @return (bool)
+ * @return (bool) false: threw
  */
 static bool options(WCall* w, const WVal* o, Atom* is, JSValue* reg) {
     *is  = 0;
@@ -486,7 +486,7 @@ void web_storage_key_at(Page* p, Str origin, Buf* out) {
 }
 
 /**
- * What storage, databases, locks and channels are kept by: see web_storage_key_at. "null": none.
+ * What storage, databases, locks and channels are kept by: see web_storage_key_at.
  * @param w (Web*)
  * @param out (Buf*)
  * @return (void)
@@ -960,8 +960,7 @@ BODY_ATTR(bgColor, A_bgcolor) WEB_GET(DocumentOrShadowRoot, activeElement) {
 }
 
 /**
- * Document open steps. false = threw. The host decides whether the page's document may be reopened
- * now (not from inside its own parser).
+ * Document open steps. false = threw.
  * @param w (WCall*)
  * @return (bool)
  */
@@ -1277,7 +1276,7 @@ static const WebLegacy doc_legacy = {.named = doc_named, .names = doc_names};
 WEB_CLASS(Document, .legacy = &doc_legacy);
 
 /**
- * window[name]: frames first, then named elements and ids. JS_EMPTY when there is nothing.
+ * window[name]: frames first, then named elements and ids.
  * @param w (Web*)
  * @param name (Str)
  * @return (JSValue)

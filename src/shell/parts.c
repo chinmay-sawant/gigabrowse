@@ -2,8 +2,7 @@
 #include "shell.h"
 
 /**
- * Write the path of the folder, NUL-terminated. The number of the profile's own folder names it, so
- * that nobody else with another profile takes it for his.
+ * Write the path of the folder, NUL-terminated.
  * @param out (Buf*)
  * @return (bool) false: there is no profile on the disk
  */

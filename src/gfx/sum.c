@@ -59,8 +59,7 @@ u64 sum_bytes(u64 h, const void* data, size_t n) {
 }
 
 /**
- * Mix a matrix to device space into a checksum, as it is in what scrolls through the target. The
- * place counts to 1/1024 px: rounding differs with how far that is.
+ * Mix a matrix to device space into a checksum, as it is in what scrolls through the target.
  * @param h (u64)
  * @param s (const CanvasSum*)
  * @param m (Mat)
@@ -319,8 +318,7 @@ void sum_tone(Canvas* c, IRect at) {
 }
 
 /**
- * Note a drawing of checksum what that touches area, as far as the clip lets it. Inside a layer
- * that will be blurred it counts for all of the layer.
+ * Note a drawing of checksum what that touches area, as far as the clip lets it.
  * @param c (Canvas*)
  * @param area (IRect)
  * @param what (u64)
@@ -367,8 +365,7 @@ void sum_draw(Canvas* c, IRect area, u64 what, int how) {
 }
 
 /**
- * Note that a rect of device space is filled, whatever the transform is. How far it reaches beyond
- * the target does not count.
+ * Note that a rect of device space is filled, whatever the transform is.
  * @param c (Canvas*)
  * @param d (DRect)
  * @param what (u64)
@@ -836,7 +833,7 @@ static bool any_differs(const CanvasSum* was, const CanvasSum* now, Rect r) {
 
 /**
  * Go through the parts of a target that differ, tile by tile, for somebody who has the pixels and
- * need not paint them. Parts may overlap, and reach over the edges.
+ * need not paint them.
  * @param was (const CanvasSum*)
  * @param now (const CanvasSum*)
  * @param part (void (*)(void*, Rect))

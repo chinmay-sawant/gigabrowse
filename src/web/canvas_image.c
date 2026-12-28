@@ -29,8 +29,7 @@ Surface* surface_copy(const Surface* s, int x, int y, int w, int h) {
 #include <arm_neon.h>
 
 /**
- * Red and blue change places. Returns how many pixels it did: stops at the first block that is not
- * opaque.
+ * Red and blue change places.
  * @param d (u8*)
  * @param s (const u8*)
  * @param n (size_t)
@@ -51,8 +50,7 @@ static size_t swizzle_opaque(u8* d, const u8* s, size_t n) {
 }
 #else
 /**
- * Red and blue change places. Returns how many pixels it did: stops at the first block that is not
- * opaque.
+ * Red and blue change places.
  * @param d (u8*)
  * @param s (const u8*)
  * @param n (size_t)
@@ -132,7 +130,7 @@ void surface_to_rgba(u8* d, const u32* src, size_t n) {
 }
 
 /**
- * The bitmap is sRGB; ImageData may be in one of the other predefined spaces. Straight alpha, 0..1.
+ * The bitmap is sRGB; ImageData may be in one of the other predefined spaces.
  * @param c (f32[3])
  * @param cs (u8)
  * @param to_srgb (bool)
@@ -537,14 +535,14 @@ WEB_CLASS(ImageData, .trace = image_data_trace, .clone = image_data_clone, .save
 #define DATA ((ImageData*)w->self)
 
 /**
- * data: the array to use, or JS_UNDEFINED for a new one. NULL: threw.
+ * data: the array to use, or JS_UNDEFINED for a new one.
  * @param w (WCall*)
  * @param sw (u32)
  * @param sh (u32)
  * @param cs (u8)
  * @param f16 (bool)
  * @param data (JSValue)
- * @return (ImageData*)
+ * @return (ImageData*) NULL: threw
  */
 ImageData* image_data_new(WCall* w, u32 sw, u32 sh, u8 cs, bool f16, JSValue data) {
     if (js_is_undefined(data)) {

@@ -933,11 +933,11 @@ static bool gm_any(const G* g, PS* p, const Val** out) {
 }
 
 /**
- * Match a grammar node at p; `*out` may be NULL on success. False restores the position.
+ * Match a grammar node at p; `*out` may be NULL on success.
  * @param g (const G*)
  * @param p (PS*)
  * @param out (const Val**)
- * @return (bool)
+ * @return (bool) false restores the position
  */
 static bool gm(const G* g, PS* p, const Val** out) {
     *out         = NULL;
@@ -1990,7 +1990,7 @@ static bool ty_grid_ident(PS* p, int arg, const Val** out) {
 
 /**
  * A word gets its keyword id when the first grammar with it is compiled, and tokens made before
- * that would not match. So nothing may be compiled late.
+ * that would not match.
  * @return (void)
  */
 void grammar_compile_rules(void) {

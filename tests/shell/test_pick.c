@@ -593,7 +593,7 @@ static void windows(void) {
 }
 
 /**
- * Copy addresses, as lines and as a Markdown list. Nothing reaches the real clipboard.
+ * Copy addresses, as lines and as a Markdown list.
  * @return (void)
  */
 static void copying(void) {

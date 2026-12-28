@@ -95,7 +95,7 @@ void dec_from_f64(Dec* d, f64 v, Arena* a) {
 }
 
 /**
- * Compare two decimals by value, zeroes being equal; returns -1, 0 or 1. NaN is not handled.
+ * Compare two decimals by value, zeroes being equal; returns -1, 0 or 1.
  * @param a (const Dec*)
  * @param b (const Dec*)
  * @return (int)
@@ -677,7 +677,6 @@ bool nf_digit_options(JSContext* cx, JSValue opts, Digits* g, int mnfd_d, int mx
 
 /**
  * Add the minimum and maximum digits for resolvedOptions.
- * The rounding fields follow separately because other properties come between.
  * @param cx (JSContext*)
  * @param o (JSValue)
  * @param g (const Digits*)
@@ -1268,7 +1267,6 @@ static bool name_affixes(const NumFmt* f, int plural, Parts* pre, Parts* suf) {
 
 /**
  * Divide a number by the power of ten that its notation asks for and round it.
- * The rounded value picks the power, so that 999999 becomes 1M.
  * @param f (const NumFmt*)
  * @param d (Dec*)
  * @param cur_sym (bool)

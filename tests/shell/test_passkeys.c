@@ -198,8 +198,7 @@ static void have(const char* name) {
 }
 
 /**
- * A passkey is made after a question, and signs in after another. Clicks right after the card came
- * are not for it, and the page hears nothing while the user thinks.
+ * A passkey is made after a question, and signs in after another.
  * @return (void)
  */
 static void here(void) {
@@ -234,7 +233,7 @@ static void here(void) {
 }
 
 /**
- * The user says no, to the card or to macOS. After that only a click lets the page ask again.
+ * The user says no, to the card or to macOS.
  * @return (void)
  */
 static void refusals(void) {
@@ -612,8 +611,8 @@ static void many_in_field(void) {
 }
 
 /**
- * Scripts that run in the middle of a request: while its options are read, and while its promise
- * is resolved. Names without end, and a signal of another window.
+ * Scripts that run in the middle of a request: while its options are read, and while its promise is
+ * resolved.
  * @return (void)
  */
 static void hostile(void) {
@@ -661,7 +660,7 @@ static void hostile(void) {
 }
 
 /**
- * Sites tell which passkeys they know. None is deleted for that.
+ * Sites tell which passkeys they know.
  * @return (void)
  */
 static void signals(void) {
@@ -733,8 +732,7 @@ static void listed(void) {
 }
 
 /**
- * A private window makes and uses the passkeys of the ordinary ones, and leaves no time of use. The
- * list in the other window follows, and they stay when the window goes in the middle of a question.
+ * A private window makes and uses the passkeys of the ordinary ones, and leaves no time of use.
  * @return (void)
  */
 static void in_private(void) {

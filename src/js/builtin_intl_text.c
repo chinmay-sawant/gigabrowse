@@ -192,7 +192,6 @@ static bool sounds_like_o(Str s) {
 
 /**
  * Get the text between {0} and {1}.
- * The conjunction in front of `next` may depend on how that sounds or is written.
  * @param tab (int)
  * @param pat (Str)
  * @param next (Str)

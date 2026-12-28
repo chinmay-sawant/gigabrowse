@@ -248,8 +248,7 @@ static f32 clamp_phys(const LBox* b, bool horizontal, f32 v, Rect cb) {
 }
 
 /**
- * The size that `width` and `height` give in the units of the drawing. Its place here does without
- * the transforms in between.
+ * The size that `width` and `height` give in the units of the drawing.
  * @param L (Layout*)
  * @param b (LBox*)
  * @return (void)
@@ -490,8 +489,7 @@ static f32 stretched_size(LBox* b, const Axis* a, Rect r, f32 basis, bool x) {
 }
 
 /**
- * Have a box cut where pages end when its top is known before its layout. What is fixed is on every
- * page, and stays whole.
+ * Have a box cut where pages end when its top is known before its layout.
  * @param L (Layout*)
  * @param b (LBox*)
  * @param y (const Axis*)

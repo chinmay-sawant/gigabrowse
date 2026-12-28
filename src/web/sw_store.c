@@ -214,8 +214,7 @@ void sw_scripts_load(SwReg* r, SwVersion* v) {
 }
 
 /**
- * Make the registration that a file describes. A version that was only waiting takes over now, as
- * no page is open that uses the one before.
+ * Make the registration that a file describes.
  * @param h (SwHost*)
  * @param s (const Saved*)
  * @return (void)

@@ -125,7 +125,7 @@ Font* font_adjusted(Font* f, FontAdjust a) {
 }
 
 /**
- * Return a new reference to the instance at these axis values. See internal.h.
+ * Return a new reference to the instance at these axis values.
  * @param f (Font*)
  * @param tags (const u32*)
  * @param vals (const f32*)

@@ -33,9 +33,7 @@ Rect mat_rect(Mat m, Rect r);
 static inline bool rect_empty(Rect r) { return !(r.w > 0 && r.h > 0); }
 
 /**
- * Round to whole device pixels. An edge that is meant to be on half a pixel may come out a little
- * less, depending on where the canvas begins: it goes up all the same, so that a picture kept of a
- * part of a page has the pixels of the page.
+ * Round to whole device pixels.
  * @param v (f32)
  * @return (f32)
  */

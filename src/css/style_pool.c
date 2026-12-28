@@ -60,7 +60,7 @@ static void slab_unlink(Slab* s) {
 }
 
 /**
- * Allocate an uninitialized style; style_pool_put gives it back. Never NULL.
+ * Allocate an uninitialized style; style_pool_put gives it back.
  * @return (ComputedStyle*)
  */
 ComputedStyle* style_pool_get(void) {

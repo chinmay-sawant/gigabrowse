@@ -94,8 +94,7 @@ static void script_call(AudioCtx* c, u64 id, void* data) {
 }
 
 /**
- * Give a full buffer to script and take the one it made before. A page that is too slow misses
- * one; without speakers it is waited for.
+ * Give a full buffer to script and take the one it made before.
  * @param s (Script*)
  * @param frame (u64) that follows the buffer
  * @return (void)
@@ -221,7 +220,7 @@ static void outside_free(void* ud) {
 }
 
 /**
- * AudioHook.run of the nodes that play something. After a second of nothing they count as silent.
+ * AudioHook.run of the nodes that play something.
  * @param ud (void*) Outside
  * @param n (AudioNode*)
  * @param in (const AudioBus* const*)

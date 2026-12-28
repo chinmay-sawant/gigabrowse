@@ -390,7 +390,6 @@ static bool to_len(JSContext* cx, JSValue v, f64* n) {
 
 /**
  * Copy n elements between arrays of the same content type.
- * Overlap is fine when the types match.
  * @param cx (JSContext*)
  * @param dt (int)
  * @param d (u8*)

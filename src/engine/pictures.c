@@ -375,7 +375,7 @@ static void place(Place* p, const ElementShot* s) {
 
 /**
  * Say how a group looks: where it is now or, when nothing is there any more, was; and where it
- * comes from. Who wants less motion gets the change without the way.
+ * comes from.
  * @param v (View*)
  * @param n (const Named*)
  * @param first (bool) the transition begins

@@ -110,7 +110,6 @@ void wasm_land(const WHandler* h, WSlot* fp, JSValue v, const WExn* e) {
 
 /**
  * Unwind to the handler of the pending exception. false: no frame of this activation has one.
- * On success *at is the frame to go on with, its pc set.
  * @param r (WRun*)
  * @param at (WFrame*)
  * @return (bool)

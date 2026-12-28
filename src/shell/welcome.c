@@ -284,7 +284,7 @@ static void ask_web(Profile* p, Element* m) {
 static bool app_asks(void) { return release_is_default() >= 0 || update_possible(); }
 
 /**
- * Step 4: links of other applications, and updates. Nothing is chosen beforehand but "no".
+ * Step 4: links of other applications, and updates.
  * @param p (Profile*)
  * @param m (Element*)
  * @return (void)
@@ -390,7 +390,7 @@ static int step_from(int step, int by) {
 }
 
 /**
- * Append the links that skip the rest and go on. They stay in sight in a low window.
+ * Append the links that skip the rest and go on.
  * @param m (Element*)
  * @param step (int)
  * @return (void)

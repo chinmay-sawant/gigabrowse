@@ -323,7 +323,7 @@ static void check_workgroup(WgslModule* m, const Decl* d) {
 }
 
 /**
- * Describe a variable or override that an entry point uses. Returns what is wrong, or NULL.
+ * Describe a variable or override that an entry point uses.
  * @param m (WgslModule*)
  * @param e (WgslEntry*)
  * @param v (Decl*)

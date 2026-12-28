@@ -130,8 +130,7 @@ typedef struct Rq {
 } Rq;
 
 /**
- * Wait for events on a connection, at most secs (negative: for ever). 1 ready, 0 timeout, -1 the
- * server is stopping.
+ * Wait for events on a connection, at most secs (negative: for ever).
  * @param c (Conn*)
  * @param ev (short)
  * @param secs (f64)
@@ -156,12 +155,12 @@ static int conn_poll(Conn* c, short ev, f64 secs) {
 }
 
 /**
- * Read some bytes, waiting at most secs for them. 0: end or error, -1: timeout.
+ * Read some bytes, waiting at most secs for them.
  * @param c (Conn*)
  * @param buf (void*)
  * @param n (size_t)
  * @param secs (f64)
- * @return (ssize_t)
+ * @return (ssize_t) 0: end or error, -1: timeout
  */
 static ssize_t conn_recv(Conn* c, void* buf, size_t n, f64 secs) {
     if (c->dead)
@@ -799,7 +798,7 @@ static bool cookie_ch(int c, bool val) {
 }
 
 /**
- * Parse the Cookie header. A later cookie of the same name replaces the value of the first.
+ * Parse the Cookie header.
  * @param q (Rq*)
  * @return (Cookies)
  */
@@ -1052,8 +1051,7 @@ static const char* status_text(int c) {
 }
 
 /**
- * Append the head a handler sends before streaming with wr(). Without a Content-Length the body
- * ends with the connection.
+ * Append the head a handler sends before streaming with wr().
  * @param q (Rq*)
  * @param b (Buf*)
  * @param with_length (bool)
@@ -1882,13 +1880,13 @@ typedef struct Range {
 } Range;
 
 /**
- * Parse a Range header into ascending, merged ranges. 0: none can be satisfied.
+ * Parse a Range header into ascending, merged ranges.
  * @param q (Rq*)
  * @param h (Str)
  * @param size (i64)
  * @param r (Range*)
  * @param max (size_t)
- * @return (size_t)
+ * @return (size_t) 0: none can be satisfied
  */
 static size_t parse_ranges(Rq* q, Str h, i64 size, Range* r, size_t max) {
     size_t n = 0;
@@ -2098,10 +2096,10 @@ static bool read_head(Rq* q, Str* out, int* bad) {
 }
 
 /**
- * Parse the header lines. Returns 0, or the status to answer with.
+ * Parse the header lines.
  * @param q (Rq*)
  * @param s (Str)
- * @return (int)
+ * @return (int) 0, or the status to answer with
  */
 static int parse_headers(Rq* q, Str s) {
     while (s.n) {
@@ -2413,8 +2411,8 @@ static void* accept_thread(void* ud) {
 }
 
 /**
- * Make a TLS context with a new self-signed certificate for the test hosts. NULL on failure.
- * @return (SSL_CTX*)
+ * Make a TLS context with a new self-signed certificate for the test hosts.
+ * @return (SSL_CTX*) NULL on failure
  */
 static SSL_CTX* make_tls(void) {
     EVP_PKEY* key = EVP_EC_gen("P-256");
@@ -2510,10 +2508,10 @@ static bool open_port(WptServer* s, int which, int port) {
 }
 
 /**
- * Take over the configuration and open all ports. NULL, or why that failed.
+ * Take over the configuration and open all ports.
  * @param s (WptServer*)
  * @param cfg (const WptServeConfig*)
- * @return (const char*)
+ * @return (const char*) NULL, or why that failed
  */
 static const char* serve_setup(WptServer* s, const WptServeConfig* cfg) {
     static const int dflt[WPT_NPORTS] = {8000, 8001, 8443, 8444, 8888, 8889};
@@ -2542,10 +2540,10 @@ static const char* serve_setup(WptServer* s, const WptServeConfig* cfg) {
 }
 
 /**
- * Start a server and its threads. NULL on failure, with static text in *err.
+ * Start a server and its threads.
  * @param cfg (const WptServeConfig*)
  * @param err (const char**)
- * @return (WptServer*)
+ * @return (WptServer*) NULL on failure, with static text in *err
  */
 static inline WptServer* wpt_serve_start(const WptServeConfig* cfg, const char** err) {
     WptServer* s    = xcalloc(1, sizeof *s);

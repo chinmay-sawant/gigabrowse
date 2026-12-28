@@ -231,7 +231,7 @@ static void on_signal(int sig, siginfo_t* info, void* context) {
 }
 
 /**
- * Have bad accesses of machine code that was made at run time. Once in a process.
+ * Have bad accesses of machine code that was made at run time.
  * @param f (u64 (*)(u64 pc, const u64* regs, u64 at))
  * @return (bool)
  */
@@ -496,8 +496,7 @@ int os_loop_wait(OsLoop* l, OsEvent* out, int max, f64 ms) {
 
 /**
  * Tell of the root certificates. macOS updates its own roots more often than /etc/ssl/cert.pem, but
- * has them in a keychain file only. They are whole in it: no need to know the rest of the format.
- * The file is on the read-only system volume, so it can be trusted as much as the other one.
+ * has them in a keychain file only.
  * @param file (void (*)(void* ud, const char* path))
  * @param der (bool (*)(void* ud, Str cert))
  * @param ud (void*)
@@ -600,8 +599,7 @@ bool os_constants(const char* literal, const char** from, const char** to) {
 }
 
 /**
- * Return a directory with fonts, or NULL after the last. Only what comes with the system: pages can
- * ask for a font by name, and the ones that somebody has installed are as good as a name of his.
+ * Return a directory with fonts, or NULL after the last.
  * @param i (int)
  * @return (const char*)
  */

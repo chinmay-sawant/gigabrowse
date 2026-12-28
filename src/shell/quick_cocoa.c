@@ -306,7 +306,6 @@ void quick_return(const Win* w) {
 
 /**
  * Do what a shortcut means in a quick window that is over another program, whose menu bar shows.
- * Command-Q cannot be meant for all the windows behind that program: it closes this one.
  * @param w (Win*)
  * @param event (id)
  * @return (bool) false when it is none of ours

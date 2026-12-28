@@ -27,9 +27,9 @@ WebDocData* web_doc(Document* d) {
 
 /**
  * Return the realm that a node belongs to, as the running script sees it: its window, or the
- * isolated world of the script in there. NULL if its document has none.
+ * isolated world of the script in there.
  * @param n (const Node*)
- * @return (Web*)
+ * @return (Web*) NULL if its document has none
  */
 Web* web_of_node(const Node* n) {
     Web* w = web_doc(n->doc)->w;

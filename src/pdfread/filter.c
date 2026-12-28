@@ -267,13 +267,13 @@ static bool named(Obj f, const char* full, const char* brief) {
 }
 
 /**
- * Run one filter. False: it is a picture codec, or unknown.
+ * Run one filter.
  * @param d (PdfFile*)
  * @param f (Obj)
  * @param parms (Obj)
  * @param in (Str)
  * @param out (Buf*)
- * @return (bool)
+ * @return (bool) false: it is a picture codec, or unknown
  */
 static bool run_filter(PdfFile* d, Obj f, Obj parms, Str in, Buf* out) {
     if (named(f, "FlateDecode", "Fl")) {

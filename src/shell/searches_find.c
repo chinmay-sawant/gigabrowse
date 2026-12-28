@@ -52,8 +52,7 @@ static bool is_search_field(const Element* e) {
 }
 
 /**
- * Make the address that sending a search form leads to. Only what a page needs to understand the
- * search goes with the words: short hidden fields.
+ * Make the address that sending a search form leads to.
  * @param form (Element*)
  * @param field (const Element*) for the words
  * @param from (const Url*) the page

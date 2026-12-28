@@ -247,8 +247,7 @@ typedef struct Walk {
 } Walk;
 
 /**
- * Append a node and all that is in it. Folders deeper than any list goes are left for later: they
- * are taken for those that go round in circles.
+ * Append a node and all that is in it.
  * @param w (Walk*)
  * @param i (size_t) in w->from
  * @param in (int) index of its folder in the result
@@ -306,8 +305,7 @@ static void read_nodes(const SyncLog* l, char kind, SyncTree* t) {
 }
 
 /**
- * Leave out the deleted folders that nothing is in. One with something in it stays: what was put
- * there on one device while another deleted it is not to be lost.
+ * Leave out the deleted folders that nothing is in.
  * @param t (SyncTree*) in its final order
  * @return (void)
  */
@@ -335,8 +333,7 @@ static void drop_deleted(SyncTree* t) {
 }
 
 /**
- * List the nodes of a kind in their order, folders before what is in them. Folders that two devices
- * put into each other are taken apart the same way everywhere.
+ * List the nodes of a kind in their order, folders before what is in them.
  * @param l (const SyncLog*)
  * @param kind (char)
  * @param out (SyncTree*) empty; free it with sync_tree_free

@@ -259,7 +259,7 @@ static u32 unicode_escape(Parser* P, bool* bad) {
 static u32 pos_of(Parser* P) { return (u32)(P->p - P->src); }
 
 /**
- * Identifier starting at P->p. Fast path for plain ASCII.
+ * Identifier starting at P->p.
  * @param P (Parser*)
  * @param escaped (bool*)
  * @return (JSValue)
@@ -338,11 +338,11 @@ static bool lex_digit_escape(Parser* P, StrBuild* b, u8 c, bool tmpl) {
 }
 
 /**
- * Shared by strings and templates. Returns false for an escape that is invalid in templates.
+ * Shared by strings and templates.
  * @param P (Parser*)
  * @param b (StrBuild*)
  * @param tmpl (bool)
- * @return (bool)
+ * @return (bool) false for an escape that is invalid in templates
  */
 static bool lex_escape(Parser* P, StrBuild* b, bool tmpl) {
     static const char names[] = "ntrbfv", values[] = "\n\t\r\b\f\v";

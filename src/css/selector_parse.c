@@ -68,7 +68,7 @@ static bool ident_char(int c) { return ident_start(c) || ch_digit(c) || c == '-'
 static bool newline(int c) { return c == '\n' || c == '\r' || c == '\f'; }
 
 /**
- * Byte at i, or -1 at the end. NUL is a real (non-ASCII, U+FFFD) character.
+ * Byte at i, or -1 at the end.
  * @param p (const Parser*)
  * @param i (size_t)
  * @return (int)
@@ -114,7 +114,7 @@ static bool starts_number(const Parser* p, size_t i) {
 }
 
 /**
- * i is just after the backslash. Returns the index after the escape.
+ * i is just after the backslash.
  * @param p (const Parser*)
  * @param i (size_t)
  * @param out (Buf*)
@@ -649,11 +649,11 @@ static void set_ns(SelSimple* s, Atom uri) {
 }
 
 /**
- * [ns|]name or [ns|]* . On a mismatch nothing is consumed. Returns 0 absent, 1 ok, -1 error.
+ * [ns|]name or [ns|]* .
  * @param p (Parser*)
  * @param s (SelSimple*)
  * @param attr (bool)
- * @return (int)
+ * @return (int) 0 absent, 1 ok, -1 error
  */
 static int parse_qname(Parser* p, SelSimple* s, bool attr) {
     Parser save = *p;
@@ -1219,7 +1219,7 @@ static bool css_wide(Str s) {
 }
 
 /**
- * Pseudo-element argument, "name(" being current. Appends the serialization to text.
+ * Pseudo-element argument, "name(" being current.
  * @param p (Parser*)
  * @param kind (u8)
  * @param c (SelComplex*) gets the name and the classes
@@ -1405,14 +1405,13 @@ static bool legacy_pe(Str s) {
 }
 
 /**
- * One compound, with any pseudo-elements after it (which add to cv). False on error; *any tells
- * whether anything was there.
+ * One compound, with any pseudo-elements after it (which add to cv).
  * @param p (Parser*)
  * @param cv (CompVec*)
  * @param pd (Pending*)
  * @param allow_pe (bool)
  * @param any (bool*)
- * @return (bool)
+ * @return (bool) false on error; *any tells whether anything was there
  */
 static bool parse_compound(Parser* p, CompVec* cv, Pending* pd, bool allow_pe, bool* any) {
     SelSimple q = {0};
@@ -1598,9 +1597,7 @@ static Str trim_item(Str s) {
 }
 
 /**
- * Skips one bad list item of a forgiving list, to "," ")" or the end. False if it cannot be
- * <any-value>. text gets the source, with whatever the end of input left open closed so that it can
- * be embedded again.
+ * Skips one bad list item of a forgiving list, to "," ")" or the end.
  * @param p (Parser*)
  * @param text (Str*)
  * @return (bool)
@@ -1806,7 +1803,7 @@ bool sel_value_prefix(const SelComplex* c, Atom* low, Str* prefix) {
 
 /**
  * Return the class at place i among the simple selectors of the subject, lower case, or 0 when
- * another kind stands there. Every match has all of them.
+ * another kind stands there.
  * @param c (const SelComplex*)
  * @param i (int)
  * @param more (bool*) whether there is a place i
@@ -2182,10 +2179,10 @@ Atom sel_lower(Atom a) {
 }
 
 /**
- * Parse a selector list; NULL when it is invalid. Free it with selector_free().
+ * Parse a selector list; NULL when it is invalid.
  * @param text (Str)
  * @param o (const SelParseOpts*)
- * @return (Selector*)
+ * @return (Selector*) free it with selector_free()
  */
 Selector* sel_parse(Str text, const SelParseOpts* o) {
     static const SelParseOpts none;
@@ -2238,11 +2235,11 @@ void selector_free(Selector* s) {
 }
 
 /**
- * Parse a selector list; NULL when it is invalid. Free it with selector_free().
+ * Parse a selector list; NULL when it is invalid.
  * @param s (Str)
  * @param nested (bool)
  * @param forgiving (bool)
- * @return (Selector*)
+ * @return (Selector*) free it with selector_free()
  */
 Selector* selector_parse(Str s, bool nested, bool forgiving) {
     return sel_parse(

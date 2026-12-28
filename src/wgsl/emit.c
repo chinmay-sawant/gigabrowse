@@ -26,8 +26,7 @@ static Num* given(WgslModule* m, const Decl* d, f64 x) {
 }
 
 /**
- * Give all overrides their values. An override can only need those that were declared before it
- * was checked, which come first.
+ * Give all overrides their values.
  * @param e (Emit*)
  * @param entry (const WgslEntry*)
  * @return (void)
@@ -594,8 +593,7 @@ static bool line_wanted(const Emit* e, Str line, const Buf* later) {
 }
 
 /**
- * Write the functions that the shader needs. Metal's compiler takes as long for those that nobody
- * calls as for the others.
+ * Write the functions that the shader needs.
  * @param e (Emit*)
  * @param msl (Buf*)
  * @return (void)

@@ -1,8 +1,7 @@
 #include "os.h"
 
 /**
- * Read an address in its usual notation, in brackets or not. An IPv4 one may lack its end, as in
- * "169.254".
+ * Read an address in its usual notation, in brackets or not.
  * @param s (Str)
  * @param out (OsAddr*)
  * @return (bool)

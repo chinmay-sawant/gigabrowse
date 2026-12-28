@@ -84,11 +84,10 @@ static bool has_window(Page* p, const void* what) {
 }
 
 /**
- * Return the page that shows an element, by its ownerDocument.defaultView. NULL when there is none
- * or a getter threw, with an exception pending.
+ * Return the page that shows an element, by its ownerDocument.defaultView.
  * @param cx (JSContext*)
  * @param el (JSValue)
- * @return (Page*)
+ * @return (Page*) NULL when there is none or a getter threw, with an exception pending
  */
 static Page* page_of_element(JSContext* cx, JSValue el) {
     JSValue doc = js_get(cx, el, S("ownerDocument"));
@@ -221,7 +220,7 @@ static bool in_view_center(JSContext* cx, JSValue el, f64* x, f64* y) {
 }
 
 /**
- * Queue a command for the calling realm. *promise gets the promise to return to script.
+ * Queue a command for the calling realm.
  * @param cx (JSContext*)
  * @param kind (CommandKind)
  * @param tab (Page*)
@@ -501,8 +500,7 @@ static void command_run(Page* p, JSContext* cx, void* ud) {
 }
 
 /**
- * Take up the first command that is due. A job whose tab or realm is gone ends unanswered. false:
- * none was due.
+ * Take up the first command that is due.
  * @return (bool)
  */
 static bool commands_run(void) {
@@ -544,8 +542,7 @@ static Page* calling_page(JSContext* cx) {
 }
 
 /**
- * Implement test_driver_internal.click(element, {x, y}): coordinates in the element's viewport. An
- * element of another tab gets the click in that tab.
+ * Implement test_driver_internal.click(element, {x, y}): coordinates in the element's viewport.
  * @param c (JSCall*)
  * @return (JSValue)
  */
@@ -563,8 +560,7 @@ static JSValue driver_click(JSCall* c) {
 }
 
 /**
- * Focus the element that is to get keys. *is_file: it is a file input. false: an exception is
- * pending, for instance because it cannot have the focus.
+ * Focus the element that is to get keys.
  * @param cx (JSContext*)
  * @param el (JSValue)
  * @param is_file (bool*)
@@ -828,7 +824,7 @@ static bool put_property(JSContext* cx, Buf* b, JSValue obj, Str name) {
 
 /**
  * Implement the completion callback of testharness.js, (tests, harness_status): send the results to
- * the parent as 'R' records. Fields end with 0x1f, tests start with 0x1e.
+ * the parent as 'R' records.
  * @param c (JSCall*)
  * @return (JSValue)
  */

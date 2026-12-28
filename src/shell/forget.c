@@ -123,7 +123,7 @@ static void keep_entry(const ClosedTab* c) {
 }
 
 /**
- * Take pages out of an entry (ArchivePick). Undo gets it as it was.
+ * Take pages out of an entry (ArchivePick).
  * @param c (ClosedTab*)
  * @param ud (void*) Look
  * @return (bool) nothing is left of it

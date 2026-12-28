@@ -371,8 +371,7 @@ static inline void a_lsli32(Asm* a, u32 d, u32 n, u32 s) {
 }
 
 /**
- * Make d other than 0 when v is no cell: a number, or one of the values below 0x20. Without v
- * itself among the bits, the smallest numbers above 0 would pass for cells.
+ * Make d other than 0 when v is no cell: a number, or one of the values below 0x20.
  * @param a (Asm*)
  * @param d (u32) another register than v
  * @param v (u32)

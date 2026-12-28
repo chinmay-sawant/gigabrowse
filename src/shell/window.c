@@ -1181,8 +1181,7 @@ static void tab_free(Tab* t) {
 }
 
 /**
- * Give a tab without an icon the one the profile has for its site. Looked for once, when the tab is
- * painted: decoding the icons of all tabs takes a while at launch.
+ * Give a tab without an icon the one the profile has for its site.
  * @param t (Tab*)
  * @return (void)
  */
@@ -1260,8 +1259,7 @@ void tab_insert(Win* w, Tab* t, int at) {
 }
 
 /**
- * Give a tab without a page the space and the sign-ins of the tab it comes from. What comes from a
- * favourite, which is in no space, opens in the one on show.
+ * Give a tab without a page the space and the sign-ins of the tab it comes from.
  * @param t (Tab*)
  * @param from (const Tab*) of the same App
  * @return (void)
@@ -2366,7 +2364,7 @@ static bool page_escape(Win* w, Tab* t) {
 }
 
 /**
- * Give a key event to the page if it has the focus. Escape first closes what lies over the page.
+ * Give a key event to the page if it has the focus.
  * @param w (Win*)
  * @param k (const KeyInfo*)
  * @param dn (bool)
@@ -2896,7 +2894,7 @@ static void field_drag(Win* w, TextField* f, Rect box, f32 x) {
 
 /**
  * Return the place of a dragged tab among those of its kind in the strip: it changes places with
- * one whose middle its edge has passed. A pinned view is wider than a pinned tab.
+ * one whose middle its edge has passed.
  * @param w (Win*)
  * @param t (const Tab*) no favorite
  * @param x (f32) its left edge, as Tab.tx
@@ -3217,8 +3215,7 @@ static bool any_goes(const Win* w, int from, int stay) {
 
 /**
  * Close the tabs of this space after one, or all others, but for pinned ones, and offer to bring
- * them back. Empty ones do not come back and go first, so that the others return to the places they
- * had then.
+ * them back.
  * @param w (Win*)
  * @param stay (const Tab*)
  * @param all (bool) also those before it
@@ -4411,8 +4408,7 @@ static void wheel_zoom(Win* w, f32 dy) {
 
 /**
  * Scroll what the pointer is on: a page, also one without the input, or the sidebar, whose spaces
- * are gone through sideways. With Control the wheel zooms, where that and not Command is the key
- * for shortcuts.
+ * are gone through sideways.
  * @param w (Win*)
  * @param x (f32)
  * @param y (f32)
@@ -4715,7 +4711,7 @@ static void link_to_window(const Tab* from, Str link, int item) {
 }
 
 /**
- * Download what a page shows or links to. For a secure page the file has to come securely, too.
+ * Download what a page shows or links to.
  * @param w (Win*)
  * @param url (Str)
  * @return (void)
@@ -4911,8 +4907,7 @@ static bool drag_pages(Win* w, f32 x, f32 y, int phase, const Str* paths, int n,
 }
 
 /**
- * Follow a drag over the window, or its end; true when a drop here would do something. At the edge
- * of a page that does not take it, an address or a file gets a place beside that page.
+ * Follow a drag over the window, or its end; true when a drop here would do something.
  * @param w (Win*)
  * @param x (f32)
  * @param y (f32)
@@ -5292,7 +5287,7 @@ bool win_command_enabled(Win* w, int cmd, bool* checked) {
 }
 
 /**
- * Get the URL of the page a tab shows; empty when t is NULL. Borrowed from the tab.
+ * Get the URL of the page a tab shows; empty when t is NULL.
  * @param t (const Tab*)
  * @return (Str)
  */
@@ -5498,7 +5493,7 @@ static void tab_to_window(Win* w) {
 }
 
 /**
- * Close what has the input: a preview, one page of a view, or a tab. A pinned view falls asleep.
+ * Close what has the input: a preview, one page of a view, or a tab.
  * @param w (Win*)
  * @return (void)
  */
@@ -5727,7 +5722,7 @@ static void place_command(Win* w, int cmd) {
 
 /**
  * Return the window that a command still has to run in, or NULL; run it while no window is open or
- * when it belongs to windows of the other kind. A window whose space is locked refuses most.
+ * when it belongs to windows of the other kind.
  * @param w (Win*) or NULL
  * @param cmd (int)
  * @return (Win*)
@@ -6438,8 +6433,7 @@ SessTab tab_record(const Tab* t) {
 }
 
 /**
- * Copy the tabs of a window for the session file. Those of favorites come after all others, and
- * only if they are open.
+ * Copy the tabs of a window for the session file.
  * @param w (Win*)
  * @param favs (bool) these, not the others
  * @param sw (SessWin*)
@@ -6506,7 +6500,7 @@ void app_save_session(void) {
 
 /**
  * Tell whether the pages of each site live in a process of their own: on the Mac, unless
- * BROWSER_PROCESSES is 0. Elsewhere that is not tried, and 1 turns it on.
+ * BROWSER_PROCESSES is 0.
  * @return (bool)
  */
 static bool pages_apart(void) {

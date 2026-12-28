@@ -507,8 +507,7 @@ static void drop(Win* w) {
 }
 
 /**
- * Take a copied password back before the program ends. The display server may have a copy of its
- * own and is given the time to fetch the empty text instead, while there still is a window.
+ * Take a copied password back before the program ends.
  * @return (void)
  */
 static void take_back(void) {
@@ -817,8 +816,7 @@ bool plat_clip_read(Buf* out) {
 }
 
 /**
- * Put a text on the clipboard. That of a private window is marked for programs that keep a history
- * of the clipboard: they are to leave it out.
+ * Put a text on the clipboard.
  * @param s (Str)
  * @return (void)
  */
@@ -835,8 +833,7 @@ void plat_clip_write(Str s) {
 }
 
 /**
- * Put a table on the clipboard. Its text with tabs goes into the cells of every spreadsheet here,
- * and only text is offered.
+ * Put a table on the clipboard.
  * @param s (Str)
  * @param html (Str) left out
  * @return (void)

@@ -78,7 +78,7 @@ static bool is_blank(Win* w) {
 
 /**
  * Do what the key for the quick window does: open one, bring the one that is open, or close it
- * again while it is empty. Its windows are ordinary ones, also when a private one is in front.
+ * again while it is empty.
  * @return (void)
  */
 void quick_summon(void) {
@@ -132,8 +132,7 @@ void quick_size(const Win* w) {
 }
 
 /**
- * Move a tab with its live page to another window and show it there. All moves between a quick
- * window and a space go through this.
+ * Move a tab with its live page to another window and show it there.
  * @param t (Tab*) in the list of its window, which may be empty afterwards
  * @param to (Win*) another window
  * @param space (int)
@@ -279,9 +278,8 @@ bool quick_command(Win* w, int cmd) {
 }
 
 /**
- * Do what Escape does in a quick window once nothing in the page or the bar wants it: close the
- * list of downloads, the search or the question about a password, empty the address, then close the
- * window. A page that holds typed text is closed by the second Escape.
+ * Do what Escape does in a quick window: close what is open in it, empty the address, then close
+ * it.
  * @param w (Win*)
  * @return (bool) false when it means what it does in any window
  */

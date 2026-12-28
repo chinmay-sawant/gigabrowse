@@ -256,7 +256,7 @@ static void make_view(CGRect b) {
 }
 
 /**
- * Change how much of a window shows. The system does it.
+ * Change how much of a window shows.
  * @param panel (id)
  * @param to (f64)
  * @param kind (MotionKind)

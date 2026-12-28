@@ -129,8 +129,7 @@ static void put_piece(const QOut* o, QRange r, Buf* out, SentFrame* rec) {
 }
 
 /**
- * Choose what part of the hello the next packet has. With two of them the first one has the
- * beginning and the end, the second one what is between.
+ * Choose what part of the hello the next packet has.
  * @param o (QOut*)
  * @param room (size_t)
  * @param part (QRange[2]) the second may be empty

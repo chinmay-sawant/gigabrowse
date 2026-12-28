@@ -115,7 +115,7 @@ static void read_dops(Str s, MediaFormat* f) {
 }
 
 /**
- * Note the colours that a colr box names. A profile (ICC) is not looked at.
+ * Note the colours that a colr box names.
  * @param s (Str)
  * @param f (MediaFormat*)
  * @return (void)

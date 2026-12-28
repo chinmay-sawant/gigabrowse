@@ -140,7 +140,7 @@ static bool any_named(Element* form, Atom a, Str name, bool images) {
 }
 
 /**
- * One element, or a live list of all that go by the name. JS_EMPTY when there is none.
+ * One element, or a live list of all that go by the name.
  * @param w (Web*)
  * @param form (Element*)
  * @param name (Str)
@@ -335,8 +335,7 @@ static u32 files_sum(const Control* c) {
 }
 
 /**
- * The control only knows paths. The FileList made of them lives as long as it still describes the
- * control's files.
+ * The control only knows paths.
  * @param w (Web*)
  * @param e (Element*)
  * @return (JSValue)

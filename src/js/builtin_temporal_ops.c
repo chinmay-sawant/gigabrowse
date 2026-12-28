@@ -748,7 +748,7 @@ i64 unit_max_increment(int unit) {
 }
 
 /**
- * Implement GetDifferenceSettings; `disallowed` is a mask of units. False on an error.
+ * Implement GetDifferenceSettings; `disallowed` is a mask of units.
  * @param cx (JSContext*)
  * @param since (bool)
  * @param o (JSValue)
@@ -758,7 +758,7 @@ i64 unit_max_increment(int unit) {
  * @param fallback (int)
  * @param dflt (int)
  * @param s (DiffSettings*)
- * @return (bool)
+ * @return (bool) false on an error
  */
 bool diff_settings(JSContext* cx, bool since, JSValue o, bool date, bool time, unsigned disallowed,
                    int fallback, int dflt, DiffSettings* s) {
@@ -985,7 +985,7 @@ static bool read_field(JSContext* cx, size_t i, JSValue v, Arena* a, Fields* f) 
 }
 
 /**
- * Implement PrepareCalendarFields; want and required are masks of F_*. False on an error.
+ * Implement PrepareCalendarFields; want and required are masks of F_*.
  * @param cx (JSContext*)
  * @param cal (Cal)
  * @param o (JSValue)
@@ -993,7 +993,7 @@ static bool read_field(JSContext* cx, size_t i, JSValue v, Arena* a, Fields* f) 
  * @param required (unsigned)
  * @param partial (bool)
  * @param f (Fields*)
- * @return (bool)
+ * @return (bool) false on an error
  */
 bool fields_read(JSContext* cx, Cal cal, JSValue o, unsigned want, unsigned required, bool partial,
                  Fields* f) {
@@ -1079,7 +1079,6 @@ void fields_of_date(Cal cal, IsoDate d, unsigned want, Fields* f) {
 
 /**
  * Bring era, month and month code together.
- * What a type needs is checked first, as TypeErrors.
  * @param cx (JSContext*)
  * @param cal (Cal)
  * @param f (Fields*)

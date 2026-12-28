@@ -33,9 +33,7 @@
 static Color ink(u32 hex, f32 a) { return col_a(col_hex(hex), a); }
 
 /**
- * Draw what lies behind the icons: the way from the application to the folder. The ground is of a
- * middle tone, as the Finder writes the names of the icons in black or in white, depending on how
- * the Mac looks, and shows the same picture for both.
+ * Draw what lies behind the icons: the way from the application to the folder.
  * @param c (Canvas*) DISK_W by DISK_H points
  * @return (void)
  */
@@ -191,7 +189,7 @@ static void put_wide(Buf* b, const char* s) {
 
 /**
  * Append an alias of the picture, as it is on a disk with our name: that is how the Finder keeps
- * it. Nothing in it says where the disk was while it was made.
+ * it.
  * @param root (const char*) where the disk is now
  * @param out (Buf*)
  * @return (bool) false when the picture is not there
@@ -487,9 +485,8 @@ static bool image_arrange(const char* root, const char* app) {
 }
 
 /**
- * Make a disk image with an application, the folder it is to be dragged to, and a window that
- * shows how. The disk is made twice: once to be written to, as only a mounted disk can be arranged,
- * and then packed. Nothing of it is seen on the screen meanwhile.
+ * Make a disk image with an application, the folder it is to be dragged to, and a window that shows
+ * how.
  * @param app (const char*)
  * @param out (const char*)
  * @param dry (bool) run only says what it would do

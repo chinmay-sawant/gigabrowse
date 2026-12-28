@@ -261,8 +261,7 @@ static inline bool pt_meets(Rect a, Rect b) {
 }
 
 /**
- * Tell whether a rectangle is on another page than the one that is painted. Rectangles are snapped
- * to pixels, so one may seem to reach over an edge a little.
+ * Tell whether a rectangle is on another page than the one that is painted.
  * @param p (const Painter*)
  * @param r (Rect)
  * @return (bool)

@@ -68,8 +68,7 @@ WEB_OP(MediaCapabilities, decodingInfo) {
 WEB_OP(MediaCapabilities, encodingInfo) { return answer(w, false); }
 
 /**
- * Task: the page was refused the protected way some time ago. When it has a player that shows
- * nothing by now, that is the reason, and the user hears of it.
+ * Task: the page was refused the protected way some time ago.
  * @param w (Web*)
  * @param data (JSValue)
  * @param ud (void*)

@@ -359,8 +359,7 @@ typedef struct Look {
 } Look;
 
 /**
- * Return the scroll offset at which an edge of a subject that sticks meets one of the view. While
- * it is stuck there, that is the first such offset or the last one.
+ * Return the scroll offset at which an edge of a subject that sticks meets one of the view.
  * @param l (const Look*)
  * @param at (f64) where they would meet if nothing were sticky
  * @param last (bool)

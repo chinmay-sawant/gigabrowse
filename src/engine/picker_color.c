@@ -109,8 +109,7 @@ f32 color_height(const Picker* k) {
 }
 
 /**
- * Return where a part is, from the corner of the picker. HIT_TITLE stands for the number, HIT_NOW
- * for the color as it is.
+ * Return where a part is, from the corner of the picker.
  * @param k (const Picker*)
  * @param what (HitWhat)
  * @param i (int) of a swatch

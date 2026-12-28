@@ -437,8 +437,7 @@ void os_dir_close(OsDir* d) {
 }
 
 /**
- * Tell the size of a page of memory. On a Mac sysconf() asks the kernel each time, which ends a
- * process that is sealed; the variable was set when the process started.
+ * Tell the size of a page of memory.
  * @return (size_t)
  */
 static size_t page_size(void) {
@@ -557,8 +556,7 @@ void os_sleep(f64 ms) {
 }
 
 /**
- * Return how many processors are in use, at least 1. The system is asked once: a sandbox that
- * closes later may forbid to ask.
+ * Return how many processors are in use, at least 1.
  * @return (int)
  */
 int os_cpus(void) {

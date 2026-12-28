@@ -1303,13 +1303,13 @@ Str ienum(const char* allowed, int i) {
 }
 
 /**
- * Read a string option; out->p is NULL when it is undefined. False with an error pending.
+ * Read a string option; out->p is NULL when it is undefined.
  * @param cx (JSContext*)
  * @param opts (JSValue)
  * @param name (const char*)
  * @param a (Arena*)
  * @param out (Str*)
- * @return (bool)
+ * @return (bool) false with an error pending
  */
 bool iopt_str(JSContext* cx, JSValue opts, const char* name, Arena* a, Str* out) {
     *out = (Str){0};

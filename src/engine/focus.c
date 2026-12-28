@@ -156,7 +156,7 @@ bool aria_summary(const Element* e) {
 }
 
 /**
- * Focusable, apart from being rendered. *tab: its place in the tab order, < 0 for none.
+ * Focusable, apart from being rendered.
  * @param e (const Element*)
  * @param tab (int*)
  * @return (bool)
@@ -738,7 +738,7 @@ void focus_lost(View* v, Element* e) {
 }
 
 /**
- * Take the focus away from an element that can no longer have it. Tab goes on from there.
+ * Take the focus away from an element that can no longer have it.
  * @param v (View*)
  * @return (void)
  */
@@ -757,7 +757,7 @@ void focus_check(View* v) {
 
 /**
  * The address names an element now: it gets the focus, or nothing has it any more, and Tab goes on
- * from there. A frame does not take the focus from the page around it.
+ * from there.
  * @param v (View*)
  * @param e (Element*)
  * @return (void)
@@ -1060,7 +1060,7 @@ bool focus_step_from(Page* top, View* from, bool forward, bool* out) {
 
 /**
  * Let the Tab key leave a page whose last stop, or first one when going back, has the focus: the
- * page then has no focus any more. The page may have cancelled the key.
+ * page then has no focus any more.
  * @param p (Page*) of a tab
  * @param forward (bool)
  * @return (bool) false when the key goes on in the page
@@ -1085,7 +1085,7 @@ bool page_tab_out(Page* p, bool forward) {
 
 /**
  * Give the focus to the first stop of a page that the Tab key comes to, or to the last one when
- * going back. One that has the focus already keeps it.
+ * going back.
  * @param p (Page*) of a tab
  * @param forward (bool)
  * @return (void)

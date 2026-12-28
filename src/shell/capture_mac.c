@@ -299,8 +299,7 @@ static OSStatus on_voice(void* ud, AudioUnitRenderActionFlags* flags, const Audi
 }
 
 /**
- * The voice processing wants something to play: nothing (AURenderCallback). It takes the echo of
- * what the whole computer plays.
+ * The voice processing wants something to play: nothing (AURenderCallback).
  * @param ud (void*)
  * @param flags (AudioUnitRenderActionFlags*)
  * @param at (const AudioTimeStamp*)
@@ -390,7 +389,7 @@ static bool open_voice(Recording* r) {
 static Recording* picking;
 
 /**
- * SCStreamOutput: a picture, on the queue. One without pixels says that nothing has changed.
+ * SCStreamOutput: a picture, on the queue.
  * @param self (id)
  * @param cmd (SEL)
  * @param stream (id)
@@ -669,7 +668,7 @@ void mac_stop(void* recording) {
 }
 
 /**
- * Count what this macOS lacks of the classes and methods used above. Nothing is opened.
+ * Count what this macOS lacks of the classes and methods used above.
  * @return (int)
  */
 int mac_record_missing(void) {

@@ -172,11 +172,11 @@ typedef struct SReq {
 } SReq;
 
 /**
- * Read one request with its body; carry keeps bytes read beyond it. False at the end.
+ * Read one request with its body; carry keeps bytes read beyond it.
  * @param p (Peer*)
  * @param r (SReq*)
  * @param carry (Buf*)
- * @return (bool)
+ * @return (bool) false at the end
  */
 static bool peer_request(Peer* p, SReq* r, Buf* carry) {
     char tmp[16384];
@@ -350,8 +350,7 @@ __attribute__((unused)) static int srv_count(Srv* s, const char* id) {
 }
 
 /**
- * value of a header in the last request for id; "" when absent. Static buffers: enough for one
- * CHECK.
+ * value of a header in the last request for id; "" when absent.
  * @param s (Srv*)
  * @param id (const char*)
  * @param name (const char*)

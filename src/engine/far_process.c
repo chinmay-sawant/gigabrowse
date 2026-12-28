@@ -42,7 +42,7 @@ Far* far_of(FarProcess* pr, u32 number) {
 }
 
 /**
- * End a renderer and free what belongs to it. It has no pages any more.
+ * End a renderer and free what belongs to it.
  * @param pr (FarProcess*)
  * @return (void)
  */

@@ -86,7 +86,7 @@ static Element* begin(Doc* o, const char* title) {
 }
 
 /**
- * Append the way back. The keyboard is on it, never on the way on.
+ * Append the way back.
  * @param b (Element*)
  * @param cls (const char*)
  * @param first (bool) it is what Return does
@@ -292,8 +292,7 @@ void danger_page(Page* pg, Document* d, Str url, Str why) {
 }
 
 /**
- * Build what a frame shows in place of a dangerous document. There is no way on in here: the page
- * around it could lay something else over the link. It opens the address in a tab, which warns.
+ * Build what a frame shows in place of a dangerous document.
  * @param pg (Page*) the frame
  * @param d (Document*)
  * @param url (Str)

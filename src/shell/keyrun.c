@@ -75,7 +75,7 @@ static bool on_several(void* ud) {
 }
 
 /**
- * Ask the main thread something and wait for its answer. Keys take turns.
+ * Ask the main thread something and wait for its answer.
  * @param t (KeyThread*)
  * @param ask (const RunView*)
  * @return (bool) false: it is over; else the lock is held

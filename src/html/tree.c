@@ -2547,11 +2547,11 @@ static P* parser_new(Document* d, const HtmlParserHooks* h, bool scripting) {
 }
 
 /**
- * Create a parser that fills d; hooks are copied. Free it with html_parser_free.
+ * Create a parser that fills d; hooks are copied.
  * @param d (Document*)
  * @param h (const HtmlParserHooks*)
  * @param scripting (bool)
- * @return (HtmlParser*)
+ * @return (HtmlParser*) free it with html_parser_free
  */
 HtmlParser* html_parser_new(Document* d, const HtmlParserHooks* h, bool scripting) {
     P* p            = parser_new(d, h, scripting);

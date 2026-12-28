@@ -279,7 +279,6 @@ static bool pictures(void) {
 
 /**
  * After a jump into the middle of a large film many pictures come at once that are only decoded.
- * Those to be shown wait behind them in the queue, and have to arrive though nobody sends more.
  * @return (bool)
  */
 static bool burst(void) {

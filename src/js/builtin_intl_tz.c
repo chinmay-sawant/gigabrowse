@@ -329,7 +329,7 @@ static TimeZone* load(Str id, Str primary, int minutes) {
 }
 
 /**
- * Find a zone by identifier in any case, or by offset; NULL when unknown. It lives forever.
+ * Find a zone by identifier in any case, or by offset; NULL when unknown.
  * @param s (Str)
  * @return (const TimeZone*)
  */

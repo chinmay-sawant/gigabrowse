@@ -195,7 +195,7 @@ bool web_window_fits(Web* w) {
 
 /**
  * The initial about:blank of w's page gave its place to a same-origin document: move w, with
- * everything script put on its window, over to that one. Loads and timings of the old one end.
+ * everything script put on its window, over to that one.
  * @param w (Web*)
  * @return (void)
  */

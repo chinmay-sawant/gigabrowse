@@ -113,12 +113,11 @@ bool ly_in_spanner(const LBox* mc, f32 y) {
 
 /**
  * The next part of [*y, end) of the strip that stands in one column, spanners left out: [*y, *z).
- * False when there is none.
  * @param mc (const LBox*)
  * @param y (f32*)
  * @param end (f32)
  * @param z (f32*)
- * @return (bool)
+ * @return (bool) false when there is none
  */
 bool ly_strip_part(const LBox* mc, f32* y, f32 end, f32* z) {
     const Columns* c = mc->cols;
@@ -289,8 +288,7 @@ static void open_set(Mc* m, Bfc* f, f32 y) {
 
 /**
  * The height to begin balancing with: every column as full as the next, with the breaks that are
- * left over going to the tallest parts between forced breaks. The real height is this or a little
- * more, as not everything can be cut.
+ * left over going to the tallest parts between forced breaks.
  * @param f (const Bfc*)
  * @param y (f32)
  * @param end (f32)
@@ -369,8 +367,7 @@ static void ask_more(const Mc* m, const Bfc* f, const ColSet* s, f32 tall, Need*
 }
 
 /**
- * last, end: where the content stops, without and with its last margin. Returns the strip position
- * below.
+ * last, end: where the content stops, without and with its last margin.
  * @param m (Mc*)
  * @param f (Bfc*)
  * @param last (f32)

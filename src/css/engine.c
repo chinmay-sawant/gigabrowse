@@ -503,7 +503,7 @@ static bool is_scope_root(const ScopeNode* s, Element* r, SelCtx* cx) {
 }
 
 /**
- * Finds the nearest scoping root for which the rule matches. *prox: how many generations up it is.
+ * Finds the nearest scoping root for which the rule matches.
  * @param r (const RuleRef*)
  * @param e (Element*)
  * @param cx (SelCtx*)
@@ -1482,8 +1482,7 @@ static ShareEnt* share_set(StyleEngine* se, u64 hash) {
 }
 
 /**
- * Make the sharing cache, or make it four times as large. A page has many small frames, and a table
- * for a large document in each of them took half a megabyte.
+ * Make the sharing cache, or make it four times as large.
  * @param se (StyleEngine*)
  * @return (void)
  */
@@ -3124,7 +3123,7 @@ static void dir_auto_check(StyleEngine* se, Node* n) {
 
 /**
  * Compute the styles of a tree anew that moveBefore() has put elsewhere: transitions begin at the
- * ones it had. Where nothing is shown it loses them.
+ * ones it had.
  * @param se (StyleEngine*)
  * @param root (Node*)
  * @return (void)

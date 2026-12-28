@@ -506,7 +506,7 @@ static void wipe(const Str f[F__N], Arena* mem) {
 }
 
 /**
- * Make a passkey and keep it. One of the same user on the same site goes.
+ * Make a passkey and keep it.
  * @param a (const AuthnAsk*)
  * @param client (Str)
  * @param wanted (bool (*)(const void* ud)) asked once the owner has agreed, or NULL
@@ -690,8 +690,7 @@ static void rename_user(const Passkey* k, const AuthnSignal* s) {
 }
 
 /**
- * Take note of what a site says about its passkeys. None is deleted for that: it is only no longer
- * offered, and the user can look at it. What is said in a private window is not written down.
+ * Take note of what a site says about its passkeys.
  * @param s (const AuthnSignal*)
  * @return (void)
  */

@@ -5,7 +5,7 @@
 typedef VEC(Expr*) Exprs;
 
 /**
- * Read arguments up to ')'; '(' was taken. They live in the arena.
+ * Read arguments up to ')'; '(' was taken.
  * @param c (Compiler*)
  * @param n (int*)
  * @return (Expr**)

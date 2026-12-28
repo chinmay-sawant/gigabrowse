@@ -177,8 +177,7 @@ static void on_done(void* ud, const char* err) {
 }
 
 /**
- * Begin to fetch something. The cache stays out of it, because it would send marks that the server
- * gave out before.
+ * Begin to fetch something.
  * @param url (Str)
  * @param max (size_t) bytes
  * @return (void)
@@ -273,8 +272,7 @@ static void package_fetch(const Notice* n) {
 }
 
 /**
- * Read the notice that has arrived and go on by what it says. A version that is ready stays so when
- * the server is silent, and is dropped when a good notice no longer offers it.
+ * Read the notice that has arrived and go on by what it says.
  * @return (void)
  */
 static void notice_arrived(void) {
@@ -411,7 +409,7 @@ static bool private_may_go(void) {
 }
 
 /**
- * Do what is due. The server is asked by itself once a day, and only if the user agreed.
+ * Do what is due.
  * @param now (f64)
  * @return (f64) when to call again
  */
@@ -507,8 +505,7 @@ void update_open(void) {
 }
 
 /**
- * Stop what is going on, before the network ends. A run on trial that ends by the user's will has
- * proved itself.
+ * Stop what is going on, before the network ends.
  * @return (void)
  */
 void update_close(void) {
@@ -557,8 +554,7 @@ void update_args(const char* profile) {
 }
 
 /**
- * Quit soon, to come back as the version that is ready. Pages with unsaved work are asked as
- * always.
+ * Quit soon, to come back as the version that is ready.
  * @return (void)
  */
 void update_restart(void) {

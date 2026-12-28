@@ -14,8 +14,7 @@
 #define TRAIL_URL_MAX 8000
 
 /**
- * Tell a page whether its tab is on screen, if that has changed. Its scripts run: not while a frame
- * is painted.
+ * Tell a page whether its tab is on screen, if that has changed.
  * @param t (Tab*)
  * @return (void)
  */
@@ -98,9 +97,7 @@ static bool idle(Tab* t) {
 }
 
 /**
- * Tell whether a tab and all others in its view, awake or not, can be closed without anybody
- * asking: a sleeping one can still hold what the user has typed, and one behind a lock is the one
- * that its window shows next.
+ * Tell whether a tab and all others in its view can be closed without asking.
  * @param t (Tab*)
  * @return (bool)
  */
@@ -131,8 +128,7 @@ bool tab_may_sleep(Tab* t) {
 }
 
 /**
- * Free the page of a tab that may sleep. One in the reader has its page there again first, at the
- * same place of the text, and returns to the reader when it wakes up.
+ * Free the page of a tab that may sleep.
  * @param t (Tab*)
  * @return (void)
  */
@@ -235,8 +231,7 @@ static f64 patience(void) {
 }
 
 /**
- * Put the first tab to sleep that was out of sight for long enough. One at a time: freeing a large
- * page takes a while.
+ * Put the first tab to sleep that was out of sight for long enough.
  * @param now (f64) now_ms()
  * @return (f64) when to call again
  */

@@ -11,8 +11,7 @@ static const Element* owner(const Layer* l) {
 }
 
 /**
- * Tell whether the pictures of a view transition show a layer, so that it is not painted here. That
- * of the root element shows all of the page but the pictures.
+ * Tell whether the pictures of a view transition show a layer, so that it is not painted here.
  * @param p (const Painter*)
  * @param l (const Layer*)
  * @return (bool)

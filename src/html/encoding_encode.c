@@ -235,9 +235,7 @@ static int encode_japanese(EncKind k, u32 cp, u8* out, u32* bad) {
 }
 
 /**
- * Encodes one scalar value into out. Returns the byte count, or 0 on error with *bad set to the
- * code point to report; an ISO-2022-JP error may still have produced *shift bytes that belong
- * before the error.
+ * Encodes one scalar value into out.
  * @param e (Encoder*)
  * @param cp (u32)
  * @param out (u8[8])
@@ -299,10 +297,9 @@ static int encode_cp(Encoder* e, u32 cp, u8 out[8], int* shift, u32* bad) {
 }
 
 /**
- * The output encoding for name: UTF-8 stands in for replacement, UTF-16 and unknown names. NULL
- * means UTF-8.
+ * The output encoding for name: UTF-8 stands in for replacement, UTF-16 and unknown names.
  * @param name (const char*)
- * @return (const EncInfo*)
+ * @return (const EncInfo*) NULL means UTF-8
  */
 static const EncInfo* output_encoding(const char* name) {
     const EncInfo* i = enc_info_for_label(str_c(name));

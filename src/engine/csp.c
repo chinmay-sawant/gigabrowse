@@ -784,7 +784,7 @@ bool csp_allows(const Csp* c, Str dest, Str url, bool redirected) {
 
 /**
  * Tell whether a worker may load url as dest: by the policies that came with it, else by those of
- * its page. The console of the page hears of a refusal.
+ * its page.
  * @param v (View*) of the page
  * @param who (const CspWorker*)
  * @param dest (Str)

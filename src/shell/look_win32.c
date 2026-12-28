@@ -25,8 +25,7 @@ static bool system_dark(void) {
 }
 
 /**
- * Have the menus of the system follow our colors. Windows has no documented way; these two
- * functions have been at the same place since version 1903, and Explorer uses them.
+ * Have the menus of the system follow our colors.
  * @return (void)
  */
 static void color_menus(void) {

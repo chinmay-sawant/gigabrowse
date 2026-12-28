@@ -195,7 +195,7 @@ static void level_close(Cut* c, char ch) {
 }
 
 /**
- * A comma: the next member or entry begins. It goes too when nothing in front of it stayed.
+ * A comma: the next member or entry begins.
  * @param c (Cut*)
  * @return (void)
  */
@@ -487,7 +487,7 @@ static Str seek_on(Cut* c, Str in) {
 
 /**
  * Find out from its first character whether an answer is a document or JSON, which may have )]}' in
- * front. Anything else passes: in a binary form the lengths would not be right any more.
+ * front.
  * @param c (Cut*)
  * @param in (Str)
  * @return (Str) what is behind the space in front

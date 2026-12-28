@@ -109,8 +109,7 @@ const Json* inspect_ask(Inspect* v, const char* method, const char* params, ...)
 }
 
 /**
- * Handle a message of the protocol: the answer that is waited for, or an event. It may come while
- * the page is at work, so nothing is asked in return here.
+ * Handle a message of the protocol: the answer that is waited for, or an event.
  * @param ud (void*) Inspect
  * @param json (Str)
  * @return (void)
@@ -213,7 +212,7 @@ static void tools_free(Inspect* v) {
 }
 
 /**
- * Free the tools that have been closed. Nothing of theirs is at work.
+ * Free the tools that have been closed.
  * @return (void)
  */
 void inspect_bury(void) {

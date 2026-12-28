@@ -851,7 +851,7 @@ static u32* split_runs(u32 mode, u32* v, size_t n, size_t* out_n) {
 }
 
 /**
- * Send a draw whose indices this side writes. Takes v.
+ * Send a draw whose indices this side writes.
  * @param gl (GL*)
  * @param g (GpuDraw*)
  * @param v (u32*)
@@ -1161,7 +1161,7 @@ static Draw one_of(const GLMulti* m, i32 i) {
 }
 
 /**
- * Do several draws. None is done when the numbers of one cannot be right.
+ * Do several draws.
  * @param gl (GL*)
  * @param m (const GLMulti*)
  * @return (void)

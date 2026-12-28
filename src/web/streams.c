@@ -35,7 +35,7 @@ static JSValue step(Web* w, WebStep f, JSValue d) {
 }
 
 /**
- * Call ok or err with d when p settles; a NULL err swallows the rejection. Returns the promise.
+ * Call ok or err with d when p settles; a NULL err swallows the rejection.
  * @param w (Web*)
  * @param p (JSValue)
  * @param ok (WebStep)
@@ -714,8 +714,6 @@ void rd_read_into(Web* w, JSValue rv, JSValue view, u64 min, ReadReq q) {
 
 /**
  * Give chunk to the first waiting read request, if there still is one; done runs its close steps.
- * Settling a request runs script (a getter `then` of Object.prototype), which may error or release
- * the stream while its caller has more chunks to give.
  * @param w (Web*)
  * @param s (RS*)
  * @param chunk (JSValue)
@@ -1240,8 +1238,7 @@ static void bc_commit(Web* w, RS* s, PullInto* d) {
 }
 
 /**
- * Remove and return the first pull-into descriptor. A BYOB request, which script may have asked for
- * a moment ago, was about it and ends.
+ * Remove and return the first pull-into descriptor.
  * @param c (RC*)
  * @return (PullInto)
  */

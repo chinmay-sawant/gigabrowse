@@ -244,8 +244,7 @@ static SelSimple simple(const Build* b, const CSel* c) {
 }
 
 /**
- * One compound out of items [c, e). In front goes the universal selector that a default namespace
- * implies when no type is named.
+ * One compound out of items [c, e).
  * @param b (const Build*)
  * @param c (const CSel*)
  * @param e (const CSel*)

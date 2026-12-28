@@ -86,7 +86,7 @@ u8* jit_mem_new(const u32* code, u32 nwords) { return copy_code(&g_free[0], code
 u8* jit_mem_new_wasm(const u32* code, u32 nwords) { return copy_code(&g_free[1], code, nwords); }
 
 /**
- * Whether an address is in the part that WebAssembly has. Safe inside a signal.
+ * Whether an address is in the part that WebAssembly has.
  * @param pc (u64)
  * @return (bool)
  */
@@ -221,7 +221,7 @@ void jit_trace(JSTracer* t, const FnCode* c) {
 
 /**
  * Blot out the shapes in compiled code that a collection found dead, before their memory holds
- * another one. Compiled code compares any cell with them, not only objects.
+ * another one.
  * @param rt (JSRuntime*)
  * @param c (FnCode*)
  * @return (void)

@@ -271,7 +271,6 @@ static void note_match(JSContext* cx, JSRegExp* r, JSString* s, const i32* caps,
 
 /**
  * Implement RegExpBuiltinExec up to the result object.
- * It initializes k in every case but an exception (-1).
  * @param cx (JSContext*)
  * @param r (JSRegExp*)
  * @param s (JSString*)
@@ -1075,7 +1074,6 @@ static JSValue fast_split(JSContext* cx, JSRegExp* r, JSString* s, u32 lim) {
 
 /**
  * Append the captures of a match result to the array a, up to the length lim.
- * Returns undefined, or JS_EXCEPTION.
  * @param cx (JSContext*)
  * @param a (JSObject*)
  * @param res (JSValue)

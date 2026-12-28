@@ -48,8 +48,7 @@ void web_authn_shutdown(Web* w) {
 }
 
 /**
- * Tell whether a request of a window waits for an answer. Its document may not rest: what the
- * user is asked about goes when the page is left.
+ * Tell whether a request of a window waits for an answer.
  * @param w (const Web*)
  * @return (bool)
  */
@@ -158,8 +157,7 @@ static JSValue share(Web* w, WebIfaceId id, Kept* k) {
 }
 
 /**
- * Make the exception for a request that failed. The text is the same for all that a page is not to
- * tell apart.
+ * Make the exception for a request that failed.
  * @param w (Web*)
  * @param r (AuthnResult)
  * @return (JSValue)

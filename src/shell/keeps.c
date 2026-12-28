@@ -99,7 +99,7 @@ bool keep_shut(const Keep* x) {
 }
 
 /**
- * Tell whether a bookmark may not be named now. While no space is shut the list is not even read.
+ * Tell whether a bookmark may not be named now.
  * @param url (Str)
  * @return (bool)
  */
@@ -193,8 +193,7 @@ static void put_line(Buf* out, Str line) {
 }
 
 /**
- * Append a record, sealed when it is about a space with a lock. When it cannot be sealed it is
- * left out: the promise was that it is not there to read.
+ * Append a record, sealed when it is about a space with a lock.
  * @param k (const Keeps*)
  * @param out (Buf*)
  * @param f (const Str*)
@@ -388,7 +387,7 @@ static void read_line(Keeps* k, Str line) {
 }
 
 /**
- * Read all lines. One with a wrong checksum, or without an end, is left out.
+ * Read all lines.
  * @param k (Keeps*)
  * @param b (Str)
  * @return (void)
@@ -629,8 +628,7 @@ void keeps_free(Keeps* k) {
 }
 
 /**
- * Copy the bookmarks as they were before anything was kept in this way. They lie beside the file
- * for some weeks.
+ * Copy the bookmarks as they were before anything was kept in this way.
  * @param p (const Profile*)
  * @return (void)
  */
@@ -650,8 +648,7 @@ void keeps_before(const Profile* p) {
 }
 
 /**
- * Compare with the bookmarks. What has none was removed by an older version, or its address was
- * changed there: it stays for some weeks, in case the bookmark comes back.
+ * Compare with the bookmarks.
  * @param k (Keeps*)
  * @param p (const Profile*)
  * @return (void)
@@ -684,7 +681,7 @@ void keeps_tidy(Keeps* k, const Profile* p) {
 }
 
 /**
- * Return what the user keeps. It is read when somebody asks for the first time.
+ * Return what the user keeps.
  * @return (Keeps*)
  */
 Keeps* keeps_all(void) {

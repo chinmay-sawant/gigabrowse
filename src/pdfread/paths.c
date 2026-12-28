@@ -128,10 +128,10 @@ static void rectangle(Render* r) {
 }
 
 /**
- * Do an operator that builds the path. False: it is one that paints.
+ * Do an operator that builds the path.
  * @param r (Render*)
  * @param op (const char*)
- * @return (bool)
+ * @return (bool) false: it is one that paints
  */
 static bool build_op(Render* r, const char* op) {
     if (r->path.pts.n > 8u << 20)

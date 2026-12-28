@@ -199,7 +199,7 @@ static void put_found(Profile* p, Library* l, int rows) {
 }
 
 /**
- * Append the next rows, up to a number of them. What is in a closed folder has none.
+ * Append the next rows, up to a number of them.
  * @param p (Profile*)
  * @param l (Library*)
  * @param rows (int)
@@ -283,8 +283,7 @@ void page_bookmarks(Profile* p, Str query, Doc* o) {
 }
 
 /**
- * Return the index of the bookmark that a row was made for, or -1 when it is gone. It is another
- * one than in data-i when the bookmarks were changed elsewhere since.
+ * Return the index of the bookmark that a row was made for, or -1 when it is gone.
  * @param row (Element*)
  * @return (int)
  */
@@ -482,7 +481,7 @@ static void take_note(Element* row, Str was, Str now) {
 }
 
 /**
- * Take over what was entered in a row. The address may be of any kind as long as it stays the same.
+ * Take over what was entered in a row.
  * @param row (Element*)
  * @return (bool) false when it is no address
  */
@@ -630,7 +629,7 @@ static void act_on(Library* l, Str act, Element* row) {
 
 /**
  * Say where the dragged row would go at a height of the page: before or after a row, or into a
- * folder. Below the last row it leaves all folders.
+ * folder.
  * @param l (Library*)
  * @param held (Element*)
  * @param y (f32) from the top of the page

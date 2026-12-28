@@ -90,8 +90,7 @@ void folder_unpair(Win* w) {
 }
 
 /**
- * Tell whether the dragged tab stays in its place for now, as it is over the row of another one. A
- * while later that one offers a folder for both.
+ * Tell whether the dragged tab stays in its place for now, as it is over the row of another one.
  * @param w (Win*)
  * @param t (const Tab*)
  * @param mid (f32) middle of the dragged row

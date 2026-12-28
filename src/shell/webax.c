@@ -1185,7 +1185,7 @@ static void collect(Walk* up, Page* p, f32 dx, f32 dy) {
 }
 
 /**
- * Add an iframe and the items of the page in it. What is scrolled out of it is there too.
+ * Add an iframe and the items of the page in it.
  * @param w (Walk*)
  * @param e (Element*)
  * @return (void)
@@ -1361,7 +1361,7 @@ static u64 stamp_of(Page* p, u64 mix, int depth) {
 
 /**
  * Return a number that changes with every change in the document of a page or of a frame in it, and
- * when the focus moves. What is typed into a field does not change it.
+ * when the focus moves.
  * @param p (Page*)
  * @return (u64)
  */

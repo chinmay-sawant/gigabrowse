@@ -754,7 +754,7 @@ static void bend_glyph(TextLayout* t, Gl* g, const Track* tr) {
 }
 
 /**
- * Lay out a <text>: characters, chunks, glyphs, anchors and paths. The result is in the arena.
+ * Lay out a <text>: characters, chunks, glyphs, anchors and paths.
  * @param cx (Cx*)
  * @param e (Element*)
  * @param cs (const ComputedStyle*)
@@ -1012,8 +1012,7 @@ static bool under(const TextLayout* t, int g, int span) {
 
 /**
  * The lines that the elements around these glyphs ask for, in the paint and font of the element
- * that asks. Drawn once for all the glyphs of that element, along with its first ones
- * (line-through: the last), so that there are no seams between its children.
+ * that asks.
  * @param cx (Cx*)
  * @param t (TextLayout*)
  * @param first (int)

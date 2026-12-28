@@ -1,7 +1,7 @@
 #include "wasm_fn.h"
 
 /**
- * Append an instruction and return its position. In dead code nothing happens.
+ * Append an instruction and return its position.
  * @param f (WFn*)
  * @param op (WOp)
  * @param a (u32)
@@ -289,7 +289,7 @@ void we_link(WFn* f, WCtl* c, u32 word) {
 
 /**
  * Emit a branch taken when cond is (not) zero, joined with the comparison that made it if that
- * comes right before. Returns the word to link, or -1 in dead code.
+ * comes right before.
  * @param f (WFn*)
  * @param cond (WOpnd*)
  * @param when (bool)
@@ -322,7 +322,7 @@ const u8* we_label(const WCtl* c, u32* n) {
 }
 
 /**
- * Move the top n operands to the first slots of the block. The stack model stays as it is.
+ * Move the top n operands to the first slots of the block.
  * @param f (WFn*)
  * @param c (const WCtl*)
  * @param types (const u8*)

@@ -82,7 +82,7 @@ void web_inbox_unref(WebInbox* in) {
 }
 
 /**
- * Post run(w, data) to another thread; a closed inbox calls drop at once. Never blocks.
+ * Post run(w, data) to another thread; a closed inbox calls drop at once.
  * @param in (WebInbox*)
  * @param tag (u32)
  * @param run (void (*)(Web* w, void* data))
@@ -336,12 +336,12 @@ void web_msg_free(WebMsg* m) {
 }
 
 /**
- * Serialize v and transfer the objects of move; the caller frees it. NULL = threw.
+ * Serialize v and transfer the objects of move; the caller frees it.
  * @param w (WCall*)
  * @param v (JSValue)
  * @param move (const WSeq*)
  * @param away (bool) it goes to another process
- * @return (WebMsg*)
+ * @return (WebMsg*) NULL = threw
  */
 static WebMsg* write_msg(WCall* w, JSValue v, const WSeq* move, bool away) {
     u32 n        = move ? move->n : 0;
@@ -496,10 +496,10 @@ JSValue web_value_load(Web* w, Str bytes) {
 }
 
 /**
- * Serialize a history state for another realm; the caller frees it. NULL = threw.
+ * Serialize a history state for another realm; the caller frees it.
  * @param w (Web*)
  * @param v (JSValue)
- * @return (JSCloned*)
+ * @return (JSCloned*) NULL = threw
  */
 JSCloned* web_state_write(Web* w, JSValue v) {
     WCall me       = {.cx = w->cx, .w = w};
@@ -1223,8 +1223,7 @@ static Relay* relay_new(WebInbox* home, WebInbox* via, const NetFetch* f) {
 }
 
 /**
- * Answer a service worker's request for a script with the one that was kept when it was new. Later
- * it can get no other.
+ * Answer a service worker's request for a script with the one that was kept when it was new.
  * @param w (Web*)
  * @param r (Relay*)
  * @return (bool) true: it is new, and the network has to bring the script
@@ -1344,13 +1343,11 @@ static NetRequest* start_fetch(Web* w, const CspWorker* who, const NetFetch* f,
 }
 
 /**
- * Start a fetch from any realm; a worker's goes through its parent. NULL if there is no network.
- * A blob: URL made by another opaque origin or on the page of another site is not found: the
- * network layer sees only "null" for both.
+ * Start a fetch from any realm; a worker's goes through its parent.
  * @param w (Web*)
  * @param f (const NetFetch*)
  * @param cb (const NetCallbacks*)
- * @return (NetRequest*)
+ * @return (NetRequest*) NULL if there is no network
  */
 NetRequest* web_fetch(Web* w, const NetFetch* f, const NetCallbacks* cb) {
     const CspWorker* who = w->worker ? &w->worker->csp : NULL;
@@ -1992,7 +1989,7 @@ WorkerThread* sw_thread_start(const SwStart* s) {
 }
 
 /**
- * Tell a service worker to end; it is not used any more. NULL is allowed.
+ * Tell a service worker to end; it is not used any more.
  * @param th (WorkerThread*)
  * @return (void)
  */

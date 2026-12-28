@@ -360,7 +360,7 @@ static LinkRules* change(void) {
 }
 
 /**
- * Add a rule before all others, or put it in the place of one. Others about the same go.
+ * Add a rule before all others, or put it in the place of one.
  * @param i (int) the one it replaces, or -1
  * @param r (const LinkRule*) copied
  * @return (bool) false when it says nothing or there are too many
@@ -786,7 +786,7 @@ bool link_allowed(Str url, Buf* out) {
 }
 
 /**
- * Take a link that another program sent. It opens at once, or as soon as that can be.
+ * Take a link that another program sent.
  * @param url (Str)
  * @param from (Str) identifier of that program; empty when it is not known
  * @return (void)

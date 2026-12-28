@@ -31,10 +31,10 @@ static int put_u64(char* out, u64 v) {
 }
 
 /**
- * NaN, infinities. Returns 0 for finite values.
+ * NaN, infinities.
  * @param v (f64)
  * @param out (char*)
- * @return (int)
+ * @return (int) 0 for finite values
  */
 static int put_nonfinite(f64 v, char* out) {
     if (v != v)
@@ -47,9 +47,8 @@ static int put_nonfinite(f64 v, char* out) {
 }
 
 /**
- * floor(g * cp / 2^128) with every discarded nonzero bit folded into bit 0. g exceeds the true
- * power by less than one unit, so a middle word of 1 can be pure error and does not count as
- * nonzero.
+ * Return floor(g * cp / 2^128) with discarded nonzero bits folded into bit 0; a middle word of 1
+ * counts as zero.
  * @param g (Pow10)
  * @param cp (u64)
  * @return (u64)
@@ -115,7 +114,7 @@ static u64 shortest(f64 v, int* k10) {
 }
 
 /**
- * Shortest digits of v > 0 without trailing zeros; value = 0.d1d2... * 10^*point.
+ * Shortest digits of v > 0 without trailing zeros; value = 0.d1d2...
  * @param v (f64)
  * @param d (char*)
  * @param point (int*)
@@ -215,9 +214,7 @@ static int to_decimal(f64 v, char* out) {
 static f64 next_up(f64 v) { return num_from_bits(num_bits(v) + 1); }
 
 /**
- * The spec leaves other radices open. So: emit fraction digits until the remainder is
- * within half an ulp, and zero the low integer digits until one more division would leave under 53
- * bits. Capacity: 1074 fraction bits.
+ * The spec leaves other radices open.
  * @param v (f64)
  * @param radix (int)
  * @param out (char*)
@@ -271,7 +268,7 @@ static int to_radix(f64 v, int radix, char* out) {
 }
 
 /**
- * Write v as Number::toString does and return the length. See num.h.
+ * Write v as Number::toString does and return the length.
  * @param v (f64)
  * @param radix (int)
  * @param out (char*)
@@ -336,7 +333,7 @@ static int integer_digits(u64 m, int sh, char* d) {
 }
 
 /**
- * Write all decimal digits of v >= 0, with value 0.d1d2... * 10^*point; return the count.
+ * Write all decimal digits of v >= 0, with value 0.d1d2...
  * @param v (f64)
  * @param d (char*)
  * @param point (int*)
@@ -395,7 +392,6 @@ static int exact_digits(f64 v, char* d, int* point) {
 
 /**
  * Keep `want` digits (may be <= 0), rounding half up on the exact value, zero-padding when short.
- * Returns the digit count: want, or want+1 when the carry adds a digit (then *point has grown).
  * @param d (char*)
  * @param n (int)
  * @param want (int)

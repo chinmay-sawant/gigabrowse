@@ -5,9 +5,7 @@
 #include <stdio.h>
 
 /**
- * Note by what the server can tell later that its file is still the same. A body that was packed
- * for the way cannot go on: what is on the disk are other bytes than those that were sent. Nor can
- * the answer to a form.
+ * Note by what the server can tell later that its file is still the same.
  * @param d (Download*)
  * @param h (const Headers*) of the answer that brings the file from its start
  * @return (void)

@@ -99,10 +99,10 @@ static void skip_ws(Scan* s) {
 }
 
 /**
- * "get an attribute". False when there is none or the bytes ran out.
+ * "get an attribute".
  * @param s (Scan*)
  * @param a (MetaAttr*)
- * @return (bool)
+ * @return (bool) false when there is none or the bytes ran out
  */
 static bool get_attribute(Scan* s, MetaAttr* a) {
     a->name.n = a->value.n = 0;
@@ -298,8 +298,7 @@ static bool skip_tag(Scan* s, const u8* lt, MetaAttr* a) {
 
 /**
  * The prescan, except that it steps over raw text elements: the standard's version would take a
- * <meta> inside a script, but browsers do not (whatwg/html#6962, wpt html/syntax/charset). Tags
- * starting in the first kilobyte count; with late set, so do later ones while still in <head>.
+ * <meta> inside a script, but browsers do not (whatwg/html#6962, wpt html/syntax/charset).
  * @param b (Str)
  * @param late (bool)
  * @return (const char*)

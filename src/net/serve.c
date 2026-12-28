@@ -111,10 +111,7 @@ static void end(Served* s, const char* error) {
 }
 
 /**
- * Decode the part of a document that can be already. It renders as it arrives, so it is decoded
- * from the start again each time a quarter was added, or as much again once it is large, and no
- * more when it is huge: a bomb must not hold up the network. A stream that was cut may end in
- * garbage; only what two different cuts agree on is passed on, and decode_all checks it.
+ * Decode the part of a document that can be already.
  * @param s (Served*)
  * @return (void)
  */
@@ -608,7 +605,7 @@ void serve_turn(Net* n, f64 now, f64* wake) {
 Str serve_roots(const Net* n) { return buf_str(&n->server->roots); }
 
 /**
- * Ask the Net whether the system trusts a chain. Everything else waits, as it does for the system.
+ * Ask the Net whether the system trusts a chain.
  * @param chain (const Str*)
  * @param n (size_t)
  * @param host (const char*)

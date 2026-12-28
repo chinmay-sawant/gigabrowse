@@ -62,8 +62,7 @@ static void rows_fit(void) {
 }
 
 /**
- * Every count has a form in each language. A form without the number may leave out formats at the
- * end only, or the arguments after it would be taken for others.
+ * Every count has a form in each language.
  * @return (void)
  */
 static void plurals_fit(void) {

@@ -141,7 +141,7 @@ void media_out_run(MediaOut* o, bool on) {
 }
 
 /**
- * End an output; returns at once. MediaMixer.over comes when nothing is called any more.
+ * End an output; returns at once.
  * @param o (MediaOut*)
  * @return (void)
  */

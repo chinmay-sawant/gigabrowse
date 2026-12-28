@@ -81,7 +81,7 @@ void net_proxy_start(Str how, Str login) {
 }
 
 /**
- * Choose what requests go through from now on. What is under way another way is ended.
+ * Choose what requests go through from now on.
  * @param n (Net*)
  * @param how (Str) empty: as the system does; "direct": nothing; else the address of a proxy
  * @return (void)
@@ -335,7 +335,7 @@ const Proxy* proxy_for(Net* n, bool tls, Str host) {
 
 /**
  * End what is under way another way than it would go now, and use no connection again: who sees
- * both ways could join them by it. Without a proxy before and after there is nothing to do.
+ * both ways could join them by it.
  * @param n (Net*)
  * @return (void)
  */
@@ -408,7 +408,7 @@ void proxy_begin(Net* n) {
 }
 
 /**
- * Forget all proxies. No connection may be left.
+ * Forget all proxies.
  * @param n (Net*)
  * @return (void)
  */

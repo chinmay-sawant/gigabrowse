@@ -182,7 +182,7 @@ static void windows_refit(void) {
 }
 
 /**
- * Return the App of the other kind of windows of the user, or NULL. Contexts share with none.
+ * Return the App of the other kind of windows of the user, or NULL.
  * @return (App*)
  */
 static App* other(void) {

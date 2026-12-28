@@ -992,7 +992,7 @@ static Surface* layer_surface(Canvas* c, int w, int h, size_t* cap) {
 }
 
 /**
- * dirty: the only pixels that may be non-zero. The pool keeps at most 32 M pixels.
+ * dirty: the only pixels that may be non-zero.
  * @param c (Canvas*)
  * @param s (Surface*)
  * @param cap (size_t)

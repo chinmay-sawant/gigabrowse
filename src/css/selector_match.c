@@ -1205,7 +1205,7 @@ static bool is_empty(const Element* e) {
 }
 
 /**
- * Flattened slotted nodes. Fallback content counts only for slots that are themselves slotted.
+ * Flattened slotted nodes.
  * @param x (SelCtx*)
  * @param slot (Element*)
  * @param of (const SelList*)

@@ -458,7 +458,7 @@ static void crashes(const Res* v, size_t n, Map* syms) {
 
 /**
  * Tell whether a file got worse, and collect the subtests that fail now and are not among the
- * failures of the baseline: they passed then, or did not exist. Only the first is a loss.
+ * failures of the baseline: they passed then, or did not exist.
  * @param r (const Res*)
  * @param o (const Res*)
  * @param lost (const Fail**)
@@ -492,7 +492,7 @@ static bool res_worse(const Res* r, const Res* o, const Fail** lost, int cap, in
 }
 
 /**
- * Print what got worse against a baseline. Returns the exit code, 1 when something did.
+ * Print what got worse against a baseline.
  * @param v (const Res*)
  * @param n (size_t)
  * @param old (const Map*)

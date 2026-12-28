@@ -33,8 +33,7 @@ static bool take(id app_url, Opener* out, int n) {
 }
 
 /**
- * Ask the system for the applications that open web addresses. It is asked about an address that
- * stands for all, not about the one in front.
+ * Ask the system for the applications that open web addresses.
  * @param out (Opener*)
  * @param max (int)
  * @return (int) how many there are

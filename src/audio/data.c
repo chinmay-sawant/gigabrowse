@@ -373,7 +373,7 @@ void audio_tail_free(AudioTail* t) {
 }
 
 /**
- * Take the next sound out of a pipe. One that ran dry is waited for until a little has gathered.
+ * Take the next sound out of a pipe.
  * @param t (AudioTail*)
  * @param out (f32* const*)
  * @param channels (int)

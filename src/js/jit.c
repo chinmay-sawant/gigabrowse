@@ -82,7 +82,7 @@ static bool make_gates(void) {
 }
 
 /**
- * Read JS_JIT and prepare the compiler. Runs once in the process, before the first script.
+ * Read JS_JIT and prepare the compiler.
  * @return (void)
  */
 void jit_init(void) {
@@ -131,9 +131,8 @@ static void emit_new_place(Asm* a, Label miss) {
 }
 
 /**
- * Emit a subroutine that looks for a property in the lookup cache of the runtime: x0 object, x1
- * inline cache with the key. x0 becomes the value, or for writing the address of the slot, or 0
- * when C has to find it; besides it only x1 to x6 change.
+ * Emit a lookup in the property cache: x0 object, x1 inline cache; x0 becomes the value, the slot's
+ * address or 0; changes x1 to x6 only.
  * @param a (Asm*)
  * @param at (Label)
  * @param write (bool)

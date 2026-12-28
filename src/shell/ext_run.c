@@ -528,8 +528,7 @@ static Page* hidden_open(void* ud, Str url, Str target, bool foreground) {
 }
 
 /**
- * PageHost: a hidden page or its worker writes to the console. The last error is kept for the page
- * about extensions.
+ * PageHost: a hidden page or its worker writes to the console.
  * @param ud (void*)
  * @param level (int)
  * @param text (Str)
@@ -570,8 +569,7 @@ void ext_page_open(Ext* e, ExtBack* b, Str path) {
 }
 
 /**
- * Close a hidden page, and with it the worker that it owns. The page itself goes with the next
- * pump.
+ * Close a hidden page, and with it the worker that it owns.
  * @param b (ExtBack*)
  * @return (void)
  */
@@ -702,8 +700,7 @@ ExtPeer* script_peer(Ext* e, Page* p, bool make) {
 }
 
 /**
- * Return a sheet of an extension. It is parsed once, unless it names files of the extension, which
- * every site knows by another host.
+ * Return a sheet of an extension.
  * @param e (Ext*)
  * @param path (Str)
  * @param user (bool)
@@ -915,8 +912,7 @@ static void on_phase(void* ud, Page* p, DocPhase phase, u32 doc, Str url) {
 }
 
 /**
- * DocumentHooks: tell whether an extension works in a document. Its scripts there, their ports and
- * what it knows of the tab would be about a page that is not shown.
+ * DocumentHooks: tell whether an extension works in a document.
  * @param ud (void*)
  * @param p (Page*)
  * @return (bool)
@@ -983,8 +979,7 @@ void ext_stop(Ext* e) {
 }
 
 /**
- * Load the extensions of the profile. Background pages that have to run begin with the first pump,
- * after the window is there.
+ * Load the extensions of the profile.
  * @return (void)
  */
 void ext_init(void) {

@@ -81,8 +81,7 @@ Image* image_decode(Str d) {
 _Thread_local bool image_straight;
 
 /**
- * Decode an image without premultiplying its colors. Animations are composited and so come out
- * premultiplied all the same: straight tells which it is.
+ * Decode an image without premultiplying its colors.
  * @param d (Str)
  * @return (Image*)
  */

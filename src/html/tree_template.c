@@ -79,8 +79,7 @@ static Atom marker_name(Marker* m) {
 }
 
 /**
- * The first marker in tree order under scope. The document's list of markers saves walking the tree
- * for every template.
+ * The first marker in tree order under scope.
  * @param scope (Node*)
  * @param name (Atom)
  * @return (Node*)

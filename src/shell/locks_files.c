@@ -124,7 +124,7 @@ static void put_file(Pack* b, const char* path, const char* head, size_t n) {
 }
 
 /**
- * Add what is in a folder. Links and the like are left out: no part of the browser makes any.
+ * Add what is in a folder.
  * @param b (Pack*)
  * @param folder (const char*) the one that is sealed
  * @param below (const char*) of it, "" or with a "/" at its end
@@ -166,7 +166,7 @@ static void put_folder(Pack* b, const char* folder, const char* below, int depth
 }
 
 /**
- * Write a folder into an encrypted file. The folder stays; the file is there whole or not at all.
+ * Write a folder into an encrypted file.
  * @param folder (const char*)
  * @param file (const char*)
  * @param key (const u8*) LOCK_KEY bytes
@@ -320,7 +320,7 @@ static void get_folder(Pack* b, const char* folder) {
 }
 
 /**
- * Make a folder out of an encrypted file, which stays. It is there whole or not at all.
+ * Make a folder out of an encrypted file, which stays.
  * @param file (const char*)
  * @param folder (const char*) that is not there
  * @param key (const u8*) LOCK_KEY bytes

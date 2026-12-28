@@ -5,7 +5,7 @@
 #include <limits.h>
 
 /**
- * Make pinned tabs and folders as in "a(b(c)d)": what pins_are tells them to be. All are open.
+ * Make pinned tabs and folders as in "a(b(c)d)": what pins_are tells them to be.
  * @param w (Win*)
  * @param s (const char*)
  * @param t (Tab**) by letter, from a on
@@ -981,9 +981,7 @@ static Win* damaged(Win* w, const char* dir) {
 }
 
 /**
- * Check that a pinned view of several pages in a folder stays one through deleting the folder and
- * bringing it back, and through the end of its window; and that a pinned tab in a view that is not
- * pinned is one of the pinned tabs again after that.
+ * Check that a pinned view in a folder survives deleting the folder and closing the window.
  * @param w (Win*)
  * @param dir (const char*)
  * @return (Win*) the only window then

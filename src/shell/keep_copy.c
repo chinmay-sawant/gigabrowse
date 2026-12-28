@@ -248,7 +248,7 @@ u64 keep_copies_size(const Keeps* k, size_t* n) {
 }
 
 /**
- * Delete all copies. What the user wrote and marked stays.
+ * Delete all copies.
  * @param k (Keeps*)
  * @return (void)
  */

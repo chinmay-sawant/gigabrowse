@@ -186,7 +186,7 @@ static int longest(const Flat* t, int i, const char* const* list) {
 }
 
 /**
- * Mark the words for codes and those for other numbers. "promo code" is one for others.
+ * Mark the words for codes and those for other numbers.
  * @param t (Flat*)
  * @return (void)
  */
@@ -921,7 +921,7 @@ static bool link_begins(Str s) {
 }
 
 /**
- * Find the one link in a text. The same one twice counts once.
+ * Find the one link in a text.
  * @param text (Str)
  * @param link (Str*) a part of text
  * @return (bool) false when there is none, or there are several

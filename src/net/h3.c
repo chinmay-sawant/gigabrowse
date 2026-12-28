@@ -328,8 +328,7 @@ static bool repeatable(const Xfer* x) {
 bool h3_draining(const Conn* c) { return c->h3->goaway; }
 
 /**
- * Tell whether an exchange may start now. Before the end of the handshake somebody on the way could
- * send it a second time, so only what changes nothing may go.
+ * Tell whether an exchange may start now.
  * @param c (Conn*)
  * @param x (const Xfer*)
  * @return (bool)
@@ -879,8 +878,7 @@ void h3_data(Conn* c, QuicStream* s, Str data, bool end) {
 }
 
 /**
- * Handle a stream that the server has reset. One that has never answered over HTTP/3 is asked over
- * TCP, as when it hangs up.
+ * Handle a stream that the server has reset.
  * @param c (Conn*)
  * @param s (QuicStream*)
  * @param code (u64)

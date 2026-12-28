@@ -172,8 +172,7 @@ bool marks_put(Profile* p, int i, int folder, int* now) {
 }
 
 /**
- * Move a bookmark or folder one place among those in the same folder. At its ends it leaves the
- * folder, on that side.
+ * Move a bookmark or folder one place among those in the same folder.
  * @param p (Profile*)
  * @param i (int)
  * @param by (int) -1 up, 1 down

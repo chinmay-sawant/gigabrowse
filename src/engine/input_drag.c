@@ -330,8 +330,7 @@ static void dragged_text(Pointer* q, Buf* text) {
 }
 
 /**
- * Drop text in an editor. Dragged within the same editor, the text moves; dropped on itself, it
- * stays. The node of p stays right by itself, as it is pinned while the text goes.
+ * Drop text in an editor.
  * @param v (View*)
  * @param h (Element*)
  * @param p (DomPoint)
@@ -608,7 +607,7 @@ bool page_drag_files(Page* p, const MouseInfo* m, int phase, const struct Contro
 
 /**
  * Append the address of the link that is being dragged, also by its picture, while nothing under
- * the mouse takes it. One that the page may not open is left out.
+ * the mouse takes it.
  * @param p (Page*)
  * @param url (Buf*)
  * @return (bool) false when none is

@@ -263,7 +263,7 @@ static size_t gzip_header(const u8* p, size_t n) {
 }
 
 /**
- * Decode one framed stream and check its checksum. See image.h.
+ * Decode one framed stream and check its checksum.
  * @param in (Str)
  * @param fmt (InflateFormat)
  * @param out (Buf*)
@@ -585,7 +585,7 @@ static int z_step(Inflater* z, Buf* out) {
 }
 
 /**
- * Decode what this piece allows: 1 at the end, 0 wants more, -1 corrupt. See image.h.
+ * Decode what this piece allows: 1 at the end, 0 wants more, -1 corrupt.
  * @param z (Inflater*)
  * @param in (Str)
  * @param out (Buf*)

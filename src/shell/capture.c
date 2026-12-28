@@ -89,7 +89,7 @@ static LiveSource* share_open(const Tab* t, const LiveFit* fit) {
 }
 
 /**
- * Open a device for a page. The user has allowed it.
+ * Open a device for a page.
  * @param t (Tab*)
  * @param wish (const CaptureWish*)
  * @return (LiveSource*) with a reference; NULL when the system does not let us, or it is broken

@@ -38,7 +38,7 @@ static void* sampler_main(void* arg) {
 }
 
 /**
- * Start noting which script function runs. One runtime at a time.
+ * Start noting which script function runs.
  * @param rt (JSRuntime*)
  * @return (void)
  */

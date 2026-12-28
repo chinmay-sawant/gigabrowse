@@ -44,8 +44,7 @@ static void drop_items(Area* a) {
 }
 
 /**
- * Append the name that an area is stored under. Those of one tab are only stored where this
- * process does not have them for as long as the tab lives: see net_is_elsewhere.
+ * Append the name that an area is stored under.
  * @param a (const Area*)
  * @param out (Buf*)
  * @return (void)

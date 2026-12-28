@@ -141,7 +141,7 @@ WgEncoder* wg_root(WgEncoder* e) { return e->parent ? e->parent : e; }
 WgWork* wg_work_of(WgEncoder* e) { return &wg_root(e)->work; }
 
 /**
- * Note that something was wrong. It is reported when the encoder is finished.
+ * Note that something was wrong.
  * @param e (WgEncoder*)
  * @param fmt (const char*)
  * @return (void)

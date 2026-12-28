@@ -101,7 +101,7 @@ static void webm_track(Buf* out, const MediaFormat* f, int number) {
 }
 
 /**
- * Append what a WebM file starts with. The segment has no size: it goes on until the file ends.
+ * Append what a WebM file starts with.
  * @param m (const Muxer*)
  * @param out (Buf*)
  * @return (void)
@@ -129,8 +129,7 @@ static void webm_header(const Muxer* m, Buf* out) {
 }
 
 /**
- * Append a cluster with the samples of both tracks in the order of their times. A block says its
- * time in 16 bits: a new cluster starts when they do not suffice.
+ * Append a cluster with the samples of both tracks in the order of their times.
  * @param s (const Samples[MEDIA_KINDS]) one for each kind
  * @param out (Buf*)
  * @return (void)

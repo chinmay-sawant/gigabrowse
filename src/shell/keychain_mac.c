@@ -15,7 +15,7 @@ static bool live;
 static SecKeychainRef other;
 
 /**
- * Have secrets go to the keychain of the user from now on. Only for real runs of the browser.
+ * Have secrets go to the keychain of the user from now on.
  * @return (void)
  */
 void secrets_go_live(void) { live = true; }
@@ -262,7 +262,7 @@ void secret_uncopy(void) {
 
 /**
  * Put a secret on the clipboard for a while, marked so that programs which keep what was copied
- * leave it out. It does not go to other devices.
+ * leave it out.
  * @param s (Str)
  * @return (bool) false when it is no text
  */
@@ -302,8 +302,7 @@ bool secret_copy(Str s) {
 }
 
 /**
- * Wait for an answer that comes on the main thread. The events of the system go on, or macOS would
- * take the browser for hung; keys and clicks are dropped, as nothing here may answer them now.
+ * Wait for an answer that comes on the main thread.
  * @param is (const volatile int*) less than 0 until then
  * @return (void)
  */
@@ -329,7 +328,7 @@ void secret_await(const volatile int* is) {
 }
 
 /**
- * Have macOS ask for Touch ID, a watch or the password, and wait. Pages stand still meanwhile.
+ * Have macOS ask for Touch ID, a watch or the password, and wait.
  * @param why (const char*) goes on after "GigaBrowse is trying to"
  * @return (bool) true also on a Mac without a password, where nothing can be asked for
  */
@@ -369,8 +368,7 @@ bool secret_owner(const char* why) {
 bool secret_shares(void) { return true; }
 
 /**
- * Read a secret of another program. The keychain is asked on another thread, as the question to the
- * user may stay open for long.
+ * Read a secret of another program.
  * @param service (const char*)
  * @param account (const char*)
  * @param out (Buf*) empty; free it with secret_free

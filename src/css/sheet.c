@@ -419,7 +419,7 @@ static bool parse_namespace(Rule* r, Str prelude) {
 }
 
 /**
- * [ name? [ :left | :right | :first | :blank ]* ]#, without spaces inside. Empty is fine.
+ * [ name? [ :left | :right | :first | :blank ]* ]#, without spaces inside.
  * @param text (Str)
  * @param a (Arena*)
  * @param out (Str*)
@@ -1026,8 +1026,7 @@ static Rule* parse_style_rule(Rule* parent, Syn* y, int depth, Order* ord) {
 }
 
 /**
- * Contents of a block. Declarations go to the rule itself (style rules, before any nested rule) or
- * to nested-declarations rules.
+ * Contents of a block.
  * @param parent (Rule*)
  * @param y (Syn*)
  * @param depth (int)
@@ -1284,7 +1283,7 @@ void sheet_unref(Sheet* s) {
 }
 
 /**
- * Return URL and media of import `i`; false past the end. No URL: nothing to load.
+ * Return URL and media of import `i`; false past the end.
  * @param s (Sheet*)
  * @param i (int)
  * @param url (Str*)
@@ -1764,8 +1763,7 @@ Sheet* rule_import(Rule* r) { return r->import; }
 Rule* sheet_owner_rule(Sheet* s) { return s->owner; }
 
 /**
- * Note the address that a sheet was asked for at. Relative URLs in it are resolved against the one
- * that redirects led to, which script may not learn.
+ * Note the address that a sheet was asked for at.
  * @param s (Sheet*)
  * @param url (Str)
  * @return (void)

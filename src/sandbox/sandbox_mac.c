@@ -334,7 +334,7 @@ static bool set_limits(SbKind kind, bool writes) {
 }
 
 /**
- * Enter the sandbox. For good: there is no call to leave it.
+ * Enter the sandbox.
  * @param e (const SbEnter*)
  * @param layers (u32*)
  * @return (bool)
@@ -353,8 +353,7 @@ bool sb_sys_enter(const SbEnter* e, u32* layers) {
 }
 
 /**
- * Return the layers a child has to have. One with sanitizers has to load their library, which the
- * hardened runtime does not let it.
+ * Return the layers a child has to have.
  * @param kind (SbKind)
  * @return (u32)
  */

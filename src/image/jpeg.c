@@ -391,7 +391,7 @@ static void ac_refine(Jpeg* j, const Comp* c, i16* o, int ss, int se, int al) {
 }
 
 /**
- * Moves to the restart marker expected at this point. Damaged files may have lost or gained some.
+ * Moves to the restart marker expected at this point.
  * @param j (Jpeg*)
  * @param want (int)
  * @return (void)
@@ -731,7 +731,7 @@ static int next_segment(Jpeg* j, size_t* n) {
 }
 
 /**
- * Walks the markers. With header_only, stops at the frame header.
+ * Walks the markers.
  * @param j (Jpeg*)
  * @param d (Str)
  * @param header_only (bool)
@@ -797,8 +797,7 @@ static bool parse(Jpeg* j, Str d, bool header_only) {
 }
 
 /**
- * One full-width row of a component. Chroma is interpolated with the triangle filter the usual 2:1
- * layouts are made for.
+ * One full-width row of a component.
  * @param j (const Jpeg*)
  * @param c (const Comp*)
  * @param y (int)

@@ -20,14 +20,14 @@ static void on_short(void* ud) {
 }
 
 /**
- * Ask the system, once, to tell when memory gets short. Where it cannot, no word ever comes.
+ * Ask the system, once, to tell when memory gets short.
  * @return (void)
  */
 static void ask_system(void) { os_mem_warn(on_short); }
 
 /**
  * Have a function called, on a thread of the system, when memory gets short; it must not call back
- * here. Each ud has one watch. NULL ends that of ud, and no call for it is under way afterwards.
+ * here.
  * @param f (void (*)(void* ud))
  * @param ud (void*)
  * @return (void)

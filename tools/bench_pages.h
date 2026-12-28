@@ -260,9 +260,7 @@ static void bench_images(BenchPages* pages) {
 
 /**
  * Add the page that runs one of bench_kernels, the one numbered k in its address, once and then for
- * at least four times 8 ms and 300 ms. It reports the first round, the median time of a round in
- * those stretches, which are long because a page's clock may have steps of 0.1 ms, and the value
- * returned.
+ * at least four times 8 ms and 300 ms.
  * @param pages (BenchPages*)
  * @return (void)
  */
@@ -285,7 +283,7 @@ static void bench_compute(BenchPages* pages) {
 
 /**
  * Add a page that goes on doing something: "going()" of its script is called once after the load
- * event. Asked with frames=1 it also counts its frames over 6 s, which are reported as "bench".
+ * event.
  * @param pages (BenchPages*)
  * @param path (const char*)
  * @param style (const char*) a style sheet

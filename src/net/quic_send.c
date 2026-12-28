@@ -281,7 +281,7 @@ static bool finish(Quic* q, int k, u64 pn, size_t length, size_t head, int pn_by
 }
 
 /**
- * Send the packet in q->pkt. When the system has no room for it, it is lost like any other.
+ * Send the packet in q->pkt.
  * @param q (Quic*)
  * @param fd (int)
  * @return (void)

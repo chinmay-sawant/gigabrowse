@@ -2,11 +2,10 @@
 
 /**
  * The fragment parsing algorithm of innerHTML and its kind; the *HTML() methods are in sanitizer.c.
- * Trusted Types wrap nothing here: they are stringified by the binding. NULL = threw.
  * @param w (WCall*)
  * @param context (Element*)
  * @param html (Str)
- * @return (Node*)
+ * @return (Node*) NULL = threw
  */
 static Node* parse_fragment(WCall* w, Element* context, Str html) {
     Document* d = context->n.doc;

@@ -226,7 +226,6 @@ static bool style_options(JSContext* cx, DateFmt* f, JSValue o) {
 
 /**
  * Implement CreateDateTimeFormat into a zeroed f; false with an error pending.
- * `fixed` is the time zone of a ZonedDateTime, NULL for other callers.
  * @param cx (JSContext*)
  * @param f (DateFmt*)
  * @param locales (JSValue)

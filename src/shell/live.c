@@ -162,7 +162,7 @@ LiveFolder* live_follow(Win* w, Str url, Str name) {
 }
 
 /**
- * Stop following a feed. Its folder stays as an ordinary one with all that is in it.
+ * Stop following a feed.
  * @param l (LiveFolder*) gone afterwards
  * @return (void)
  */
@@ -269,8 +269,7 @@ static Tab* tab_of(const Win* w, const Folder* f, u64 key) {
 }
 
 /**
- * Take over what a feed says now. Entries that are not in it any more are remembered if they were
- * in the folder, so that a feed that brings them back does not bring back what was dismissed.
+ * Take over what a feed says now.
  * @param l (LiveFolder*)
  * @param f (const Feed*)
  * @return (void)

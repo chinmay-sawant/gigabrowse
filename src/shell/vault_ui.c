@@ -27,7 +27,7 @@ static bool forgetful(void) { return app.prof.incognito; }
 
 /**
  * Append how an origin is called: its host, with the port when it has one, and the scheme when that
- * is not https. Hosts with other letters stay as they are sent, so none looks like another.
+ * is not https.
  * @param origin (Str)
  * @param out (Buf*)
  * @return (void)
@@ -283,8 +283,7 @@ static void look(Win* w, bool asked) {
 }
 
 /**
- * Show what there is for the field with the focus, now or as soon as the page has it. It is called
- * for what the user does, never for what a page does.
+ * Show what there is for the field with the focus, now or as soon as the page has it.
  * @param w (Win*)
  * @param asked (bool) for this very thing: say so when there are none
  * @return (void)
@@ -462,7 +461,7 @@ void login_drop(Tab* t) {
 }
 
 /**
- * Page host: the user may have sent a sign-in form. A form in two steps tells the name first.
+ * Page host: the user may have sent a sign-in form.
  * @param ud (void*)
  * @param s (const LoginSent*)
  * @return (void)
@@ -537,8 +536,7 @@ static void judge(Tab* t) {
 }
 
 /**
- * Decide about a form that went away while its document sent nothing. Pages that look at the
- * password by themselves do that when it is entered; one that the user closes had a click for it.
+ * Decide about a form that went away while its document sent nothing.
  * @param o (LoginOffer*)
  * @return (LoginResult)
  */
@@ -741,8 +739,7 @@ static void step(Win* w, int by) {
 }
 
 /**
- * Handle a key while the accounts are listed: the arrows choose, Return fills, Escape closes. The
- * page gets all others, and so goes on with what is typed.
+ * Handle a key while the accounts are listed: the arrows choose, Return fills, Escape closes.
  * @param w (Win*)
  * @param k (const KeyInfo*)
  * @param dn (bool)

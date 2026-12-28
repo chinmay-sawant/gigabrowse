@@ -422,7 +422,7 @@ static void backdrop(Painter* p, const Box* b, const f64* h) {
 
 /**
  * Return how many pixels of a flat picture a CSS px of a plane needs, as much as the part of r
- * nearest to the eye. It goes in steps, so that a picture stays good while the plane moves.
+ * nearest to the eye.
  * @param p (const Painter*)
  * @param b (const Box*) whose plane it is
  * @param h (const f64*)

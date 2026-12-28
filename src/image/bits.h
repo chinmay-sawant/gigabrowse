@@ -94,10 +94,10 @@ static inline u32 bits_get(Bits* r, int n) {
 static inline bool bits_over(const Bits* r) { return r->fake > (size_t)r->n; }
 
 /**
- * Drops to a byte boundary and returns buffered whole bytes to the input. False past the end.
+ * Drops to a byte boundary and returns buffered whole bytes to the input.
  * @param r (Bits*)
  * @param zero_pad (bool*)
- * @return (bool)
+ * @return (bool) false past the end
  */
 static inline bool bits_align(Bits* r, bool* zero_pad) {
     if (bits_over(r))

@@ -70,8 +70,7 @@ void drv_mouse(Win* w, DrvMouse type, f32 x, f32 y, int clicks, Mods m) {
 }
 
 /**
- * Queue a key press and release, or the change of a modifier key. Scripts are written for Command:
- * here Control is meant, and Control with Alt for Control-Command.
+ * Queue a key press and release, or the change of a modifier key.
  * @param w (Win*)
  * @param vk (int)
  * @param chars (const char*)

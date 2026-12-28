@@ -200,8 +200,7 @@ static bool is_overlay(const Box* b) {
 }
 
 /**
- * Everything between b's border box space and the page (or root). A scroller moves what has it in
- * its containing block chain.
+ * Everything between b's border box space and the page (or root).
  * @param b (const Box*)
  * @param root (const Box*)
  * @param vsx (f32)
@@ -601,7 +600,7 @@ static int ordered_cmp(const void* x, const void* y) {
 
 /**
  * The children of a flex or grid container in order-modified document order; NULL when that is
- * their order anyway. Out of flow, `order` counts as 0.
+ * their order anyway.
  * @param b (Box*)
  * @param n (u32*)
  * @return (Box**)

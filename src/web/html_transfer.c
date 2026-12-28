@@ -456,11 +456,11 @@ JSValue web_transfer_new(Page* p, const DataItem* items, int n, bool writable) {
 }
 
 /**
- * Get datum i, borrowed; a file comes without content. False when there is none.
+ * Get datum i, borrowed; a file comes without content.
  * @param v (JSValue)
  * @param i (int)
  * @param out (DataItem*)
- * @return (bool)
+ * @return (bool) false when there is none
  */
 bool web_transfer_get(JSValue v, int i, DataItem* out) {
     Transfer* t = web_unwrap(v, WI_DataTransfer);

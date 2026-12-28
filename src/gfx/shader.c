@@ -100,7 +100,7 @@ static void level_axis(f64* slope, f64* at, i32 lo, i32 hi) {
 }
 
 /**
- * Prepare a paint for a device area; false when it paints nothing. Free with shader_free().
+ * Prepare a paint for a device area; false when it paints nothing.
  * @param s (Shader*)
  * @param p (const Paint*)
  * @param ctm (Mat)
@@ -372,7 +372,7 @@ static bool resample_once(Shader* s, AxisFit* x, AxisFit* y) {
 
 /**
  * Resample a frozen image now to w x h device pixels, on any thread, so that the first frame which
- * shows all or a part of it at that size only copies. Nothing happens when it is too large to keep.
+ * shows all or a part of it at that size only copies.
  * @param img (const Surface*)
  * @param w (int)
  * @param h (int)

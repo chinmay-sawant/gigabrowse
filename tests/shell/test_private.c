@@ -640,7 +640,7 @@ static void test_placed(const char* home) {
 
 /**
  * Test that a view of several pages in a private window is remembered nowhere: it cannot come back
- * in either kind of windows. The question about its downloads is asked before a page closes.
+ * in either kind of windows.
  * @return (void)
  */
 static void test_views(void) {

@@ -292,11 +292,11 @@ static void mouse_button(int button, bool down) {
 }
 
 /**
- * Return the file input that has the focus, and in *in the page it is in. NULL: none has it.
+ * Return the file input that has the focus, and in *in the page it is in.
  * @param p (Page*)
  * @param depth (int)
  * @param in (Page**)
- * @return (Element*)
+ * @return (Element*) NULL: none has it
  */
 static Element* focused_file(Page* p, int depth, Page** in) {
     Element* e = page_focused(p);

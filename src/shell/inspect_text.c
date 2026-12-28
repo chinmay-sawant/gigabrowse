@@ -152,7 +152,7 @@ static void ready(Nice* n, bool space) {
 }
 
 /**
- * Copy a stretch of the file. What is in a text over several lines keeps them.
+ * Copy a stretch of the file.
  * @param n (Nice*)
  * @param to (size_t)
  * @return (void)
@@ -235,7 +235,7 @@ static bool in_word(char c) {
 }
 
 /**
- * Copy a word. After some a slash begins a regular expression.
+ * Copy a word.
  * @param n (Nice*)
  * @return (void)
  */
@@ -298,7 +298,7 @@ static void take_open(Nice* n, char c) {
 }
 
 /**
- * Copy a closing bracket. After a brace a line ends, unless the statement goes on.
+ * Copy a closing bracket.
  * @param n (Nice*)
  * @param c (char)
  * @return (void)
@@ -407,7 +407,7 @@ static bool take_comment(Nice* n) {
 }
 
 /**
- * Go over white space. A statement can end with its line, without a semicolon.
+ * Go over white space.
  * @param n (Nice*)
  * @param c (char)
  * @return (void)

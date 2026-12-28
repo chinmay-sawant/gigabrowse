@@ -103,9 +103,7 @@ static u32 col_span(const LBox* c) {
 }
 
 /**
- * Get what a cell spans. A table is gone over several times, and going to the element of each cell
- * and its attributes costs more than the rest, so the box remembers it until ly_build() finds that
- * the element has changed.
+ * Get what a cell spans.
  * @param k (LBox*)
  * @return (void)
  */
@@ -316,7 +314,6 @@ static int style_rank(u8 s) {
 
 /**
  * Tell whether collapsed border a wins over b by width, then style (CSS 2 17.6.2.1).
- * The origin does not count here: callers go from the strongest to the weakest.
  * @param a (const Edge*)
  * @param b (const Edge*)
  * @return (bool)
@@ -637,7 +634,7 @@ static f32 boxed(const LBox* c, f32 v, f32 e) {
 }
 
 /**
- * The percentage in a width, or -1. A calc() with more to it than that counts as auto.
+ * The percentage in a width, or -1.
  * @param v (Len)
  * @return (f32)
  */
@@ -711,9 +708,8 @@ static Want want_of(Table* t, LBox* c, bool measure) {
 static bool merged(const Table* t, const Col* c) { return !t->fixed && !c->used && !c->sized; }
 
 /**
- * Hands out `target` over the columns [from, to) (css-tables 3.9.3.2 and 3.9.4): out[] ends up
- * between the guesses that enclose it. grow_fixed: columns with a width may get wider than that
- * when nothing else can.
+ * Hand out `target` over the columns [from, to) (css-tables 3.9.3.2, 3.9.4); grow_fixed lets fixed
+ * columns grow when nothing else can.
  * @param t (const Table*)
  * @param from (u32)
  * @param to (u32)
@@ -1509,8 +1505,7 @@ static Joint joint(const Table* t, u32 r, u32 i, bool vertical) {
 }
 
 /**
- * Lines along rows and columns, each one drawn in one go as far as it looks the same. Where lines
- * cross, the stronger one goes through.
+ * Lines along rows and columns, each one drawn in one go as far as it looks the same.
  * @param t (const Table*)
  * @param vertical (bool)
  * @param at (const f32*)
@@ -1775,8 +1770,7 @@ static Space cut_from(const Table* t, f32 y, Space sp) {
 }
 
 /**
- * Move the place for a row down to where the next page begins, below the head that is repeated. The
- * foot is, too, below what is on the page that ends.
+ * Move the place for a row down to where the next page begins, below the head that is repeated.
  * @param t (Table*)
  * @param at (Placed*)
  * @param y (f32)
@@ -1794,7 +1788,7 @@ static void next_page(Table* t, Placed* at, f32 y, f32 foot) {
 }
 
 /**
- * Find the page for a row. One that no page has room for is cut: its cells are laid out again.
+ * Find the page for a row.
  * @param t (Table*)
  * @param g (const Sect*)
  * @param r (u32)

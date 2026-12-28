@@ -647,8 +647,7 @@ static JSValue traversed(Web* w, JSValue event, JSValue unused) {
 }
 
 /**
- * The same document has another entry: tell script, and those who wait for it. After a traversal
- * that comes behind popstate, unless it was held up.
+ * The same document has another entry: tell script, and those who wait for it.
  * @param w (Web*)
  * @param type (int) NAVIGATE_*
  * @return (void)
@@ -829,8 +828,7 @@ void web_navigation_stop(Web* w) {
 }
 
 /**
- * The window is gone: nothing comes of what it was promised. No script runs now, as the document
- * around it is being changed.
+ * The window is gone: nothing comes of what it was promised.
  * @param w (Web*)
  * @return (void)
  */
@@ -1350,8 +1348,7 @@ static NavPromise* promise_new(Navigation* n, JSValue info, JSCloned* state) {
 }
 
 /**
- * Begin what the promises are for, and return them. When no event has taken them by then, nothing
- * comes of it.
+ * Begin what the promises are for, and return them.
  * @param n (Navigation*)
  * @param p (NavPromise*)
  * @param url (Str) where to; {NULL,0}: reload

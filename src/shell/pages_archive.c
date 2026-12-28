@@ -627,8 +627,7 @@ static void forget_row(Library* l, Element* row) {
 }
 
 /**
- * Bring back or remove all rows that are chosen. A tab of a folder is left out when the folder is
- * chosen too.
+ * Bring back or remove all rows that are chosen.
  * @param l (Library*)
  * @param back (bool)
  * @return (void)

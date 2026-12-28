@@ -226,8 +226,7 @@ static bool take_holes(Far* f, const SceneBody* b) {
 }
 
 /**
- * Look at the frame that is there, if it is a new one. Its pixels stay where they are until
- * far_scene_taken().
+ * Look at the frame that is there, if it is a new one.
  * @param f (Far*)
  * @return (void)
  */

@@ -531,8 +531,7 @@ static void make_key(WsConn* w, char key[32]) {
 }
 
 /**
- * Set target, authority and partition of the handshake request. They live in the reason buffer
- * until the connection is up: no extra storage to manage.
+ * Set target, authority and partition of the handshake request.
  * @param w (WsConn*)
  * @return (void)
  */
@@ -1175,7 +1174,7 @@ static void send_cmd(WsConn* w, CmdType t, Str data, int code, bool flag) {
 }
 
 /**
- * Open a WebSocket, never NULL; all failures arrive as callbacks. Release with ws_free.
+ * Open a WebSocket, never NULL; all failures arrive as callbacks.
  * @param n (Net*)
  * @param url (Str)
  * @param protocols (const Str*)

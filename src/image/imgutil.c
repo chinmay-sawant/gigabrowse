@@ -420,7 +420,7 @@ Image* image_single(Surface* s) {
 }
 
 /**
- * Tell whether a file of this length may claim w x h pixels. See imgutil.h.
+ * Tell whether a file of this length may claim w x h pixels.
  * @param w (u64)
  * @param h (u64)
  * @param file_size (size_t)
@@ -469,7 +469,7 @@ bool anim_work(Anim* a, u64 pixels) {
 static f32 fix_delay(f32 ms) { return ms <= 10 ? 100 : ms; }
 
 /**
- * Store a copy of the canvas as a frame; false to stop. See imgutil.h.
+ * Store a copy of the canvas as a frame; false to stop.
  * @param a (Anim*)
  * @param canvas (Surface**)
  * @param delay (f32)

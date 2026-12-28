@@ -489,7 +489,7 @@ static void switch_style(Inspect* v, const IStyle* s) {
 }
 
 /**
- * Add the rule that was typed. A brace that is missing at its end does not matter.
+ * Add the rule that was typed.
  * @param v (Inspect*)
  * @param text (Str)
  * @return (bool) false: it is none

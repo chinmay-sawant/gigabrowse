@@ -125,8 +125,7 @@ static id arr(id a, id b) {
 }
 
 /**
- * Return the window data behind a view, or NULL once it is detached. Its App is at work from now
- * on.
+ * Return the window data behind a view, or NULL once it is detached.
  * @param view (id)
  * @return (PWin*)
  */
@@ -139,7 +138,7 @@ static PWin* pw_of(id view) {
 }
 
 /**
- * Return the window in front, or NULL when none is open. Its App is at work from now on.
+ * Return the window in front, or NULL when none is open.
  * @return (Win*)
  */
 static Win* front(void) {
@@ -258,8 +257,7 @@ static void paint_page_layer(LayerBuf* b, Page* page, Surface* t, int before) {
 }
 
 /**
- * Paint a layer into its next surface and show that. A page that looks as before stays as it is,
- * and otherwise only the parts of the surface that are out of date are painted.
+ * Paint a layer into its next surface and show that.
  * @param p (PWin*)
  * @param l (LayerId)
  * @param r (Rect)
@@ -904,8 +902,7 @@ static f64 pace(f64 next) {
 static VEC(CFFileDescriptorRef) net_watches;
 
 /**
- * Listen to the networks again. A callback comes once for each time it is asked for, and none comes
- * when a turn of the pump has emptied the descriptor first: then nobody would listen any more.
+ * Listen to the networks again.
  * @return (void)
  */
 static void listen_again(void) {
@@ -1071,8 +1068,7 @@ static void paint_backdrop(PWin* p) {
 }
 
 /**
- * Let what a window shows now fade into what it shows next. The system does it, no frame of ours is
- * needed.
+ * Let what a window shows now fade into what it shows next.
  * @param p (PWin*)
  * @return (void)
  */
@@ -1474,8 +1470,7 @@ static u32 key_char(id ev, unsigned long mods) {
 }
 
 /**
- * Describe a key press for the table of shortcuts. The layout is asked for what it types while
- * Command is held, as some are another one then.
+ * Describe a key press for the table of shortcuts.
  * @param ev (id)
  * @return (KeyPress)
  */
@@ -2502,8 +2497,7 @@ void plat_cursor(Win* w, int k) {
 }
 
 /**
- * Hide the pointer and keep it where it is, or let it go again. Without a window on the screen the
- * user's pointer is left alone.
+ * Hide the pointer and keep it where it is, or let it go again.
  * @param w (Win*)
  * @param on (bool)
  * @return (bool) true
@@ -2537,8 +2531,7 @@ bool plat_clip_read(Buf* o) {
 }
 
 /**
- * Put plain text on a pasteboard. What private windows copy is not handed to other devices, and
- * marked for programs that keep a history of the pasteboard: they are to leave it out.
+ * Put plain text on a pasteboard.
  * @param pb (id)
  * @param s (Str)
  * @return (void)
@@ -2713,9 +2706,7 @@ static id login_fields(id a, id* name) {
 }
 
 /**
- * Show an alert, confirm, prompt, leave or login dialog, or one about downloads that run or wait
- * (kind 0 to 6), or one that a page brings up and that Return must not confirm (from
- * DIALOG_OUTSIDE on); 1 for the first button.
+ * Show a dialog by its kind; from DIALOG_OUTSIDE on Return does not confirm it.
  * @param w (Win*)
  * @param kind (int)
  * @param heading (const char*)
@@ -3288,8 +3279,7 @@ static id add_menu(id bar, const char* title, const MI* mi, int n) {
 }
 
 /**
- * Give an item of the menu bar the shortcut its command has now, if keys.c knows the command. The
- * hidden item for a second shortcut gets that one.
+ * Give an item of the menu bar the shortcut its command has now, if keys.c knows the command.
  * @param item (id)
  * @return (void)
  */
@@ -3308,8 +3298,7 @@ static void menu_keys(id item) {
 }
 
 /**
- * Have the menu bar show the shortcuts as they are now. All are taken away first: an item with the
- * keys of another one would lose them.
+ * Have the menu bar show the shortcuts as they are now.
  * @return (void)
  */
 void plat_keys_changed(void) {
@@ -3502,8 +3491,7 @@ static void add_place(id menu, Str title, Str url, int cmd) {
 }
 
 /**
- * Append bookmarks to a menu. A folder gets a menu that is filled when it opens: its title says
- * which one it is.
+ * Append bookmarks to a menu.
  * @param menu (id)
  * @param at (int) the first
  * @param end (int) after the last
@@ -4216,8 +4204,7 @@ void plat_reveal(const char* path) {
 }
 
 /**
- * Tell macOS who sent a file, which its question before the first run repeats. Not in runs that a
- * script drives: macOS keeps a list of these for the user.
+ * Tell macOS who sent a file, which its question before the first run repeats.
  * @param path (const char*)
  * @param origin (Str) "https://example.org"
  * @return (bool) false when nothing was done
@@ -4787,8 +4774,7 @@ int plat_run(void) {
 }
 
 /**
- * Say why the browser cannot start. The Finder shows no text of a program, so one that was opened
- * there says it in a window; without that it would seem to do nothing.
+ * Say why the browser cannot start.
  * @param busy (bool) another copy uses the profile, not: it cannot be written
  * @param dir (const char*) the profile
  * @return (void)

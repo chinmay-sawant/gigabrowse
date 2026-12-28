@@ -47,7 +47,7 @@ static void paint_fold(Canvas* c, f32 x, f32 y, bool open, Color col) {
 }
 
 /**
- * Draw the box that switches a declaration off. A checked one shows under the pointer only.
+ * Draw the box that switches a declaration off.
  * @param w (Win*)
  * @param c (Canvas*)
  * @param t (const Theme*)

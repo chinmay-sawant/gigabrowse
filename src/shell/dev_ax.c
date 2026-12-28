@@ -235,7 +235,7 @@ static void name_of(Node* n, Buf* out) {
 }
 
 /**
- * Append the value of a control. A password stays with the page.
+ * Append the value of a control.
  * @param e (Element*)
  * @param out (Buf*)
  * @return (void)

@@ -32,7 +32,7 @@ const InspectPanel* inspect_panel(int pane) {
 bool inspect_beside(const Win* w) { return g_beside && w->w >= 640; }
 
 /**
- * Lay out the buttons and the field of the bar. Panels without room are in the menu of IN_MORE.
+ * Lay out the buttons and the field of the bar.
  * @param v (Inspect*)
  * @return (void)
  */

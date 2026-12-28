@@ -97,8 +97,7 @@ static void ct(const char* type, const char* want) {
 
 /**
  * Not listed: two *.tentative.html about CDATA, where the standard and browsers differ from the
- * test. Reftests: rel=match means the windows-1251 <meta> took effect, rel=mismatch that it did
- * not.
+ * test.
  * @return (void)
  */
 static void charset_dir(void) {

@@ -103,7 +103,7 @@ Pos tree_next(const Tree* t, Pos p) {
 }
 
 /**
- * Move p one entry back; false at the start. The position past the end is a valid start.
+ * Move p one entry back; false at the start.
  * @param t (const Tree*)
  * @param p (Pos*)
  * @return (bool)
@@ -1450,8 +1450,7 @@ void idb_store_rename(Tx* t, Store* s, Str name) {
 }
 
 /**
- * Create an index, as part of t; the caller fills in key path and flags. The undo entry holds the
- * index only: its store lives while the transaction does, since dropped stores are in the log too.
+ * Create an index, as part of t; the caller fills in key path and flags.
  * @param t (Tx*)
  * @param s (Store*)
  * @param name (Str)

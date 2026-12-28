@@ -1051,8 +1051,7 @@ void cache_store(HttpCache* c, const CacheReq* r, int status, Str reason, const 
 }
 
 /**
- * Tell whether the stored value of a field outlives a 304. That describes the stored
- * representation; fields about its own framing or coding do not carry over.
+ * Tell whether the stored value of a field outlives a 304.
  * @param n (Str)
  * @return (bool)
  */

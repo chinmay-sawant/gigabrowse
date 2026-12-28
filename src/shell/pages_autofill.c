@@ -212,8 +212,7 @@ static Str entered(Element* row, const char* cls) {
 }
 
 /**
- * Take over what was entered in a row, or say what is wrong. Cards go the way of those that a form
- * has sent, which looks at the number and the date.
+ * Take over what was entered in a row, or say what is wrong.
  * @param l (Library*)
  * @param row (Element*)
  * @return (void)

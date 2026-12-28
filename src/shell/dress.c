@@ -289,7 +289,7 @@ static void procedure_do(Page* p, Procedure* x, Atom mark) {
 }
 
 /**
- * Carry out all procedures of a document. No script runs until they are through.
+ * Carry out all procedures of a document.
  * @param p (Page*)
  * @param cx (JSContext*)
  * @param ud (void*) Dressed
@@ -315,7 +315,7 @@ static Page* page_with(Browser* b, u32 page, u32 doc) {
 }
 
 /**
- * Let the rules of a document work. Scripts that run after them may end it, and its page with it.
+ * Let the rules of a document work.
  * @param d (Dressed*) a copy
  * @param p (Page*)
  * @param wanted (f64*) when to look again even without a change

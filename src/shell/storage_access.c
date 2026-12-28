@@ -52,8 +52,7 @@ bool follow_barred(const Tab* t) {
 }
 
 /**
- * Keep other sites apart on the site of a tab, or no longer. Its browser keeps the choice, a
- * private one for as long as it runs; other sign-ins have their own.
+ * Keep other sites apart on the site of a tab, or no longer.
  * @param t (const Tab*)
  * @param barred (bool)
  * @return (void)

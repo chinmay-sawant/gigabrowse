@@ -47,8 +47,7 @@ static Kept* kept(const Page* p, bool make) {
 }
 
 /**
- * Tell whether the list that the browser asks about is still good. A page that has changed is read
- * again: often what has changed is not in the list.
+ * Tell whether the list that the browser asks about is still good.
  * @param k (Kept*)
  * @param p (Page*)
  * @param stamp (u64) of the list of the browser

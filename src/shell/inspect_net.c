@@ -189,8 +189,7 @@ static IReq* req_add(Inspect* v, IReq r) {
 }
 
 /**
- * Add a request that has gone out. That for a new page takes those of the page before
- * away, unless they are to be kept.
+ * Add a request that has gone out.
  * @param v (Inspect*)
  * @param p (const Json*)
  * @param main (bool) for the page of the tab
@@ -849,7 +848,7 @@ static void copy_request(Win* w, Inspect* v) {
 }
 
 /**
- * InspectPanel.act. The view of a request that is on show once more goes back to the whole list.
+ * InspectPanel.act.
  * @param w (Win*)
  * @param v (Inspect*)
  * @param id (int)
@@ -883,8 +882,7 @@ static void act(Win* w, Inspect* v, int id) {
 }
 
 /**
- * InspectPanel.place: all of it is the list until a request is chosen. The names of the columns
- * are drawn into the room that is left above the lines.
+ * InspectPanel.place: all of it is the list until a request is chosen.
  * @param v (Inspect*)
  * @param r (Rect)
  * @return (void)

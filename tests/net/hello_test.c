@@ -605,8 +605,7 @@ static bool shake(Net* n, Group* g, bool* again) {
 }
 
 /**
- * Check that a server with ALPS gets its answer before the Finished. That server is OpenSSL, which
- * does not expect one, so the connection ends there.
+ * Check that a server with ALPS gets its answer before the Finished.
  * @param cert (const Cert*)
  * @return (void)
  */
@@ -631,8 +630,7 @@ static void test_settings(const Cert* cert) {
 typedef enum { SOUND, TOO_SHORT, TOO_LONG, HUGE_SIZE, CUT, GARBAGE, DAMAGES } Damage;
 
 /**
- * Check that a certificate packed with Brotli is unpacked, and a damaged one refused. The stream is
- * written by hand: one block of bytes as they are, then the end.
+ * Check that a certificate packed with Brotli is unpacked, and a damaged one refused.
  * @param cert (const Cert*)
  * @param how (Damage)
  * @return (void)
@@ -995,8 +993,7 @@ static int hang_up(SSL* s, int* alert, void* arg) {
 
 /**
  * Check who gets a hello that fits one packet: a server that hangs up on the large one, unless it
- * has answered one before. It does not weaken the keys: a server that knows the better group asks
- * for it, and one that hangs up on the small hello too gets the large one next time.
+ * has answered one before.
  * @param cert (const Cert*)
  * @return (void)
  */
@@ -1110,8 +1107,7 @@ static void test_hammering(const Cert* cert) {
 }
 
 /**
- * Check that a configuration file of OpenSSL, which the environment can name, changes nothing. It
- * would be read by the first use of OpenSSL, such as a random number for a page.
+ * Check that a configuration file of OpenSSL, which the environment can name, changes nothing.
  * @return (void)
  */
 static void test_config(void) {

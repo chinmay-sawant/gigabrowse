@@ -261,8 +261,7 @@ static bool has_site(const FarProcess* pr, Str of, bool top) {
 bool far_speaks_for(const FarProcess* pr, Str of) { return has_site(pr, of, false); }
 
 /**
- * Tell whether a site of a renderer is that of a tab. A site that is only in a frame has cookies
- * and stored data of its own for each site around it, and the renderer gets no others.
+ * Tell whether a site of a renderer is that of a tab.
  * @param pr (const FarProcess*)
  * @param of (Str)
  * @return (bool)
@@ -360,11 +359,11 @@ static void read_headers(Str s, Headers* out) {
 }
 
 /**
- * Start a request of a renderer. False when only one that was taken over would ask for it.
+ * Start a request of a renderer.
  * @param pr (FarProcess*)
  * @param number (u32) of the page
  * @param m (const FmFetch*)
- * @return (bool)
+ * @return (bool) false when only one that was taken over would ask for it
  */
 bool far_fetch(FarProcess* pr, u32 number, const FmFetch* m) {
     const FarWay* way = m->mode == MODE_NAVIGATE ? far_way(pr, number, m->frame, m->url) : NULL;
@@ -505,7 +504,7 @@ void far_give_document(Far* f, NetRequest* r, Str head, Str body, bool done, Str
 
 /**
  * Tell whether a renderer may have what is stored under a key: it is of a site that it speaks for,
- * also inside a page of one. The key as the store has it goes to out.
+ * also inside a page of one.
  * @param pr (const FarProcess*)
  * @param key (Str) "https://a.example" or "https://a.example^https://site.example"
  * @param out (Buf*)
@@ -623,12 +622,11 @@ static bool is_across(Str url, Str top) {
 }
 
 /**
- * Do what a renderer asks about cookies and stored data. False when only one that was taken over
- * would ask.
+ * Do what a renderer asks about cookies and stored data.
  * @param pr (FarProcess*)
  * @param number (u32) of the page
  * @param q (const FmAsk*)
- * @return (bool)
+ * @return (bool) false when only one that was taken over would ask
  */
 bool far_serve(FarProcess* pr, u32 number, const FmAsk* q) {
     Buf out = {0};

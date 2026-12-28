@@ -28,8 +28,7 @@ static void block(Emit* e, Buf* b, const Stmt* s) {
 }
 
 /**
- * Write an assignment as an expression. When the target calls something and is read as well, it is
- * found once and used through a pointer.
+ * Write an assignment as an expression.
  * @param e (Emit*)
  * @param b (Buf*)
  * @param s (const Stmt*)
@@ -100,7 +99,7 @@ static void simple(Emit* e, Buf* b, const Stmt* s) {
 }
 
 /**
- * Write a local declaration. Constants stand wherever they are used.
+ * Write a local declaration.
  * @param e (Emit*)
  * @param b (Buf*)
  * @param d (const Decl*)
@@ -148,7 +147,7 @@ static void continuing(Emit* e, Buf* b, const Stmt* s, u32 id) {
 }
 
 /**
- * Write a loop. Turns are counted in its condition, so that continue counts too.
+ * Write a loop.
  * @param e (Emit*)
  * @param b (Buf*)
  * @param s (const Stmt*)

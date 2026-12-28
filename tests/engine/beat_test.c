@@ -95,7 +95,7 @@ static void spared(void) {
 }
 
 /**
- * Run the tests. The numbers leave room for a computer with other work.
+ * Run the tests.
  * @return (int)
  */
 int main(void) {

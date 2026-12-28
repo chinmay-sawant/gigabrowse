@@ -367,8 +367,7 @@ static u32 skip_removed(const Para* p, u32 i) {
 }
 
 /**
- * X10: gather each isolating run sequence and resolve it. Works on the levels X1-X8 assigned, kept
- * in `given`.
+ * X10: gather each isolating run sequence and resolve it.
  * @param p (Para*)
  * @param given (const u8*)
  * @return (void)

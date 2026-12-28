@@ -106,7 +106,7 @@ SwVersion* sw_version_ref(SwVersion* v) {
 }
 
 /**
- * Drop a reference to a version; the last one ends it. NULL is allowed.
+ * Drop a reference to a version; the last one ends it.
  * @param v (SwVersion*)
  * @return (void)
  */
@@ -410,8 +410,7 @@ Net* sw_socket(WebInbox* host, u64 version, Str url, Str* top, u8* beyond) {
 }
 
 /**
- * Return when an event has lasted too long. One whose answer a page is still reading never does: a
- * film or a stream of news may take hours.
+ * Return when an event has lasted too long.
  * @param p (const SwPending*)
  * @return (f64) on the clock of now_ms, or INFINITY
  */

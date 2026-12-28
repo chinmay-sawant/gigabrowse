@@ -496,8 +496,7 @@ typedef struct Left {
 } Left;
 
 /**
- * Reads the residue of a macroblock into coef[25][16]. Sets bits of *has for blocks with something
- * to add.
+ * Reads the residue of a macroblock into coef[25][16].
  * @param d (Vp8*)
  * @param b (Bool*)
  * @param q (const Quant*)
@@ -1018,8 +1017,7 @@ static inline u32 yuv(int y, int u, int v) {
 }
 
 /**
- * Do the same for 16 pixels. The products and sums are those of yuv() in 16 bits: none exceeds
- * them, and what would be below 0 stays at 0.
+ * Do the same for 16 pixels.
  * @param o (u32*)
  * @param y (U8x16)
  * @param u (U8x16)

@@ -343,8 +343,7 @@ static void dump_rest(const Box* b, Buf* o) {
 }
 
 /**
- * Compare two dumps. Numbers may differ in the last place shown: places on the page are kept, and
- * how a sum is rounded depends on where on the page the boxes were before.
+ * Compare two dumps.
  * @param a (Str) ends with a zero byte, as b
  * @param b (Str)
  * @return (bool)

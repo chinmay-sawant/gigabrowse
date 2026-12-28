@@ -83,7 +83,6 @@ static bool sticks(const LBox* b, const LBox* s) {
 
 /**
  * Answer how far a scroll container is scrolled and, for a view timeline, where its subject is.
- * Offsets count from where scrolling starts, which may be the right or the lower end.
  * @param L (const Layout*)
  * @param q (const TimelineQuery*)
  * @param o (ScrollSpan*)

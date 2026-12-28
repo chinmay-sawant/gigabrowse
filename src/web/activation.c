@@ -165,8 +165,7 @@ void* web_pre_activation(Web* w, Element* e, WebEvent* ev) {
 }
 
 /**
- * Let the page act on a link or picker element that is in the document. A link that a script made
- * works without, and so does a file input: that is how pages save and open files.
+ * Let the page act on a link or picker element that is in the document.
  * @param w (Web*)
  * @param e (Element*)
  * @param ev (WebEvent*)

@@ -176,8 +176,7 @@ static void lose(Gpu* g, const char* why) {
 }
 
 /**
- * Take the answer to the last batch, if it comes within so many milliseconds. A child that is
- * silent for too long is given up.
+ * Take the answer to the last batch, if it comes within so many milliseconds.
  * @param g (Gpu*)
  * @param ms (int)
  * @return (void)
@@ -211,7 +210,7 @@ static void settle(Gpu* g, int ms) {
 }
 
 /**
- * Wait for the answer to the last batch. One that still works after so long is given up as well.
+ * Wait for the answer to the last batch.
  * @param g (Gpu*)
  * @return (void)
  */

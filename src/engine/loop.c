@@ -179,8 +179,7 @@ f64 page_next_wake(Page* p) {
 
 /**
  * Collect garbage once nothing has run for a while: a page at rest does not allocate, so what its
- * start left behind would stay for as long as it is open. What a page held that is gone counts as
- * old, not as fresh, and the next one may never rest: that has a time limit.
+ * start left behind would stay for as long as it is open.
  * @param b (Browser*)
  * @param now (f64)
  * @param worked (bool) something ran just now
@@ -261,7 +260,7 @@ static bool loaded_whole(const Page* p) { return !view_incomplete(p->v); }
 
 /**
  * Work out when the next frame of a tab is due: with the beat of its screen, right after a picture
- * was taken, so that the next one shows it. A page that needs most of a beat gets every other one.
+ * was taken, so that the next one shows it.
  * @param p (Page*)
  * @param start (f64) of the frame that is over
  * @param end (f64)

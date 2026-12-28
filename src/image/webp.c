@@ -52,7 +52,7 @@ static bool open_file(Str d, Chunks* c) {
 }
 
 /**
- * Alpha plane of w x h bytes, or NULL. Rows that are missing are opaque.
+ * Alpha plane of w x h bytes, or NULL.
  * @param c (const Chunk*)
  * @param w (int)
  * @param h (int)

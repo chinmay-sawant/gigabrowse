@@ -98,8 +98,7 @@ void px_free(u32* px, size_t mapped) {
 }
 
 /**
- * Give blocks back to the system that nobody has asked for in a while. Blocks are only kept once
- * this has been called, which then has to go on when surface_spares_wake() says so.
+ * Give blocks back to the system that nobody has asked for in a while.
  * @param now (f64)
  * @return (void)
  */

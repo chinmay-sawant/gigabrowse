@@ -21,8 +21,7 @@ static inline void built_program(const char* test, const char* name, char* out, 
 }
 
 /**
- * Copy the test itself. Where programs are signed the copy is signed so that it cannot run code it
- * wrote, or only as a compiler may.
+ * Copy the test itself.
  * @param test (const char*)
  * @param suffix (const char*) of the name: see find_program in process.c
  * @return (bool)

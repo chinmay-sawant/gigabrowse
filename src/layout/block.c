@@ -68,14 +68,13 @@ static void take_baseline(LBox* b, f32 y, f32 b1, f32 b2) {
 }
 
 /**
- * Adds the margins that end up above c's border edge to *out. True when c collapses through (all
- * its margins are then in *out).
+ * Adds the margins that end up above c's border edge to *out.
  * @param L (Layout*)
  * @param c (LBox*)
  * @param edge (f32)
  * @param bfc (const Bfc*)
  * @param out (Strut*)
- * @return (bool)
+ * @return (bool) true when c collapses through (all its margins are then in *out)
  */
 static bool peek(Layout* L, LBox* c, f32 edge, const Bfc* bfc, Strut* out) {
     if (c->peek_gen == L->gen && c->peek_w == edge) {
@@ -131,7 +130,7 @@ static bool peek(Layout* L, LBox* c, f32 edge, const Bfc* bfc, Strut* out) {
 }
 
 /**
- * css-align-3 6.1: justify-self on blocks. The parent's justify-items stands in for auto.
+ * css-align-3 6.1: justify-self on blocks.
  * @param F (const Flow*)
  * @param c (const LBox*)
  * @return (Align)
@@ -1506,8 +1505,7 @@ static void wrapper_layout(Layout* L, LBox* b, Inner* in) {
 }
 
 /**
- * A percentage on a column makes the table wide: 20% for 50px ask for 250px. Not where the
- * available width is not known in the end: tables in cells, and flex and grid items.
+ * A percentage on a column makes the table wide: 20% for 50px ask for 250px.
  * @param w (const LBox*)
  * @return (bool)
  */

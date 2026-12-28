@@ -208,8 +208,7 @@ typedef struct ExtWire {
 } ExtWire;
 
 /**
- * Number a port. Contexts are in several processes that know nothing of each other, so theirs is a
- * part of it; it is a whole number in JavaScript too.
+ * Number a port.
  * @param ctx (u32) that opens it
  * @param i (u32) counts the ports of this context
  * @return (u64)

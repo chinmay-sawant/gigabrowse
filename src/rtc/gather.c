@@ -75,8 +75,7 @@ static bool begin_lookup(RtcLink* k, Str host, Found f) {
 }
 
 /**
- * Look for the address behind the name of a candidate. That is a question to everybody in the
- * network, so it waits until rtc_gather has said that we may connect.
+ * Look for the address behind the name of a candidate.
  * @param k (RtcLink*) locked
  * @param host (Str) of mDNS
  * @param prio (u32)

@@ -223,8 +223,7 @@ static bool names_account(Element* e) {
 bool login_field(Element* e) { return control_type(e) == CTL_PASSWORD || names_account(e); }
 
 /**
- * Tell whether a field asks for a one-time code. Its name counts only when no more than a code fits
- * into it, or it is one for digits.
+ * Tell whether a field asks for a one-time code.
  * @param e (Element*)
  * @return (bool)
  */
@@ -543,8 +542,7 @@ static size_t code_fields(View* v, Element* first, size_t want, Element** to) {
 }
 
 /**
- * Type a one-time code into the field that has the focus. When that takes one character, as the
- * first of a row of them does, each of the fields after it gets one, too.
+ * Type a one-time code into the field that has the focus.
  * @param top (Page*)
  * @param s (const LoginSpot*) what the user was looking at when he chose
  * @param code (Str)
@@ -741,8 +739,7 @@ static bool asks(View* v, Str pass) {
 }
 
 /**
- * Tell what came of a sign-in: a page that asks for the password again has refused it. A form that
- * went away before anything was requested was closed, not sent.
+ * Tell what came of a sign-in: a page that asks for the password again has refused it.
  * @param top (Page*)
  * @param s (const LoginSent*)
  * @return (LoginResult)

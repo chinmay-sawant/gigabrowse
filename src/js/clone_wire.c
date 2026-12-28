@@ -62,7 +62,7 @@ static bool number(Walk* w, u64 most, u64* out) {
 }
 
 /**
- * Go over a double. A NaN could stand for an address in a value: only the common one stays.
+ * Go over a double.
  * @param w (Walk*)
  * @return (bool)
  */

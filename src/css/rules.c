@@ -89,8 +89,7 @@ static Layer* layer_at(Builder* b, Layer* in, Atom dotted) {
 }
 
 /**
- * Nested layers come before what sits directly in their parent. Depth is bounded by rule nesting
- * and name length, so walk with a stack.
+ * Nested layers come before what sits directly in their parent.
  * @param b (Builder*)
  * @return (void)
  */
@@ -416,8 +415,7 @@ static void add_flat(Builder* b, struct SheetRules* f) {
 }
 
 /**
- * Add the rules of one of the sheets of an index. The second time they are kept in the sheet, so
- * that a page which adds one sheet after another does not go over all rules each time.
+ * Add the rules of one of the sheets of an index.
  * @param b (Builder*)
  * @param s (Sheet*)
  * @return (void)
@@ -524,9 +522,7 @@ void index_features(RuleIndex* ix, RuleIndex* was, const RuleRef** fresh, u32 go
 }
 
 /**
- * File each rule whose subject has several classes under the one fewest rules ask for. Sheets made
- * by tools join a class that every element has to thousands of others (`.dir.a1`, `.dir.a2`), and
- * under the first class each element would be tested against all of them.
+ * File each rule whose subject has several classes under the one fewest rules ask for.
  * @param b (Builder*)
  * @return (void)
  */

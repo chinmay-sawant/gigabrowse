@@ -82,9 +82,9 @@ WEB_EXPOSE(GPUBufferUsage, GPUMapMode, GPUTextureUsage, GPUShaderStage, GPUColor
 WEB_EXPOSE(VideoFrame, GPUExternalTexture)
 
 /**
- * Return the process of a page, a new one if there is none that lives. NULL: none can be had.
+ * Return the process of a page, a new one if there is none that lives.
  * @param w (Web*)
- * @return (WgShare*)
+ * @return (WgShare*) NULL: none can be had
  */
 WgShare* wg_share_of(Web* w) {
     for (size_t i = 0; i < g_shares.n; i++)
@@ -715,7 +715,7 @@ void web_webgpu_shutdown(Web* w) {
 static bool g_on;
 
 /**
- * Offer WebGPU to pages that are opened from now on, or no longer. It is off unless asked for.
+ * Offer WebGPU to pages that are opened from now on, or no longer.
  * @param on (bool)
  * @return (void)
  */

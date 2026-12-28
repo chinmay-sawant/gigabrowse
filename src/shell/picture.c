@@ -144,7 +144,7 @@ static void reveal(Win* w) {
 }
 
 /**
- * Give the file of a finished picture its name. A private one kept no other file off it meanwhile.
+ * Give the file of a finished picture its name.
  * @param s (Shot*)
  * @return (bool)
  */

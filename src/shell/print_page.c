@@ -447,7 +447,7 @@ static void read_paper(Printing* q) {
 }
 
 /**
- * Take over what all controls say. What a user is likely to want again is kept.
+ * Take over what all controls say.
  * @param q (Printing*)
  * @return (void)
  */

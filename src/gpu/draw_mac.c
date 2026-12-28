@@ -71,9 +71,7 @@ static id* cached(void* list, const void* key, size_t n, bool* found) {
 }
 
 /**
- * Compile a text of Metal's language, in the version that the system takes by itself: only for
- * that one it has its own headers ready, and for others the compiler wants to write files, which a
- * confined process cannot have it do.
+ * Compile Metal source in the system's default version, the only one that needs no files.
  * @param c (Chip*)
  * @param text (const char*)
  * @param n (size_t)
@@ -620,8 +618,7 @@ static id sampler(Chip* c, const GpuSampler* s) {
 /* clang-format on */
 
 /**
- * Give a draw its textures. What has none is told by a number of the texture; its kind is in the
- * place of the levels then.
+ * Give a draw its textures.
  * @param c (Chip*)
  * @param e (id)
  * @return (void)

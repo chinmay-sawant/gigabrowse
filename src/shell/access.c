@@ -233,8 +233,7 @@ static int find_stop(const HitIds* v, HitId h) {
 }
 
 /**
- * Move the keyboard to the control after or before another. The list of tabs counts as one, which
- * is entered at the active tab; past the last control comes the page.
+ * Move the keyboard to the control after or before another.
  * @param w (Win*)
  * @param from (HitId)
  * @param by (int) 1 or -1
@@ -503,8 +502,7 @@ bool access_menu(Win* w) {
 }
 
 /**
- * List the parts of the window that F6 goes around, from the page on. A message with a button comes
- * right after the part that had the keyboard when F6 was first pressed.
+ * List the parts of the window that F6 goes around, from the page on.
  * @param w (Win*) with tabs
  * @param out (HitId*) room for REGIONS
  * @return (int) how many

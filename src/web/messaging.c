@@ -545,10 +545,9 @@ static WSeq ports_of(WCall* w, JSValue m) {
 
 /**
  * A port goes to another thread: the pair becomes a link, with the messages that wait at this end.
- * NULL: threw, or (nothing pending) already moved.
  * @param w (WCall*)
  * @param port (void*)
- * @return (void*)
+ * @return (void*) NULL: threw, or (nothing pending) already moved
  */
 void* web_port_detach(WCall* w, void* port) {
     Port *p = port, *o = port_of(p->peer);

@@ -60,12 +60,12 @@ void ly_merged_free(Layout* L) {
 }
 
 /**
- * Create a layout that observes d; everything is borrowed. Free it with layout_free().
+ * Create a layout that observes d; everything is borrowed.
  * @param d (Document*)
  * @param se (StyleEngine*)
  * @param fs (FontSet*)
  * @param h (const LayoutHooks*)
- * @return (Layout*)
+ * @return (Layout*) free it with layout_free()
  */
 Layout* layout_new(Document* d, StyleEngine* se, FontSet* fs, const LayoutHooks* h) {
     Layout* L = xcalloc(1, sizeof *L);
@@ -221,7 +221,7 @@ Box* box_of(Node* n) { return n ? n->box : NULL; }
 
 /**
  * Scrollbars of overflow: auto show up only after a first layout; adding one may need another
- * round. Taking one away is tried in the first round only, so that this ends.
+ * round.
  * @param L (Layout*)
  * @param round (int)
  * @return (bool)

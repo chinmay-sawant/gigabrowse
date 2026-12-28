@@ -132,8 +132,7 @@ static bool len_same(Len a, Len b) {
 }
 
 /**
- * Report whether two styles have the same transform functions. The matrix that is written out does
- * not tell: percentages have no size in it.
+ * Report whether two styles have the same transform functions.
  * @param a (const ComputedStyle*)
  * @param b (const ComputedStyle*)
  * @return (bool)
@@ -1890,12 +1889,12 @@ static bool put_shorthand(const ComputedStyle* cs, int sh, const UsedValues* u, 
 void style_put_timing(Buf* b, const Timing* t) { put_timing(b, t); }
 
 /**
- * Append a longhand's resolved value in unzoomed px; `u` may be NULL. False if it has none.
+ * Append a longhand's resolved value in unzoomed px; `u` may be NULL.
  * @param cs (const ComputedStyle*)
  * @param prop (int)
  * @param u (const UsedValues*)
  * @param b (Buf*)
- * @return (bool)
+ * @return (bool) false if it has none
  */
 bool style_put_prop(const ComputedStyle* cs, int prop, const UsedValues* u, Buf* b) {
     const f64 was = zoomed;

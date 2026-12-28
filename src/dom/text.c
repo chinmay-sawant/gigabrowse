@@ -66,8 +66,7 @@ size_t text_len16(const Text* t) {
 }
 
 /**
- * Byte position of a UTF-16 offset. *split: the offset falls inside a surrogate pair, and the
- * position is that of the 4-byte character.
+ * Byte position of a UTF-16 offset.
  * @param t (const Text*)
  * @param off (size_t)
  * @param split (bool*)
@@ -94,7 +93,7 @@ static size_t byte_pos(const Text* t, size_t off, bool* split) {
 }
 
 /**
- * One half of the 4-byte character at s[0]. Returns its length in bytes.
+ * One half of the 4-byte character at s[0].
  * @param b (Buf*)
  * @param s (Str)
  * @param high (bool)
@@ -255,7 +254,7 @@ static const char* skip_ws(const char* p, const char* e) {
 }
 
 /**
- * p is after '&'. Returns NULL unless it is a character reference or a predefined entity.
+ * p is after '&'.
  * @param p (const char*)
  * @param e (const char*)
  * @param out (Buf*)

@@ -46,7 +46,7 @@ static char* js_host_resolve(Str referrer, Str spec) {
 }
 
 /**
- * Load a module and all it imports. JS_EXCEPTION when a file is missing or does not parse.
+ * Load a module and all it imports.
  * @param cx (JSContext*)
  * @param path (const char*)
  * @param type (Str)

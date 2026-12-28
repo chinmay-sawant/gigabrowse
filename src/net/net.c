@@ -249,7 +249,7 @@ void net_preconnect(Net* n, const NetFetch* f) {
 }
 
 /**
- * Stop a request without further callbacks; the handle is gone. NULL is allowed.
+ * Stop a request without further callbacks; the handle is gone.
  * @param r (NetRequest*)
  * @return (void)
  */
@@ -499,8 +499,7 @@ Str net_user_agent(Net* n) { return str_c(n->user_agent); }
 bool net_gpc(const Net* n) { return n->gpc; }
 
 /**
- * Dispatch the waiting events within a time budget; true when there were any. One at a time, so
- * that a callback may itself poll (nested loops) and still see everything in order.
+ * Dispatch the waiting events within a time budget; true when there were any.
  * @param n (Net*)
  * @return (bool)
  */
@@ -595,9 +594,8 @@ void net_set_blob_resolver(Net* n, bool (*fn)(void*, Str, Buf*, Buf*), void* ud)
 }
 
 /**
- * Forget the passwords that a site was given through HTTP authentication, what the caches hold of
- * it, that it insists on https, what its last answers bring and the connections that are open;
- * network thread only.
+ * Forget a site's HTTP passwords, cached answers, https pins and open connections; network thread
+ * only.
  * @param n (Net*)
  * @param site (Str) empty for every site
  * @return (void)
@@ -830,7 +828,7 @@ Net* net_new(const NetConfig* cfg) {
 }
 
 /**
- * Cancel everything without callbacks, join the network thread and free. NULL is allowed.
+ * Cancel everything without callbacks, join the network thread and free.
  * @param n (Net*)
  * @return (void)
  */
@@ -1060,8 +1058,7 @@ bool cookies_tool_set(Net* n, const Url* u, Str top, Str line) {
 }
 
 /**
- * Delete all cookies, or the HTTP and preflight caches; the caches follow a moment later. With the
- * cookies go session tickets and open connections, for they name the browser just as well.
+ * Delete all cookies, or the HTTP and preflight caches; the caches follow a moment later.
  * @param n (Net*)
  * @param cookies (bool)
  * @param cache (bool)
@@ -1080,7 +1077,7 @@ void net_clear_data(Net* n, bool cookies, bool cache) {
 
 /**
  * Forget what else signs the user in at a site, or shows them pages as if they were: remembered
- * HTTP authentication and cached files. It is done before any request that is made after this.
+ * HTTP authentication and cached files.
  * @param n (Net*)
  * @param site (Str) registrable domain, or a host without one; empty for every site
  * @return (void)
@@ -1163,7 +1160,7 @@ bool net_key_of_site(Str key, Str site) {
 
 /**
  * Count the cookies of a site; drop deletes them too, and with them session tickets and open
- * connections as net_clear_data does. Those of all sites, for they cost others a handshake only.
+ * connections as net_clear_data does.
  * @param n (Net*)
  * @param site (Str)
  * @param drop (bool)
@@ -1278,7 +1275,6 @@ Str net_profile_dir(const Net* n) { return n->profile_dir ? str_c(n->profile_dir
 
 /**
  * Cut the number of the browser off a key that names a file: it is another one at the next start.
- * The number of a tab goes too: another one takes over what is stored.
  * @param n (const Net*)
  * @param key (Str*)
  * @return (void)
@@ -1376,7 +1372,7 @@ bool store_load(Net* n, Str origin, Map* out) {
 }
 
 /**
- * Replace the stored map of an origin; an empty map deletes its file. Values are Str*.
+ * Replace the stored map of an origin; an empty map deletes its file.
  * @param n (Net*)
  * @param origin (Str)
  * @param m (const Map*)

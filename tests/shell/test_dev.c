@@ -158,7 +158,7 @@ static int number_after(const char* part) {
 
 /**
  * The tree for assistive technology: roles, names and states, all of it and by query; a password is
- * not in it. Content that a tool sets keeps the window.
+ * not in it.
  * @param w (Win*)
  * @return (void)
  */

@@ -427,7 +427,7 @@ static void remote(JSContext* cx, int ctx, JSValue v, const DevShape* how, Buf* 
 }
 
 /**
- * Append a value as a RemoteObject. No breakpoint stops what a page has run for that.
+ * Append a value as a RemoteObject.
  * @param cx (JSContext*)
  * @param ctx (int) the number of its context
  * @param v (JSValue)
@@ -1293,8 +1293,7 @@ static void on_kept(void* ud, Page* p) {
 }
 
 /**
- * WebWatch: a request is about to go out. Tell who wants it: a script, with the functions at work,
- * or the document, with the line its parser is at.
+ * WebWatch: a request is about to go out.
  * @param ud (void*)
  * @param w (Web*)
  * @param p (Page*)

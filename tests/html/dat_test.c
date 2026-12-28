@@ -11,7 +11,7 @@ typedef struct Case {
 static int ran, failed, verbose;
 
 /**
- * Sections: "#name\n" lines. A case ends before the next "#data" that follows a blank line.
+ * Sections: "#name\n" lines.
  * @param s (Str*)
  * @return (Str)
  */

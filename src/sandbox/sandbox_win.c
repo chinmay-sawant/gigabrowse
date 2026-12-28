@@ -88,8 +88,7 @@ static void let_run(const char* program) {
 }
 
 /**
- * Let a child at its own token and at the objects it makes. The defaults may name only the
- * administrators, whom its token no longer counts among its groups.
+ * Let a child at its own token and at the objects it makes.
  * @param token (HANDLE)
  * @param container (PSID)
  * @return (bool)
@@ -116,8 +115,7 @@ static bool let_itself(HANDLE token, PSID container) {
 }
 
 /**
- * Make a copy of our token without privileges, whose groups can only forbid. Everyone, Users and
- * this session still count: system libraries belong to those.
+ * Make a copy of our token without privileges, whose groups can only forbid.
  * @return (HANDLE)
  */
 static HANDLE weak_token(void) {
@@ -183,7 +181,7 @@ static HANDLE new_job(SbKind kind) {
 }
 
 /**
- * Write the mitigation policies of a kind. The second number has what older systems do not know.
+ * Write the mitigation policies of a kind.
  * @param kind (SbKind)
  * @param out (DWORD64[2])
  * @return (void)
@@ -421,8 +419,7 @@ static u32 layers_in_force(void) {
 }
 
 /**
- * Take the last rights away and see what holds. What the browser asked for and this system does not
- * have shows here, and sandbox_ready refuses the child.
+ * Take the last rights away and see what holds.
  * @param e (const SbEnter*)
  * @param layers (u32*)
  * @return (bool)

@@ -166,8 +166,7 @@ static Str finish(Mod* m) {
 }
 
 /**
- * A module of n functions; f, the last, calls the one before. The bodies are long enough for
- * several threads.
+ * A module of n functions; f, the last, calls the one before.
  * @param n (u32)
  * @param bad (u32) the function that is not valid, or n
  * @return (Str)

@@ -166,7 +166,7 @@ static void t_back(Page* p) {
 
 /**
  * Check when there is none: other origins, documents that do not want it, addresses that the user
- * types, reloads, and pages that take too long. Other origins are not told of either.
+ * types, reloads, and pages that take too long.
  * @param p (Page*)
  * @return (void)
  */

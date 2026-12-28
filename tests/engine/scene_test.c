@@ -90,7 +90,7 @@ static void view(int w, int h, f32 dpr) {
 }
 
 /**
- * Have the renderer paint, as its loop does. The browser is looking, so nothing is sent.
+ * Have the renderer paint, as its loop does.
  * @return (void)
  */
 static void paint(void) {

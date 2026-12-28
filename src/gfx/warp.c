@@ -95,8 +95,7 @@ static inline U16x4 mix_across(U16x4 l, U16x4 r, U16x4 f) {
 
 /**
  * Mix the four neighbouring pixels at each of the places i to i + 3: the upper two with those below
- * them, then left and right. The weights never leave the vectors, as moving them there one by one
- * takes longer than all the rest.
+ * them, then left and right.
  * @param s (const Surface*)
  * @param k (const Look*)
  * @param i (int)
@@ -240,7 +239,7 @@ static void warp_band(void* ctx, int i) {
 }
 
 /**
- * Draw a picture through a homography. It needs a border of one pixel that is not shown.
+ * Draw a picture through a homography.
  * @param c (Canvas*) its transform does not count, its clip does
  * @param s (const Surface*)
  * @param h (const f64[9]) 3 by 3, by rows: from device px to px of s

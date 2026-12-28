@@ -61,7 +61,7 @@ static void show(const char* what, Times t, f64 limit) {
 }
 
 /**
- * `depth` elements, each in the one before. The parser would not nest like that; scripts can.
+ * `depth` elements, each in the one before.
  * @param name (const char*)
  * @param style (const char*)
  * @param depth (int)

@@ -582,7 +582,7 @@ static JSValue parse_latin1(Parse* p) { return parse_text(p, false); }
 static JSValue parse_utf16(Parse* p) { return parse_text(p, true); }
 
 /**
- * Parse a string value; *record gets its parse record unless NULL. JS_EXCEPTION on failure.
+ * Parse a string value; *record gets its parse record unless NULL.
  * @param cx (JSContext*)
  * @param text (JSValue)
  * @param record (JSValue*)

@@ -663,7 +663,7 @@ static void fontset_touch(FontSet* fs, Atom family) {
 }
 
 /**
- * Add a web font face, font NULL while it loads; ranges are copied. Returns its id.
+ * Add a web font face, font NULL while it loads; ranges are copied.
  * @param fs (FontSet*)
  * @param family (Str)
  * @param wmin (int)

@@ -14,12 +14,12 @@ static Mat matrix_of(PdfFile* d, Obj o) {
 }
 
 /**
- * Read a rectangle entry with its corners put in order. False when it is missing.
+ * Read a rectangle entry with its corners put in order.
  * @param d (PdfFile*)
  * @param o (Obj)
  * @param key (const char*)
  * @param r (Rect*)
- * @return (bool)
+ * @return (bool) false when it is missing
  */
 bool pdf_rect(PdfFile* d, Obj o, const char* key, Rect* r) {
     f32 v[4];
@@ -309,7 +309,7 @@ static void to_alpha(PdfFile* d, Surface* s, bool luminosity, Obj transfer) {
 }
 
 /**
- * Note the mask of the state from now on, null for none. The layer gets the blend mode.
+ * Note the mask of the state from now on, null for none.
  * @param r (Render*)
  * @param mask (Obj)
  * @return (void)

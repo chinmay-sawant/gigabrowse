@@ -19,8 +19,7 @@ bool dev_can(const Tab* t) {
 }
 
 /**
- * Tell whether tools may see a tab. One in a private window is seen by our inspector only, after
- * the user has opened that on it.
+ * Tell whether tools may see a tab.
  * @param t (const Tab*)
  * @return (bool)
  */
@@ -81,7 +80,7 @@ bool dev_wanted(const Page* p) {
 }
 
 /**
- * DocumentHooks: something happened to a document. Those in renderers are told of by these.
+ * DocumentHooks: something happened to a document.
  * @param b (Browser*)
  * @param p (Page*)
  * @param phase (DocPhase)

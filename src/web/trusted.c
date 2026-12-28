@@ -427,8 +427,7 @@ bool web_trust(WCall* w, WebTrust kind, Str sink, Str* s) {
 
 /**
  * Finish the conversion of an argument that may be a Trusted Type: from now on it is a string, and
- * .trusted tells what it was. Plain strings are held against the page's policy where the type names
- * one kind; for others the function does it that is called.
+ * .trusted tells what it was.
  * @param w (WCall*)
  * @param t (const WebType*) a union
  * @param v (WVal*)
@@ -616,8 +615,7 @@ static bool all_trusted(JSContext* cx, const JSEvalAsk* ask) {
 }
 
 /**
- * Hold a string for eval() or a Function constructor against the page's policy. The default policy
- * can let it pass but not change it.
+ * Hold a string for eval() or a Function constructor against the page's policy.
  * @param w (Web*)
  * @param ask (const JSEvalAsk*)
  * @return (bool)

@@ -359,8 +359,7 @@ static bool rel_has(Str rel, Str want) {
 }
 
 /**
- * Tell whether a link may have its address fetched, as csp_peek does. Another site gets no prefetch
- * from a discreet page: nobody asked for the next page yet, and its site would know.
+ * Tell whether a link may have its address fetched, as csp_peek does.
  * @param v (View*)
  * @param t (const Tag*)
  * @param el (const Element*) or NULL
@@ -377,8 +376,7 @@ static int hint_allowed(View* v, const Tag* t, const Element* el, Str dest, Str 
 }
 
 /**
- * Open a connection to the server that a <link rel=preconnect> names; does nothing for others. A
- * discreet page gets none to another site: that would hear of the visit even if it is never asked.
+ * Open a connection to the server that a <link rel=preconnect> names; does nothing for others.
  * @param v (View*)
  * @param t (const Tag*)
  * @return (void)
@@ -817,8 +815,7 @@ static bool scan_markup(View* v, Str s, size_t* at, int* picture) {
 }
 
 /**
- * Looks at what came since the last time. A rough tokenizer: it only has to be right about what is
- * markup and what is not.
+ * Looks at what came since the last time.
  * @param v (View*)
  * @return (void)
  */

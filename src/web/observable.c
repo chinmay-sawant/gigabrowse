@@ -668,11 +668,11 @@ static bool open_iterator(Flow* f, JSValue src) {
 }
 
 /**
- * 1: *v is the next value. 0: at the end. -1: threw.
+ * 1: *v is the next value.
  * @param cx (JSContext*)
  * @param r (JSValue)
  * @param v (JSValue*)
- * @return (int)
+ * @return (int) 0: at the end. -1: threw
  */
 static int step(JSContext* cx, JSValue r, JSValue* v) {
     if (js_is_exception(r))

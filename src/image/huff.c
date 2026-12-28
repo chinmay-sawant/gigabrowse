@@ -41,7 +41,7 @@ void huff_single(HuffPool* pool, u16 sym, Huff* out) {
 }
 
 /**
- * Append the table of a canonical code; false when over- or under-subscribed. See bits.h.
+ * Append the table of a canonical code; false when over- or under-subscribed.
  * @param pool (HuffPool*)
  * @param lens (const u8*)
  * @param n (int)

@@ -772,8 +772,7 @@ static bool send_groups(WgEncoder* e) {
 }
 
 /**
- * Check that the buffers are as large as the pipeline needs them. Shaders count on that, and two
- * pipelines with one layout may differ in it.
+ * Check that the buffers are as large as the pipeline needs them.
  * @param e (WgEncoder*)
  * @return (bool)
  */

@@ -114,8 +114,7 @@ void page_selection(Page* p, DomPoint* anchor, DomPoint* focus) {
 }
 
 /**
- * Set the selection and repaint, without telling script. A node of another document, which could go
- * unseen, leaves it empty.
+ * Set the selection and repaint, without telling script.
  * @param v (View*)
  * @param a (DomPoint)
  * @param f (DomPoint)
@@ -1033,8 +1032,7 @@ static DomPoint line_end_target(View* v, Str cmd, Element* host) {
 }
 
 /**
- * Move the caret or extend the selection. The names are AppKit's: move<what>, plus
- * AndModifySelection to extend.
+ * Move the caret or extend the selection.
  * @param v (View*)
  * @param cmd (Str)
  * @param host (Element*) NULL outside of an editor, where there is no caret to move

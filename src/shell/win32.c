@@ -63,7 +63,7 @@ static void show(Win* w, Rect d) {
 }
 
 /**
- * Draw a frame of a window. Its App is at work from now on.
+ * Draw a frame of a window.
  * @param w (Win*)
  * @return (void)
  */
@@ -303,7 +303,7 @@ void plat_turn(void) {
 
 /**
  * Tell whether a key that went down is a way to leave a page: Escape, F5, or Control or Alt with a
- * key that closes, loads again or goes back. Of a combination the queue shows the first key only.
+ * key that closes, loads again or goes back.
  * @param key (WPARAM)
  * @return (bool)
  */
@@ -323,7 +323,7 @@ static bool leaves(WPARAM key) {
 
 /**
  * Look, while a script keeps the main thread, whether the user has pressed a key or the mouse in
- * the meantime. The messages stay in their queue, and what other programs send is not handled.
+ * the meantime.
  * @return (int) WAITS_
  */
 int plat_user_waits(void) {
@@ -379,8 +379,7 @@ static int stuck_message(const MSG* m, bool* keep) {
 }
 
 /**
- * Hand the keys and clicks that came to the notice about a stuck page. Only messages of input are
- * looked at, and what other programs send is not handled.
+ * Hand the keys and clicks that came to the notice about a stuck page.
  * @param w (Win*)
  * @return (int) STUCK_
  */
@@ -452,8 +451,7 @@ static int border_of(HWND hwnd) {
 }
 
 /**
- * WM_NCCALCSIZE: our picture has the place of the title bar. The other borders stay, so that the
- * window keeps its shadow, and the edges that are grabbed beside it.
+ * WM_NCCALCSIZE: our picture has the place of the title bar.
  * @param p (PWin*)
  * @param lp (LPARAM) the frame, which becomes the client area
  * @return (LRESULT)
@@ -483,8 +481,7 @@ static LRESULT client_area(PWin* p, LPARAM lp) {
 }
 
 /**
- * WM_NCHITTEST: tell what a point is to the system. It moves the window by its title bar, and shows
- * its choice of places over the button that maximizes.
+ * WM_NCHITTEST: tell what a point is to the system.
  * @param p (PWin*)
  * @param lp (LPARAM)
  * @return (LRESULT)

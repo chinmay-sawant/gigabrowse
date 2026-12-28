@@ -122,7 +122,7 @@ WEB_GET(GPUBuffer, mapState) {
 }
 
 /**
- * Take the memory that script has of a buffer away from it. What it wrote goes to the chip.
+ * Take the memory that script has of a buffer away from it.
  * @param b (WgBuffer*)
  * @return (void)
  */
@@ -296,7 +296,7 @@ WEB_OP(GPUBuffer, destroy) {
 }
 
 /**
- * Find the bytes of script that a write takes. Offset and size count elements of typed arrays.
+ * Find the bytes of script that a write takes.
  * @param w (WCall*)
  * @param data (const WVal*)
  * @param from (u64)

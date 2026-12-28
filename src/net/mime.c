@@ -393,8 +393,7 @@ static bool is_webm(Str s) {
 }
 
 /**
- * Return the length of the MPEG layer III frame whose header is at p, or 0. (The standard's rate
- * table selection has MPEG 1 and 2 swapped.)
+ * Return the length of the MPEG layer III frame whose header is at p, or 0.
  * @param p (const u8*)
  * @return (size_t)
  */

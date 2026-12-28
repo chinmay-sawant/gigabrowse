@@ -143,9 +143,9 @@ Pointer* pointer_of(Page* p);
 static inline Ui* ui_of(View* v) { return v->ui; }
 
 /**
- * Pin an element so that it survives script, and return it; pair with drop. NULL is allowed.
+ * Pin an element so that it survives script, and return it; pair with drop.
  * @param e (Element*)
- * @return (Element*)
+ * @return (Element*) NULL is allowed
  */
 static inline Element* keep(Element* e) {
     if (e)

@@ -222,7 +222,7 @@ static u32 use_wide(Jit* j, u32 r, u32 tmp) {
 
 /**
  * Compile an addition or subtraction of integers, or a product with a small number, of which only
- * the low 32 bits count. Such sums of products are far from 2^53, so all 64 bits are exact.
+ * the low 32 bits count.
  * @param j (Jit*)
  * @param op (u32)
  * @param imm (bool)

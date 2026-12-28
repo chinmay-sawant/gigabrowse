@@ -199,8 +199,7 @@ bool xclip_own_picture(Str png, bool secret) {
 }
 
 /**
- * Empty the clipboard if it holds our text. An empty text takes its place: when it only has no
- * owner any more, programs that keep what was copied put that back.
+ * Empty the clipboard if it holds our text.
  * @return (void)
  */
 void xclip_disown(void) {

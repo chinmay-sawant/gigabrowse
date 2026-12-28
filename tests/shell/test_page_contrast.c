@@ -74,7 +74,7 @@ static const ComputedStyle* hint_style(const Box* b) {
 }
 
 /**
- * Judge the color of the text of one element. Large text, and the grip of a row, need less.
+ * Judge the color of the text of one element.
  * @param where (const char*)
  * @param e (const Element*)
  * @param cs (const ComputedStyle*) of the text: that of e or of the hint in it

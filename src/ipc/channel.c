@@ -450,8 +450,7 @@ static IpcResult pick(IpcChannel* c, u32 id, IpcIncoming* in) {
 }
 
 /**
- * Wait for the next message, or the next with a certain id. What the message before it pointed to
- * is gone afterwards.
+ * Wait for the next message, or the next with a certain id.
  * @param c (IpcChannel*)
  * @param id (const u32*) NULL: any
  * @param in (IpcIncoming*)
@@ -482,7 +481,7 @@ static IpcResult receive(IpcChannel* c, const u32* id, IpcIncoming* in, int time
 }
 
 /**
- * Wait for the next message. What the message before it pointed to is gone afterwards.
+ * Wait for the next message.
  * @param c (IpcChannel*)
  * @param in (IpcIncoming*)
  * @param timeout_ms (int)

@@ -193,8 +193,7 @@ static bool offset_of(WCall* w, JSValue v, f64* out) {
 }
 
 /**
- * Own enumerable properties of o that name CSS properties, in order of their names. The array in
- * *keys goes [IDL name, ...].
+ * Own enumerable properties of o that name CSS properties, in order of their names.
  * @param w (WCall*)
  * @param o (JSValue)
  * @param out (Pair**)
@@ -360,12 +359,12 @@ static int by_offset(const void* a, const void* b) {
 }
 
 /**
- * Read a member that is a string or a list of strings; undefined leaves out empty. False = threw.
+ * Read a member that is a string or a list of strings; undefined leaves out empty.
  * @param w (WCall*)
  * @param o (JSValue)
  * @param name (Str)
  * @param out (Strs*)
- * @return (bool)
+ * @return (bool) false = threw
  */
 static bool text_list(WCall* w, JSValue o, Str name, Strs* out) {
     JSValue v = js_get(w->cx, o, name);
@@ -495,7 +494,7 @@ static bool indexed(WCall* w, JSValue o, Frames* k) {
 }
 
 /**
- * false: threw. *out lies in the arena of the call.
+ * false: threw.
  * @param w (WCall*)
  * @param o (JSValue)
  * @param out (AnimKeyframe**)

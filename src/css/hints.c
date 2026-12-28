@@ -47,7 +47,7 @@ static void names_init(void) {
 typedef enum { DIM_NONE, DIM_PX, DIM_PCT } DimKind;
 
 /**
- * Parse a dimension value by the HTML rules; `nonzero` refuses 0. Returns its kind or DIM_NONE.
+ * Parse a dimension value by the HTML rules; `nonzero` refuses 0.
  * @param s (Str)
  * @param nonzero (bool)
  * @param v (f64*)
@@ -843,11 +843,10 @@ typedef VEC(CVal) Vals;
     } while (0)
 
 /**
- * transform="": numbers without units, optional commas, rotate() about a point. False when
- * malformed: the whole attribute is then ignored.
+ * transform="": numbers without units, optional commas, rotate() about a point.
  * @param s (Str)
  * @param o (Vals*)
- * @return (bool)
+ * @return (bool) false when malformed: the whole attribute is then ignored
  */
 static bool svg_transform(Str s, Vals* o) {
     static const struct {

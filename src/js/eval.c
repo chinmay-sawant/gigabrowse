@@ -91,8 +91,7 @@ static bool may_eval(JSContext* cx, const JSEvalAsk* ask) {
 }
 
 /**
- * Compile and run eval code in the given scope, or globally when scope is NULL. What is no string
- * and does not stand for one is returned as it is.
+ * Compile and run eval code in the given scope, or globally when scope is NULL.
  * @param cx (JSContext*)
  * @param given (JSValue)
  * @param scope (ScopeInfo*)
@@ -348,7 +347,6 @@ JSValue jc_dynamic_function(JSContext* cx, int ff, JSEvalAsk* ask, JSValue nt) {
 
 /**
  * Compile a function in the environment that nested `with` statements would leave behind.
- * The first scope is the outermost one.
  * @param cx (JSContext*)
  * @param name (Str)
  * @param params (const Str*)

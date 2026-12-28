@@ -39,8 +39,7 @@ static void on_board(const char* want) {
 }
 
 /**
- * A copied secret goes away by itself, but not what was copied after it. The clipboard of the user
- * has no part in this.
+ * A copied secret goes away by itself, but not what was copied after it.
  * @return (void)
  */
 static void clipboard(void) {

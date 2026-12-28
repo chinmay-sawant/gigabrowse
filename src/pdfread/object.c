@@ -181,10 +181,10 @@ static Obj lex_string(Lexer* l, bool hex) {
 }
 
 /**
- * Read a number the lenient way: "--5", "1.2.3" and "4-3" are in real files. False: not one.
+ * Read a number the lenient way: "--5", "1.2.3" and "4-3" are in real files.
  * @param s (Str)
  * @param o (Obj*)
- * @return (bool)
+ * @return (bool) false: not one
  */
 static bool to_number(Str s, Obj* o) {
     size_t i = 0;
@@ -340,7 +340,7 @@ static Obj parse_at(Lexer* l, bool refs, int depth) {
 }
 
 /**
- * Read one object; refs: "1 0 R" is a reference. Words and PO_END come through as they are.
+ * Read one object; refs: "1 0 R" is a reference.
  * @param l (Lexer*)
  * @param refs (bool)
  * @return (Obj)

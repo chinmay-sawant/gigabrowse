@@ -53,8 +53,7 @@ static void with_alpha(Canvas* c, f32 a) { canvas_set_alpha(c, a); }
 
 /**
  * shape-rendering: crispEdges on horizontal and vertical edges: p (or its stroke) in canvas pixels,
- * edges moved to whole ones. False: draw as usual, because there are other edges or something would
- * vanish.
+ * edges moved to whole ones.
  * @param cx (const Cx*)
  * @param cs (const ComputedStyle*)
  * @param p (const Path*)

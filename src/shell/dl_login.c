@@ -160,9 +160,7 @@ static Download* still(u32 number) {
 }
 
 /**
- * Get a name and a password for a download. The saved ones are taken without a question when they
- * go over an encrypted connection and were not refused; else the user decides in a dialog, which
- * offers them too.
+ * Get a name and a password for a download.
  * @param w (Win*)
  * @param g (const DlLogin*) copied before anything is asked
  * @param both (Buf*)

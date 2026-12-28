@@ -543,8 +543,7 @@ static void set_movement(WebEvent* e, const MouseInfo* m) {
 }
 
 /**
- * Return the list of coalesced events of a pointermove. None are held back, so it is one event that
- * says the same, for the pages that draw from the list only.
+ * Return the list of coalesced events of a pointermove.
  * @param w (Web*)
  * @param e (WebEvent*) made here
  * @return (JSValue)

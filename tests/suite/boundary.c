@@ -358,9 +358,7 @@ static void domains(void) {
 }
 
 /**
- * A policy holds for where a redirect leads to as well, for scripts and pictures of the parser, of
- * script and of style sheets; the report names what was asked for (CSP 3, 2.4.2), and nothing of
- * where that led.
+ * A policy holds for redirects too, and its report names only what was asked for (CSP 3, 2.4.2).
  * @return (void)
  */
 static void redirects(void) {

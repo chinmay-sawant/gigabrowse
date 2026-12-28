@@ -116,8 +116,7 @@ static void tell(FarView* v) {
 }
 
 /**
- * Tell whether the browser still has to take the last frame. One that it does not find by itself
- * is announced after a while.
+ * Tell whether the browser still has to take the last frame.
  * @param v (FarView*) with memory
  * @return (bool)
  */
@@ -174,8 +173,7 @@ bool far_painter_holds(FarView* v) {
 }
 
 /**
- * Tell when there is something to do about the frames of a page. One that was announced is
- * answered; else the browser takes it at the next beat of its screen.
+ * Tell when there is something to do about the frames of a page.
  * @param v (const FarView*)
  * @return (f64) now_ms(), or INFINITY
  */
@@ -230,8 +228,7 @@ static void move_rows(FarView* v, int dx, int dy, u32 to) {
 }
 
 /**
- * Bring what is still in sight of the last frame to where it belongs after scrolling. Up and down
- * the view moves over the memory, and pixels are moved only when it comes to an end of that.
+ * Bring what is still in sight of the last frame to where it belongs after scrolling.
  * @param v (FarView*)
  * @param now (const CanvasSum*) or NULL
  * @return (bool) false: that would not help

@@ -178,10 +178,10 @@ WEB_SET(HTMLInputElement, height) {
 }
 
 /**
- * Parse the href of the link `this`; false when missing or invalid. The caller frees u.
+ * Parse the href of the link `this`; false when missing or invalid.
  * @param w (WCall*)
  * @param u (Url*)
- * @return (bool)
+ * @return (bool) the caller frees u
  */
 static bool link_url(WCall* w, Url* u) {
     if (!el_has(ELEM, A_href))

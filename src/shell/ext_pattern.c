@@ -162,7 +162,7 @@ bool patterns_fit(const ExtPatterns* l, const Url* u) {
 }
 
 /**
- * Tell whether one pattern stands for the hosts of another. Paths do not count.
+ * Tell whether one pattern stands for the hosts of another.
  * @param wide (const ExtPattern*)
  * @param narrow (const ExtPattern*)
  * @return (bool)

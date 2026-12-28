@@ -431,7 +431,7 @@ static void sheets_put(Page* p, const ExtPlan* x, const ExtScript* s) {
 }
 
 /**
- * Run a script of an extension at its time. It may leave the page, or end the frame it is in.
+ * Run a script of an extension at its time.
  * @param t (There*) held by the caller
  * @param x (const ExtPlan*) one of its plans
  * @param s (const ExtScript*) of the plan

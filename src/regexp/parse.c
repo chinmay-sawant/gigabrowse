@@ -459,8 +459,7 @@ static size_t property_name(Parser* p, char* name, size_t cap) {
 }
 
 /**
- * At 'p' or 'P' after the backslash; u or v mode. The result is what a class atom contributes: with
- * v and i it is closed under case folding, with u and i the caller closes the whole class.
+ * At 'p' or 'P' after the backslash; u or v mode.
  * @param p (Parser*)
  * @param out (ClassSet*)
  * @return (PropKind)
@@ -562,8 +561,7 @@ static void strs_filter(StrList* a, StrList* b, bool keep_common) {
 
 /**
  * Trie over sorted strings l[0..n), which share their first `skip` characters: alternatives with
- * the longest first. The strings matching at one position are prefixes of each other, so depth
- * order is length order.
+ * the longest first.
  * @param p (Parser*)
  * @param l (const Str32*)
  * @param n (size_t)
@@ -667,8 +665,7 @@ static Node* class_node(Parser* p, ClassSet* c) {
 }
 
 /**
- * One atom of a non-v class. Returns 0 on error, 1 for a character (in *ch), 2 for a set (added to
- * c).
+ * One atom of a non-v class.
  * @param p (Parser*)
  * @param c (ClassSet*)
  * @param ch (u32*)
@@ -881,8 +878,7 @@ static Operand class_strings(Parser* p, ClassSet* out) {
 }
 
 /**
- * Parses one operand into *out, which must be empty. For OPND_CHAR the character is in *ch and out
- * stays empty.
+ * Parses one operand into *out, which must be empty.
  * @param p (Parser*)
  * @param out (ClassSet*)
  * @param ch (u32*)
@@ -1728,12 +1724,12 @@ static Node* parse_disjunction(Parser* p, int depth) {
 }
 
 /**
- * Parse a pattern into *out; false with out->err set. The caller frees arena and names.
+ * Parse a pattern into *out; false with out->err set.
  * @param out (Parsed*)
  * @param pat (const u16*)
  * @param n (size_t)
  * @param flags (int)
- * @return (bool)
+ * @return (bool) the caller frees arena and names
  */
 bool re_parse(Parsed* out, const u16* pat, size_t n, int flags) {
     memset(out, 0, sizeof *out);

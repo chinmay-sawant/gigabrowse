@@ -59,8 +59,7 @@ static void robots_done(void* ud, const char* error) {
 }
 
 /**
- * Ask a site whether it wants automated visits. Without a robots.txt it has nothing against them;
- * one that cannot be had because of an error of the server or the network means no.
+ * Ask a site whether it wants automated visits.
  * @param r (SiteResult*) gets verdict and reason when the answer is no
  * @return (bool)
  */

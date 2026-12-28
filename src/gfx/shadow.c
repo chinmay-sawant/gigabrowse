@@ -214,8 +214,7 @@ static u8* patch_render(Canvas* c, const Axis* X, const Axis* Y, const f32 q[8],
 }
 
 /**
- * Find or render a nine-patch. One that is not to be cached is given in own, for the caller to
- * free; the others are held until patch_done().
+ * Find or render a nine-patch.
  * @param c (Canvas*)
  * @param X (const Axis*)
  * @param Y (const Axis*)

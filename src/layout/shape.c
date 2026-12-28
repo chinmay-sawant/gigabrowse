@@ -36,8 +36,7 @@ static bool cut_away(f32 shape, f32 x, f32 y) {
 }
 
 /**
- * What opposite corners must shrink by, as one that curves inwards can meet the other. One that
- * bulges counts as a bevel.
+ * What opposite corners must shrink by, as one that curves inwards can meet the other.
  * @param r (const f32[BOX_CORNERS])
  * @param w (f32)
  * @param h (f32)

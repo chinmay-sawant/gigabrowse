@@ -809,7 +809,7 @@ static void picture_row(const WgPicture* p, u32 x, u32 y, u32 n, bool premultipl
 }
 
 /**
- * Get the picture that script names. 1: there it is, 0: there is none, -1: threw.
+ * Get the picture that script names.
  * @param w (WCall*)
  * @param v (const WVal*)
  * @param out (WgPicture*)

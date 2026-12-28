@@ -41,7 +41,7 @@ static JSValue set_flag(WCall* w, const char* attr, const char* on, const char* 
 }
 
 /**
- * on, off: keywords; the empty string counts as on. Inherits from the parent element.
+ * on, off: keywords; the empty string counts as on.
  * @param e (Element*)
  * @param attr (const char*)
  * @param off (const char*)

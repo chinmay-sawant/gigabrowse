@@ -104,12 +104,11 @@ static void list_files(const FarProcess* pr, Str dir, Buf* out) {
 }
 
 /**
- * Give a renderer the files of its service workers, or write them. False when only one that was
- * taken over would ask.
+ * Give a renderer the files of its service workers, or write them.
  * @param pr (FarProcess*)
  * @param q (const FmAsk*)
  * @param out (Buf*)
- * @return (bool)
+ * @return (bool) false when only one that was taken over would ask
  */
 static bool files(FarProcess* pr, const FmAsk* q, Buf* out) {
     Browser* b    = pr->b;

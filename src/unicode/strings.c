@@ -2,7 +2,7 @@
 #include "tables.h"
 
 /**
- * Look up a property of strings for the v flag; false when unknown. See unicode.h.
+ * Look up a property of strings for the v flag; false when unknown.
  * @param name (Str)
  * @param out (UcStrings*)
  * @return (bool)

@@ -178,8 +178,7 @@ static bool is_address(Str host) {
 }
 
 /**
- * Tell whether a whole host may be called bad. Not when it is one that many know, and not when it
- * is a suffix like github.io below which strangers have their sites.
+ * Tell whether a whole host may be called bad.
  * @param host (Str)
  * @return (bool)
  */
@@ -417,7 +416,7 @@ void danger_use(int list, DangerTable* t) {
 }
 
 /**
- * Name the file of a list. It is read when an address is first checked.
+ * Name the file of a list.
  * @param list (int) below DANGER_LISTS
  * @param path (const char*)
  * @return (void)

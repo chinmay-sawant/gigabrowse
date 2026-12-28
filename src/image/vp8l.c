@@ -144,9 +144,7 @@ static const i8 near[120][2] = {
     {8, 4},  {6, 7},  {-6, 7}, {7, 6},  {-7, 6}, {8, 5},  {7, 7},  {-7, 7}, {8, 6},  {8, 7}};
 
 /**
- * Reads an entropy-coded w x h image. Returns NULL on error; with *got given, damage in the pixel
- * data instead reports how many leading pixels are good. Only the main image may use several prefix
- * code groups.
+ * Reads an entropy-coded w x h image.
  * @param d (Dec*)
  * @param w (int)
  * @param h (int)

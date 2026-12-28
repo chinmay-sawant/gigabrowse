@@ -77,7 +77,6 @@ static void test_killed(void) {
 
 /**
  * A stream whose pictures change their size all the time: each packet has the format it came with.
- * A new format may well be where the one before it was in the memory of the child.
  * @return (void)
  */
 static void test_new_formats(void) {

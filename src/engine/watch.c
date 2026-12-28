@@ -29,8 +29,7 @@ Page* browser_page(Browser* b, u32 serial) {
 bool page_failed(const Page* p) { return p->v && p->v->is_error; }
 
 /**
- * Tell the host about a document. DOC_STARTED comes once, and before the others; what it runs sees
- * a document in which nothing happens meanwhile.
+ * Tell the host about a document.
  * @param v (View*)
  * @param phase (DocPhase)
  * @return (void)

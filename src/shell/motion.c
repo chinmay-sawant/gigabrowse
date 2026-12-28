@@ -211,7 +211,7 @@ void glow_settle(Win* w) {
 
 /**
  * Tell how a layer travels as it comes, in points: cards that hang from something come down, and
- * messages rise. What has a place in the page only fades.
+ * messages rise.
  * @param l (LayerId)
  * @param by (f32*)
  * @return (bool) false when it neither comes nor goes softly

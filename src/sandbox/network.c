@@ -7,7 +7,7 @@ static pthread_t g_starter;
 static atomic_bool g_early;
 
 /**
- * Thread that starts a process. It has no directory.
+ * Thread that starts a process.
  * @param arg (void*)
  * @return (void*) SbProcess, or NULL
  */

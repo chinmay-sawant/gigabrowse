@@ -206,8 +206,7 @@ static void lift(Win* w, f64 now) {
 }
 
 /**
- * Begin a new swipe. One that still glides has come to its space then, and its lists are caught
- * where they are.
+ * Begin a new swipe.
  * @param w (Win*) may be closed by that
  * @param now (f64)
  * @return (void)
@@ -317,8 +316,7 @@ bool swipe_animate(Win* w, f32 dt) {
 }
 
 /**
- * Select a space without fingers. It is there at once; only the lists glide, the old one out and
- * the new one in.
+ * Select a space without fingers.
  * @param w (Win*) may be closed by that
  * @param to (int)
  * @return (void)

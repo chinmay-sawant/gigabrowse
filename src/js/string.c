@@ -276,11 +276,11 @@ static inline void copy_few(u8* d, const u8* s, u32 n) {
 
 /**
  * Join two values of which one is a string and the other a string or an integer, when both are
- * short: the most frequent additions. Returns 0 when it is not that.
+ * short: the most frequent additions.
  * @param rt (JSRuntime*)
  * @param a (JSValue)
  * @param b (JSValue)
- * @return (JSValue)
+ * @return (JSValue) 0 when it is not that
  */
 JSValue jstr_join(JSRuntime* rt, JSValue a, JSValue b) {
     Piece x, y;

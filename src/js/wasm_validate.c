@@ -60,7 +60,7 @@ static const struct { u8 type, align; u16 op; } g_mem[] = {
 // clang-format on
 
 /**
- * Pop an operand of type want; WT_ANY takes any. In unreachable code operands appear as needed.
+ * Pop an operand of type want; WT_ANY takes any.
  * @param f (WFn*)
  * @param want (u8)
  * @return (WOpnd)
@@ -514,8 +514,7 @@ static void op_br_if(WFn* f) {
 }
 
 /**
- * Check the operands of a br_table in unreachable code. The missing ones take any type, so that
- * labels of different types can stand together.
+ * Check the operands of a br_table in unreachable code.
  * @param f (WFn*)
  * @param types (const u8*)
  * @param n (u32)

@@ -623,7 +623,7 @@ static inline __attribute__((always_inline)) void run_mode(Blend mode, u32* d, c
 static inline uint8x8_t bytes_of(uint16x8_t v) { return vraddhn_u16(v, vrshrq_n_u16(v, 8)); }
 
 /**
- * Blend eight values of one channel, times 255. Sums may wrap on the way: the result fits.
+ * Blend eight values of one channel, times 255.
  * @param mode (Blend)
  * @param d (uint8x8_t)
  * @param s (uint8x8_t)

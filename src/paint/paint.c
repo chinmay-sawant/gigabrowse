@@ -654,13 +654,13 @@ static bool has_mask(const Painter* p, const Box* b) {
 }
 
 /**
- * Combine all mask layers of L as alpha over dev; NULL without memory. The caller frees it.
+ * Combine all mask layers of L as alpha over dev; NULL without memory.
  * @param p (Painter*)
  * @param L (const Layer*)
  * @param dev (Rect)
  * @param bb (Rect)
  * @param m (Mat)
- * @return (Surface*)
+ * @return (Surface*) the caller frees it
  */
 static Surface* mask_surface(Painter* p, const Layer* L, Rect dev, Rect bb, Mat m) {
     static const Blend composite[] = {BLEND_SRC_OVER, BLEND_SRC_OUT, BLEND_SRC_IN, BLEND_XOR};

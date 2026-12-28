@@ -467,7 +467,7 @@ static Str note_line(View* v, Str* s, f32 room, f32* wide) {
 }
 
 /**
- * Say at a control what is wrong with it. The text may come from the page.
+ * Say at a control what is wrong with it.
  * @param p (Page*)
  * @param control (Element*)
  * @param text (Str)

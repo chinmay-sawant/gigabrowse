@@ -108,7 +108,7 @@ static Str host_in(Str url) {
 static bool too_long(void* end) { return now_ms() > *(const f64*)end; }
 
 /**
- * Tell whether a regular expression occurs in a text. One that takes too long never does again.
+ * Tell whether a regular expression occurs in a text.
  * @param r (FilterRegex*)
  * @param text (Str)
  * @return (bool)

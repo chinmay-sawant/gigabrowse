@@ -83,10 +83,10 @@ static JSValue abort_error(Web* w, const char* name, const char* msg) {
 }
 
 /**
- * The id moves when the face is registered anew: always ask. 0: it is not registered.
+ * The id moves when the face is registered anew: always ask.
  * @param se (StyleEngine*)
  * @param r (const Rule*)
- * @return (u32)
+ * @return (u32) 0: it is not registered
  */
 static u32 face_id(StyleEngine* se, const Rule* r) {
     int n;
@@ -488,7 +488,7 @@ static Face* face_of_rule(Fonts* s, Rule* r, size_t* from) {
 }
 
 /**
- * Brings the faces of the page's rules up to date. The Set lists them first.
+ * Brings the faces of the page's rules up to date.
  * @param s (Fonts*)
  * @return (void)
  */
@@ -655,7 +655,7 @@ WEB_GET(FontFaceSet, ready) {
 }
 
 /**
- * "Find the matching font faces": 0 for a syntax error. Appends to out without repeating any.
+ * "Find the matching font faces": 0 for a syntax error.
  * @param w (WCall*)
  * @param s (Fonts*)
  * @param font (Str)

@@ -350,10 +350,10 @@ static Num* split(WgslModule* m, const Expr* e) {
 }
 
 /**
- * Work out a function of the language whose arguments are known. NULL: that is left to the chip.
+ * Work out a function of the language whose arguments are known.
  * @param m (WgslModule*)
  * @param e (const Expr*)
- * @return (Num*)
+ * @return (Num*) NULL: that is left to the chip
  */
 Num* val_call(WgslModule* m, const Expr* e) {
     bool all = true, any = false;

@@ -413,8 +413,7 @@ static void run_values(void) {
 }
 
 /**
- * The suite expects unrounded rgb(); CSSOM (and every browser) rounds to 8 bits. Accept half a
- * step, and alpha to 2-3 decimals.
+ * The suite expects unrounded rgb(); CSSOM (and every browser) rounds to 8 bits.
  * @param a (Str)
  * @param b (Str)
  * @return (bool)

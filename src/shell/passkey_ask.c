@@ -117,7 +117,7 @@ void passkey_drop(Tab* t) {
 }
 
 /**
- * Answer the page. It may ask again at once.
+ * Answer the page.
  * @param t (Tab*)
  * @param r (AuthnAnswer*) is freed
  * @return (void)
@@ -141,7 +141,7 @@ static void answer(Tab* t, AuthnAnswer* r) {
 static void refuse(Tab* t, AuthnResult why) { answer(t, &(AuthnAnswer){.result = why}); }
 
 /**
- * The user does not want to. What waits in a sign-in field goes on waiting there.
+ * The user does not want to.
  * @param t (Tab*)
  * @return (void)
  */
@@ -172,7 +172,7 @@ static void say(Tab* t, const char* say, AuthnResult then) {
 }
 
 /**
- * PageHost.authn: a page asks. The user sees it when the tab is on show.
+ * PageHost.authn: a page asks.
  * @param ud (void*)
  * @param a (AuthnAsk*) taken over
  * @return (bool)

@@ -161,7 +161,7 @@ static const char* site_says(Str text, const char* const* words, size_t n) {
 }
 
 /**
- * Tell which sign of a check against robots a page shows. We do not try to get past it.
+ * Tell which sign of a check against robots a page shows.
  * @param f (const SiteFacts*)
  * @return (const char*) or NULL
  */

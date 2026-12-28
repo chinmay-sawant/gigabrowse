@@ -230,8 +230,7 @@ static void stand_for(Split* s, const Tab* was, Tab* now) {
 }
 
 /**
- * Exchange what two Tabs for the same tab have from their windows. The number stays with the page:
- * downloads, extensions and cards know it by that.
+ * Exchange what two Tabs for the same tab have from their windows.
  * @param a (Tab*)
  * @param b (Tab*) in another window
  * @return (void)
@@ -308,8 +307,7 @@ static void hand_over(Win* w, int i, Win* o, int k) {
 }
 
 /**
- * Bring the page of a tab to a window, as it is and without loading it again. Where it was, a
- * picture stays.
+ * Bring the page of a tab to a window, as it is and without loading it again.
  * @param w (Win*)
  * @param t (Tab*) of that window
  * @return (Tab*) that has its place there from now on; NULL when it is gone
@@ -573,9 +571,7 @@ static Tab* stand_in(Win* w, const Tab* of) {
 }
 
 /**
- * Give a window the tabs and folders of a list, with Tabs of its own. What it has beyond that goes,
- * unless its page is here: that is new, then. The caller has to call step_show; no page runs
- * before, as it could close a tab of the list.
+ * Give a window the tabs and folders of a list, with Tabs of its own.
  * @param w (Win*)
  * @param l (const Order*)
  * @return (void)
@@ -1003,8 +999,7 @@ static void hand_rest(Win* w, Win* o) {
 }
 
 /**
- * Hand the pages of a window that closes to the others that show the same tabs. An empty tab goes
- * with its window.
+ * Hand the pages of a window that closes to the others that show the same tabs.
  * @param w (Win*) in no list any more
  * @return (bool) false when there are none: its tabs have to be kept for the next window
  */

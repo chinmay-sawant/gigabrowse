@@ -284,8 +284,7 @@ void fill_draft_free(FillDraft* d) {
 }
 
 /**
- * Compare a draft with what is kept. It goes with a set that has the same number, or in which
- * nothing is different but what one of them lacks.
+ * Compare a draft with what is kept.
  * @param d (const FillDraft*)
  * @param card (bool)
  * @param old (u32*) the number of that set, or 0

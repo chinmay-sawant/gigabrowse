@@ -23,8 +23,7 @@ static bool in_use(const char* dir) {
 }
 
 /**
- * Give a folder a new name, unless there is something at it already. A link is left at the old
- * name: an older version that is started again finds the same profile, and the same lock.
+ * Give a folder a new name, unless there is something at it already.
  * @param from (const char*)
  * @param to (const char*)
  * @return (bool) `to` is the one to use; false: `from` still is, as it is in use or cannot be moved

@@ -293,7 +293,7 @@ static void barred_site(Exchange* x) {
 
 /**
  * A filter list that names the service of a check as a tracker, as EasyPrivacy does, keeps the user
- * out. The card of the site says so, and with blocking off for that site the check is passed.
+ * out.
  * @return (void)
  */
 static void barred(void) {

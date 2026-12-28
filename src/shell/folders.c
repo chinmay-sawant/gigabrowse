@@ -104,8 +104,7 @@ void folder_edited(Win* w) {
 }
 
 /**
- * Run a command that ends the editing of a name: Escape brings the old one back. Those who go
- * around by keyboard are at the folder then, others in the page.
+ * Run a command that ends the editing of a name: Escape brings the old one back.
  * @param w (Win*)
  * @param cmd (Str)
  * @return (bool) false for all others
@@ -430,8 +429,7 @@ void folder_menu(Win* w, int i, f32 x, f32 y) {
 }
 
 /**
- * List what the menu of a tab offers about folders; the texts last until the next call. A few
- * folders are listed by name, of many it lets the user type one.
+ * List what the menu of a tab offers about folders; the texts last until the next call.
  * @param w (Win*)
  * @param t (const Tab*)
  * @param out (MenuItem*) room for FOLDER_ITEMS
@@ -503,8 +501,7 @@ static int drawn_level(Row r) {
 }
 
 /**
- * Find out how much of each row shows. Of a large folder that opens or closes only as many rows
- * take part as there is room for: the others would be below the end of the list anyway.
+ * Find out how much of each row shows.
  * @param w (Win*)
  * @param r (const Rows*)
  * @return (int) the level of the deepest row that shows

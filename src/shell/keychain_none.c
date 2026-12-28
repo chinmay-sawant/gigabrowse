@@ -68,7 +68,7 @@ bool secret_store_file(const char* path, const char* password) { return false; }
 void secret_uncopy(void) { secret_free(&secret_stand_in.clip); }
 
 /**
- * Keep a secret that a script copies. The clipboard never gets one: nothing would clear it again.
+ * Keep a secret that a script copies.
  * @param s (Str)
  * @return (bool)
  */

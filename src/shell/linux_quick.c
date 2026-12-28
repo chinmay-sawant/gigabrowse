@@ -43,7 +43,7 @@ bool xquick_grab(const QuickKey* k) {
 }
 
 /**
- * Take a key from the system for the quick window. Wayland has no way for a program to have one.
+ * Take a key from the system for the quick window.
  * @param k (const QuickKey*) NULL for none
  * @return (bool) false when it is used for something else, or not on this keyboard
  */

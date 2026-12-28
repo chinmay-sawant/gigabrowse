@@ -362,8 +362,7 @@ static bool agree(const u8* mine, const u8* theirs, const u8* eph, u8 out[SYNC_K
 }
 
 /**
- * Write a new root for the devices that stay. The body is: how many stay and how many go, a box for
- * each that stays, the signing keys of those that go.
+ * Write a new root for the devices that stay.
  * @param root (const u8[SYNC_ROOT])
  * @param stay (const SyncId*)
  * @param n (size_t)

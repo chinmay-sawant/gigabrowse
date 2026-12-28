@@ -793,7 +793,6 @@ static bool loose_number(Parser* p, Token t) {
 
 /**
  * Take a word of the permissive grammar as AM or PM, month or zone.
- * Returns false for any other word after a number, and for one right in front of a number.
  * @param p (Parser*)
  * @param t (const Token*)
  * @param number (bool)
@@ -1129,7 +1128,6 @@ static JSValue new_date(JSContext* cx, f64 t, JSValue proto) {
 
 /**
  * Compute the time value of the arguments year to ms.
- * It applies the defaults and the two-digit year rule that the constructor and Date.UTC share.
  * @param c (JSCall*)
  * @param t (f64*)
  * @return (bool)
@@ -1295,10 +1293,7 @@ static JSValue set_time(JSCall* c) {
 }
 
 /**
- * Implement the setters, which replace a run of fields.
- * magic is the first one
- *  how many << 8
- *  UTC_.
+ * Implement the setters of a run of fields; magic is first | how many << 8 | UTC_.
  * @param c (JSCall*)
  * @return (JSValue)
  */

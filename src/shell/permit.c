@@ -64,8 +64,7 @@ const Grant* permit_find(const Profile* p, int jar, Str origin, Permission what)
 }
 
 /**
- * Tell whether the user forbade something in ordinary windows: that goes for private ones too. What
- * was allowed there does not, or a site could tell who came back.
+ * Tell whether the user forbade something in ordinary windows: that goes for private ones too.
  * @param p (const Profile*)
  * @param origin (Str)
  * @param what (Permission)
@@ -495,8 +494,7 @@ static void redraw(Tab* t) {
 }
 
 /**
- * Page host: a site wants something. Some things are asked for only when the user has just done
- * something in the page, others once more only then when the question was closed.
+ * Page host: a site wants something.
  * @param ud (void*) Tab*
  * @param a (const PageAsk*)
  * @return (bool) false when nobody is asked
@@ -540,8 +538,7 @@ static void h_ask_over(void* ud, u32 ticket) {
 }
 
 /**
- * Page host: a window did not open. Only addresses of the web are kept: they are opened later as
- * if the user had entered them, and then a page could get at files.
+ * Page host: a window did not open.
  * @param ud (void*) Tab*
  * @param url (Str)
  * @return (void)
@@ -594,8 +591,7 @@ u32 permit_in_use(const Tab* t) {
 }
 
 /**
- * Tell whether a page may start a download now. One for each click is what the user wanted, and
- * one more is let through; from then on they wait until the user says yes.
+ * Tell whether a page may start a download now.
  * @param t (Tab*)
  * @param url (Str)
  * @param name (Str)
@@ -674,7 +670,7 @@ static void settle(Tab* t, size_t i, u32 granted) {
 }
 
 /**
- * Tell what the answers so far mean for a question. One no answers all of it.
+ * Tell what the answers so far mean for a question.
  * @param t (const Tab*)
  * @param what (u32) bits of Permission
  * @param granted (u32*) those that are allowed
@@ -801,8 +797,7 @@ void permit_answer(Tab* t, const Answer* a) {
 }
 
 /**
- * Close a question without an answer: the page is told no, and nothing is remembered. What else it
- * asks about the same goes with it: nobody has to close a pile.
+ * Close a question without an answer: the page is told no, and nothing is remembered.
  * @param t (Tab*)
  * @param ticket (u32)
  * @param what (u32)
@@ -825,8 +820,7 @@ void permit_dismiss(Tab* t, u32 ticket, u32 what) {
 }
 
 /**
- * End what a tab does with the camera, the microphone and the location. It has to ask again, also
- * when the site is always allowed.
+ * End what a tab does with the camera, the microphone and the location.
  * @param t (Tab*)
  * @return (void)
  */
@@ -924,8 +918,7 @@ static void notify_inside(Win* w, const WebNotice* n) {
 }
 
 /**
- * Show a notification, in place of one of the site with the same tag. Nothing of a private window
- * is written to a file, not even an icon.
+ * Show a notification, in place of one of the site with the same tag.
  * @param w (Win*) where one of a private window goes, or NULL when none is open
  * @param n (const WebNotice*)
  * @param tab (int) that showed it, or 0
@@ -984,7 +977,7 @@ static bool h_notify(void* ud, const WebNotice* n) {
 static bool s_notify(void* ud, const WebNotice* n) { return show_notice(app_front(), n, 0, ud); }
 
 /**
- * Service host: take a notification away. The service worker does not hear of it.
+ * Service host: take a notification away.
  * @param ud (void*) Browser*
  * @param id (u32)
  * @return (void)
@@ -1088,8 +1081,7 @@ Tab* permit_tab(int id) {
 }
 
 /**
- * Pass on what became of a notification. A click shows the tab, or opens its page again when that
- * is closed.
+ * Pass on what became of a notification.
  * @param n (const struct NoticeNews*)
  * @return (void)
  */
@@ -1144,8 +1136,7 @@ void permits_end(void) {
 }
 
 /**
- * Page host: tell whether the user has the page in front. What is copied while another tab or
- * application is in front is not for it.
+ * Page host: tell whether the user has the page in front.
  * @param ud (void*) Tab*
  * @return (bool)
  */
@@ -1355,7 +1346,7 @@ void permit_host(PageHost* h) {
 }
 
 /**
- * A tab goes: free its state. What it showed on the screen stays there, unless that is private.
+ * A tab goes: free its state.
  * @param t (Tab*)
  * @return (void)
  */

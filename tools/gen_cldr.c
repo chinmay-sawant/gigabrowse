@@ -773,8 +773,6 @@ static void calendar_cycle(Dict* out, const GJson* c, Str pre) {
 
 /**
  * Add the patterns by skeleton and by missing field, and those of intervals.
- * Keys: af skeletons, af/SKELETON pattern, ap appended fields, iv fallback, ivk its skeletons,
- * iv/SKELETON the greatest different field and its pattern.
  * @param out (Dict*)
  * @param d (const GJson*)
  * @param pre (Str)

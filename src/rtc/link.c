@@ -425,7 +425,7 @@ void rtc_free(RtcLink* k) {
 }
 
 /**
- * Start the thread. A page that makes too many connections gets some that never find a way.
+ * Start the thread.
  * @param k (RtcLink*) locked
  * @return (bool)
  */
@@ -444,7 +444,7 @@ static bool begin(RtcLink* k) {
 }
 
 /**
- * Look for our addresses. This is the first thing that others can notice.
+ * Look for our addresses.
  * @param k (RtcLink*)
  * @param g (const RtcGather*) copied
  * @return (void)

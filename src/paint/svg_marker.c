@@ -12,7 +12,7 @@ typedef VEC(Point) PointList;
 enum { MAX_MARKERS = 20000 };
 
 /**
- * Path data turns each arc into several curves. This finds where the segments the author wrote end.
+ * Path data turns each arc into several curves.
  * @param d (Str)
  * @param out (PointList*)
  * @return (void)

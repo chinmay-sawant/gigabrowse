@@ -55,7 +55,7 @@ static const void* const* faces(void);
 static Elem* elem(void* self) { return ((Face*)self)->e; }
 
 /**
- * Return the window that an element belongs to. Its App is at work from now on.
+ * Return the window that an element belongs to.
  * @param e (const Elem*)
  * @return (Win*) NULL once it is closed
  */

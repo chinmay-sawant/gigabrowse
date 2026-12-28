@@ -146,7 +146,7 @@ static bool may_get(Win* w, const FillSpot* spot) {
 }
 
 /**
- * Fill the form with a set. For a card the owner is asked, and the page stands still meanwhile.
+ * Fill the form with a set.
  * @param w (Win*)
  * @param id (u32)
  * @return (void)

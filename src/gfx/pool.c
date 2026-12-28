@@ -93,8 +93,7 @@ static void start_helpers(int want) {
 }
 
 /**
- * Call f(ctx, i) for all i below n, on several threads at once, and wait for the last. Parts that
- * call it again, and other threads meanwhile, do all of theirs alone.
+ * Call f(ctx, i) for all i below n, on several threads at once, and wait for the last.
  * @param n (int)
  * @param f (ParFn)
  * @param ctx (void*)

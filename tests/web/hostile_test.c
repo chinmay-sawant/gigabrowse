@@ -126,7 +126,7 @@ static JSValue nat_detach(JSCall* c) {
 void gc_collect(JSRuntime* rt);
 
 /**
- * Collect garbage: gc(). Every other time what is dead is left lying, as when a script allocates.
+ * Collect garbage: gc().
  * @param c (JSCall*)
  * @return (JSValue)
  */

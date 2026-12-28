@@ -70,11 +70,11 @@ static void decoder_reset(EncDecoder* d) {
 }
 
 /**
- * Create a decoder; NULL for an unknown name. Free it with enc_decoder_free.
+ * Create a decoder; NULL for an unknown name.
  * @param name (const char*)
  * @param fatal (bool)
  * @param ignore_bom (bool)
- * @return (EncDecoder*)
+ * @return (EncDecoder*) free it with enc_decoder_free
  */
 EncDecoder* enc_decoder_new(const char* name, bool fatal, bool ignore_bom) {
     const EncInfo* info = enc_info_for_label(str_c(name));

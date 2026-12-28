@@ -39,9 +39,7 @@ static void put_item(id to, Str text, const char* name) {
 }
 
 /**
- * Make what is dragged: an item for each address, or one text when there are many. A single tab
- * that was not chosen, or an empty one, is something that only our own windows take: anywhere else
- * it gets a window of its own, as it always did, and leaves no file on the desktop.
+ * Make what is dragged: an item for each address, or one text when there are many.
  * @param v (const Tabs*)
  * @param chosen (bool) other programs get the addresses
  * @return (id) NSArray
@@ -153,7 +151,7 @@ Win* dragout_lender(void) {
 }
 
 /**
- * Follow tabs of ours over one of our windows. Private ones stay in private windows.
+ * Follow tabs of ours over one of our windows.
  * @param to (Win*)
  * @param x (f32)
  * @param y (f32)
@@ -200,8 +198,7 @@ static unsigned long mask(id self, SEL c, id session, long context) {
 }
 
 /**
- * NSDraggingSource: the drag has ended. Where nothing took the tabs they get a window of their own,
- * unless it was Escape that ended it.
+ * NSDraggingSource: the drag has ended.
  * @param self (id)
  * @param c (SEL)
  * @param session (id)

@@ -14,7 +14,7 @@
 #define UNDO_AWAKE 10
 
 /**
- * Find the tab that shows a page or has it in a frame. The popup of an extension is a preview.
+ * Find the tab that shows a page or has it in a frame.
  * @param p (Page*)
  * @return (Tab*) or NULL
  */
@@ -217,7 +217,7 @@ void tab_pin(Tab* t, bool on) {
 
 /**
  * Take the page from a tab, asleep or not, and all that was about it; it loads its address when it
- * shows. Never while a page is on the stack.
+ * shows.
  * @param t (Tab*)
  * @return (void)
  */
@@ -550,8 +550,7 @@ static bool is_copy(Win* w, int i, f64 now) {
 }
 
 /**
- * Tell whether the space has a tab that is a copy of another one. Menus and the command bar ask
- * this often, so tabs that nobody shares an address with are not compared with all others.
+ * Tell whether the space has a tab that is a copy of another one.
  * @param w (Win*)
  * @return (bool)
  */
@@ -593,8 +592,7 @@ static int close_found(Win* w, bool empty, bool (*test)(Win*, int, f64)) {
 }
 
 /**
- * Close the tabs that a test finds and offer to bring them back. Empty ones go first, as they do
- * not come back: the others return to the places they had then.
+ * Close the tabs that a test finds and offer to bring them back.
  * @param w (Win*)
  * @param test (bool (*)(Win*, int, f64))
  * @param none (const char*) said when there are none

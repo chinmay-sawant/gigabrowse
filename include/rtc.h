@@ -42,8 +42,7 @@ typedef struct RtcServer {
 #define RTC_TRACKS (2 * RTC_SLOTS)
 
 /**
- * Return the slot that the functions for media know a section by. A section whose track was
- * stopped can be used again for the other kind, so each kind has a slot of its own in it.
+ * Return the slot that the functions for media know a section by.
  * @param section (int)
  * @param kind (MediaKind)
  * @return (int)

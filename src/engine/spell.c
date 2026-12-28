@@ -537,8 +537,7 @@ static Rect text_window(Element* e) {
 }
 
 /**
- * Draw the marks of a control that can be seen. To find a place in a text costs more the longer it
- * is, so the first of them is searched for, by halves.
+ * Draw the marks of a control that can be seen.
  * @param s (const Speller*)
  * @param c (Canvas*)
  * @param seen (Rect) of the page

@@ -191,8 +191,7 @@ static bool is_place(Str text) {
 
 /**
  * Make an address of what another program sent, which can be any program: the first one of the web
- * in it, or a search for its words. A file, a script or a page of the browser is not opened, and
- * not told to the search engine either.
+ * in it, or a search for its words.
  * @param text (Str)
  * @param url (Buf*) stays empty when there is nothing in the text
  * @return (void)

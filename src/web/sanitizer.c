@@ -1152,7 +1152,7 @@ typedef struct {
 } Spot;
 
 /**
- * Find where new nodes go. The spec has no parsing context for some places: they are errors.
+ * Find where new nodes go.
  * @param n (Node*)
  * @param at (Where)
  * @param s (Spot*) without a parent there is nothing to do

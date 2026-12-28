@@ -503,7 +503,7 @@ static const Origin* top_document(Fetch* f) {
 }
 
 /**
- * Answer with a response made here: status, Content-Type and body. Frees the fetch.
+ * Answer with a response made here: status, Content-Type and body.
  * @param f (Fetch*)
  * @param status (int)
  * @param type (Str)
@@ -935,8 +935,7 @@ static void set_partition(Fetch* f) {
 }
 
 /**
- * Upgrade insecure media of a secure page to https; false when it must be blocked. A discreet page
- * may have been asked for over http, so there everything is worth the try, and so is a file.
+ * Upgrade insecure media of a secure page to https; false when it must be blocked.
  * @param f (Fetch*)
  * @param u (Url*)
  * @return (bool)
@@ -977,7 +976,7 @@ static bool same_origin_request(const Fetch* f, const Url* u) {
 
 /**
  * Tell whether the request may read a file: URL: the browser may, and a file: page may load, but
- * not read, others. The web never reaches the disk.
+ * not read, others.
  * @param f (const Fetch*)
  * @return (bool)
  */
@@ -1029,8 +1028,7 @@ static bool is_plain_host(Net* n, Str host) {
 }
 
 /**
- * Send a document asked for over http to https instead, where the host may have that. Machines of
- * the local network and other ports are left alone, except in tests.
+ * Send a document asked for over http to https instead, where the host may have that.
  * @param f (Fetch*)
  * @return (void)
  */
@@ -1062,7 +1060,7 @@ static void try_https(Fetch* f) {
 }
 
 /**
- * Go back to http after a trial of https failed. After true f has moved on or is gone.
+ * Go back to http after a trial of https failed.
  * @param f (Fetch*)
  * @param how (Upgrade) UP_REFUSED when https itself did not work, else UP_KEEP
  * @return (bool) false when no trial is on
@@ -1151,8 +1149,7 @@ static void tidy_redirect(Fetch* f, Url* next) {
 }
 
 /**
- * Tell whether HSTS counts for the current URL. Not for third parties: one bit for each host name
- * makes a number that follows the user. On a secure page their requests are secure anyway.
+ * Tell whether HSTS counts for the current URL.
  * @param f (Fetch*)
  * @return (bool)
  */
@@ -1430,7 +1427,7 @@ static void sort_headers(Headers* h, const char* const* order) {
 }
 
 /**
- * Append the three client hints that every request carries. A page that asks for more gets none.
+ * Append the three client hints that every request carries.
  * @param f (Fetch*)
  * @param h (Headers*)
  * @return (void)
@@ -2101,8 +2098,7 @@ static void invalidate_stored(Fetch* f) {
 }
 
 /**
- * Judge https by its first answer: a server that has https only by accident knows no such page. One
- * that insists on https is believed.
+ * Judge https by its first answer: a server that has https only by accident knows no such page.
  * @param f (Fetch*)
  * @return (bool) true when the request goes over http now
  */
@@ -2534,8 +2530,7 @@ static void store_redirect(Fetch* f) {
 }
 
 /**
- * Act on a redirect by the redirect mode; false when the response is to be delivered instead. After
- * true f may be gone.
+ * Act on a redirect by the redirect mode; false when the response is to be delivered instead.
  * @param f (Fetch*)
  * @return (bool)
  */
@@ -2654,11 +2649,7 @@ static bool commit_response(Fetch* f) {
 }
 
 /**
- * Deliver the part of a compressed document that can be decoded already. It renders as it arrives,
- * so it is decoded from the start again each time a quarter was added, or as much again once the
- * page is large, and no more when it is huge: a bomb must not hold up the network. A truncated
- * stream may end in garbage; only output that two different cuts agree on is passed on, and
- * body_end checks it.
+ * Deliver the part of a compressed document that can be decoded already.
  * @param f (Fetch*)
  * @return (void)
  */
@@ -2705,10 +2696,10 @@ static void plain_give(Fetch* f) {
 }
 
 /**
- * Take body bytes: buffer, sniff or deliver them. False when the fetch has ended.
+ * Take body bytes: buffer, sniff or deliver them.
  * @param f (Fetch*)
  * @param c (Str)
- * @return (bool)
+ * @return (bool) false when the fetch has ended
  */
 static bool body_chunk(Fetch* f, Str c) {
     if (f->parked) {
@@ -2767,7 +2758,7 @@ static bool unpack_stored(Fetch* f) {
 }
 
 /**
- * Finish a complete body: decode, store, check integrity, deliver the rest. Frees the fetch.
+ * Finish a complete body: decode, store, check integrity, deliver the rest.
  * @param f (Fetch*)
  * @return (void)
  */

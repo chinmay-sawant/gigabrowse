@@ -203,8 +203,7 @@ static u8 margins_said(const Matches* m) {
 }
 
 /**
- * Work out the style of a box in the margins. Text stands where css-page-3 6.4 puts it: at the
- * outer ends of an edge, in its middle, and in the corners close to the page area.
+ * Work out the style of a box in the margins.
  * @param se (StyleEngine*)
  * @param b (int)
  * @param m (Matches*) its rules

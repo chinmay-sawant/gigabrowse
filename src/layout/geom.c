@@ -245,8 +245,7 @@ Mat box_transform(Box* b) {
 }
 
 /**
- * Everything between b's border box space and the page. Scrolling moves only what has the scroller
- * in its containing block chain.
+ * Everything between b's border box space and the page.
  * @param b (const Box*)
  * @param tf (bool)
  * @return (Mat)
@@ -891,7 +890,7 @@ Rect layout_caret_rect(Layout* L, Node* n, u32 off16) {
 }
 
 /**
- * Used insets of a relatively or stickily positioned box. NAN: "auto" stays.
+ * Used insets of a relatively or stickily positioned box.
  * @param b (LBox*)
  * @param out (f32[4])
  * @return (void)
@@ -931,8 +930,7 @@ void layout_used_values(Layout* L, Element* e, UsedValues* o, Arena* a) {
 }
 
 /**
- * Return the box of a pseudo-element. It is inside the element's, or for display: contents inside
- * that of an ancestor.
+ * Return the box of a pseudo-element.
  * @param e (Element*)
  * @param pseudo (int) PSEUDO_*
  * @return (LBox*) or NULL

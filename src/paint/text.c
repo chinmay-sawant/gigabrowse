@@ -189,8 +189,7 @@ typedef struct Deco {
 enum { MAX_DECO = 8 };
 
 /**
- * One stretch of the line x0..x1, between two gaps. Patterns are fitted to the whole line, so
- * stretches of it stay in step.
+ * One stretch of the line x0..x1, between two gaps.
  * @param p (Painter*)
  * @param style (u8)
  * @param from (f32)

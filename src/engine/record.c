@@ -63,7 +63,7 @@ void record_enter(ProfKind k, int depth) {
 static void look(void);
 
 /**
- * The section at a depth is over. One that took no time is forgotten, unless others are in it.
+ * The section at a depth is over.
  * @param depth (int)
  * @return (void)
  */

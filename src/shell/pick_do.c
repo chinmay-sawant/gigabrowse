@@ -371,7 +371,7 @@ static void say_moved(Win* w, Win* to, PickStep* s, int n, bool fresh) {
 
 /**
  * Move the chosen tabs to another window: pages move along and are not loaded again, and a folder
- * goes with its tabs. A window without tabs closes.
+ * goes with its tabs.
  * @param w (Win*)
  * @param to (Win*) NULL for a new one
  * @return (void)
@@ -453,8 +453,7 @@ static int ask_all(Win* w) {
 }
 
 /**
- * Take the chosen tabs that are not pinned out of a list. Those that were pinned before they came
- * into such a view are pinned again.
+ * Take the chosen tabs that are not pinned out of a list.
  * @param l (Order*)
  * @param out (Tabs*) gets what is to be closed
  * @param pins (Tabs*) gets the others, which only lose their pages
@@ -506,8 +505,7 @@ static void remember(const Win* w, const Tabs* v) {
 }
 
 /**
- * Close the chosen tabs. Pinned ones keep their place without a page, as always. In private windows
- * that is for good, too.
+ * Close the chosen tabs.
  * @param w (Win*)
  * @return (void)
  */
@@ -555,7 +553,7 @@ static void close_all(Win* w) {
 }
 
 /**
- * Load the pages of the chosen tabs again. Those that sleep are loaded when they are looked at.
+ * Load the pages of the chosen tabs again.
  * @param w (Win*)
  * @return (void)
  */
@@ -1007,7 +1005,7 @@ static bool find_own(Order* l, Win* w) {
 }
 
 /**
- * Put all tabs back to where they stood when a drag began to move. What came since stays.
+ * Put all tabs back to where they stood when a drag began to move.
  * @param w (Win*)
  * @param s (PickStep*)
  * @return (void)

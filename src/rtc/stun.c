@@ -107,7 +107,7 @@ bool stun_parse(Str packet, Stun* out) {
 }
 
 /**
- * Find an attribute. What comes after the signature does not count.
+ * Find an attribute.
  * @param m (const Stun*)
  * @param attr (int)
  * @param v (Str*)

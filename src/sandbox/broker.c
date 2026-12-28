@@ -149,8 +149,7 @@ static bool headers_fine(Str lines) {
 }
 
 /**
- * Check a request for a resource. Documents are not fetched this way: the browser loads those and
- * picks the process that gets them.
+ * Check a request for a resource.
  * @param who (const SbIdentity*)
  * @param f (const RmFetch*)
  * @return (SbVerdict)
@@ -257,9 +256,6 @@ static bool looks_private(Str s) {
 
 /**
  * Decide whether a response of another site may enter a renderer that asked for it without CORS.
- * What is declared to be a picture, sound, font, script or style sheet may, what is declared to be
- * an office document, table or archive may not; anything else only if it neither looks like a
- * document or data nor is said to be what it is declared as.
  * @param who (const SbIdentity*)
  * @param r (const NetResponse*)
  * @param first_bytes (Str)

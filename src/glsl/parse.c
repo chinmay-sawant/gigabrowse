@@ -184,7 +184,7 @@ GStruct* scope_struct(const Compiler* c, Str name) {
 bool scope_hides_functions(const Compiler* c, Str name) { return lookup(c, name) != NULL; }
 
 /**
- * Find the function of the shader that takes these arguments. *any: there is one so named.
+ * Find the function of the shader that takes these arguments.
  * @param c (Compiler*)
  * @param name (Str)
  * @param args (Expr**)

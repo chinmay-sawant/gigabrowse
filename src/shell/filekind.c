@@ -498,7 +498,7 @@ static void list_tar_gz(const Source* s, Contents* c) {
 }
 
 /**
- * Tell whether an old Office document holds macros. The names in it start at multiples of 128.
+ * Tell whether an old Office document holds macros.
  * @param s (const Source*)
  * @param msi (bool*) it is a Windows installer
  * @return (bool)

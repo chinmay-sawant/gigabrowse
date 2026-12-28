@@ -310,9 +310,9 @@ static Method filter_method(PdfFile* d, Obj e, Str name, int* nkey) {
 }
 
 /**
- * Read the encryption dictionary, if any. False: a kind of encryption nobody here knows.
+ * Read the encryption dictionary, if any.
  * @param d (PdfFile*)
- * @return (bool)
+ * @return (bool) false: a kind of encryption nobody here knows
  */
 bool crypt_open(PdfFile* d) {
     Obj e = pdf_get(d, d->trailer, "Encrypt");

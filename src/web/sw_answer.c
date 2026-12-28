@@ -131,8 +131,7 @@ static void finish(SwAnswer* a, const char* error) {
 }
 
 /**
- * The version ended before it had answered. A request that changes nothing at the server is made
- * without it.
+ * The version ended before it had answered.
  * @param a (SwAnswer*)
  * @return (void)
  */

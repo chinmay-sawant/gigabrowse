@@ -98,8 +98,7 @@ static Known* known(const Box* b, f64 now) {
 }
 
 /**
- * Return how fine the picture of a plane should be. One that is a little too fine is left so: the
- * plane comes nearer again, and a new picture takes longer.
+ * Return how fine the picture of a plane should be.
  * @param b (const Box*)
  * @param need (int) quarters of an octave
  * @return (int)

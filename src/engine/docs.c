@@ -105,9 +105,9 @@ static void listing(View* v) {
 }
 
 /**
- * Puts the next part of `in` on the page. False: nothing to do until more comes.
+ * Puts the next part of `in` on the page.
  * @param v (View*)
- * @return (bool)
+ * @return (bool) false: nothing to do until more comes
  */
 bool view_doc_feed(View* v) {
     if (v->kind == DOC_DIR) {

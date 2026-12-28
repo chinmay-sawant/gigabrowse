@@ -208,8 +208,7 @@ void print_forget(Tab* t) {
 }
 
 /**
- * End the printing in a tab, if there is one: its page is there again, and is told. Scripts of that
- * page can close the tab.
+ * End the printing in a tab, if there is one: its page is there again, and is told.
  * @param t (Tab*) no page may be on the stack but that of a script that waits for the user
  * @return (void)
  */
@@ -371,8 +370,7 @@ static void save(Printing* q) {
 }
 
 /**
- * Send the pages to the printer that was chosen. The file for it is readable by the user alone and
- * is gone once the system has taken it over.
+ * Send the pages to the printer that was chosen.
  * @param q (Printing*)
  * @return (void)
  */
@@ -519,8 +517,7 @@ bool print_takes(Win* w, f32 x, f32 y) {
 }
 
 /**
- * PageHost.print: show the preview and come back when it is closed. Meanwhile no other page runs,
- * as below a dialog of a page.
+ * PageHost.print: show the preview and come back when it is closed.
  * @param ud (void*) Tab
  * @param p (Page*) the page of the tab or a frame in it
  * @return (void)

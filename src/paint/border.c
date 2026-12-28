@@ -59,9 +59,7 @@ static void append_reversed(Path* out, const Path* q) {
 }
 
 /**
- * Append the band between two fractions of the border width, to be filled nonzero. The inner edge
- * runs the other way, so that it cancels the outer one exactly where a side has no width; with the
- * even-odd rule a hairline would be left there on slanted edges.
+ * Append the band between two fractions of the border width, to be filled nonzero.
  * @param r (const Ring*)
  * @param from (f32)
  * @param to (f32)

@@ -666,8 +666,7 @@ bool plat_clip_read(Buf* out) {
 }
 
 /**
- * Put a text on the clipboard, with the line ends of Windows. What private windows copy stays out
- * of its history.
+ * Put a text on the clipboard, with the line ends of Windows.
  * @param s (Str)
  * @return (void)
  */

@@ -27,8 +27,7 @@ enum { MAX_SESSIONS = 512, MAX_CERTS = 4096, MAX_SESSION_AGE = 3600 };
 Conn* conn_of(const SSL* s) { return SSL_get_ex_data(s, ssl_conn_index); }
 
 /**
- * Append the name under which the session of a connection is kept. Those of HTTP/3 are of no use
- * over TCP.
+ * Append the name under which the session of a connection is kept.
  * @param c (const Conn*)
  * @param out (Buf*)
  * @return (Str)
@@ -113,7 +112,7 @@ void net_trust_elsewhere(bool (*trusts)(const Str* chain, size_t n, const char* 
 
 /**
  * Let the system decide about a chain that ends without a root we know; all else stays as OpenSSL
- * found it. Verify callback.
+ * found it.
  * @param ok (int)
  * @param vc (X509_STORE_CTX*)
  * @return (int)
@@ -164,8 +163,7 @@ static bool load_roots(SSL_CTX* ctx) {
 }
 
 /**
- * Load the certificates that we trust in the process for connections. It may lack them: the Net is
- * asked about each chain that they do not explain.
+ * Load the certificates that we trust in the process for connections.
  * @param n (const Net*)
  * @param ctx (SSL_CTX*)
  * @return (bool) true
@@ -364,7 +362,7 @@ SSL* net_tls_session(SSL_CTX* ctx, Str h) {
 
 /**
  * Accept whatever certificate servers on this computer have, for tests: nobody is between them and
- * us. All other hosts are checked as ever.
+ * us.
  * @param n (Net*)
  * @param on (bool)
  * @return (void)

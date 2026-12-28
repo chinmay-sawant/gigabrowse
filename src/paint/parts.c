@@ -285,7 +285,7 @@ static int place(Plan* P, Rect r, bool reads) {
 
 /**
  * Cut the ink of something large, as a row of slides, down to what is in sight and a little around
- * it. That is painted anew only now and then while it goes by.
+ * it.
  * @param P (const Plan*)
  * @param n (PaintPart*)
  * @param back (Mat) from device px to the space of the ink

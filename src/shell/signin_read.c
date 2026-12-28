@@ -43,8 +43,7 @@ static Str lay(char** at, Str s) {
 }
 
 /**
- * Add a cookie, with copies of its texts. A dot before the domain says that it is for all hosts
- * below it.
+ * Add a cookie, with copies of its texts.
  * @param s (Signins*)
  * @param b (CookieBring) with texts that are borrowed
  * @param sealed (bool)
@@ -148,7 +147,7 @@ static void on_meta(void* ud, const SqlValue* v) {
 }
 
 /**
- * Read the cookies of a browser made from Chromium. Their values stay encrypted.
+ * Read the cookies of a browser made from Chromium.
  * @param s (Signins*)
  * @param db (Str)
  * @param wal (Str)
@@ -490,8 +489,7 @@ static bool apple_cookie(Signins* s, Str c) {
 }
 
 /**
- * Read a page of cookies. They cannot claim the same bytes over and over: together they may not be
- * larger than the page.
+ * Read a page of cookies.
  * @param s (Signins*)
  * @param page (Str)
  * @return (bool)

@@ -84,7 +84,7 @@ static void enqueue(Xfer* x) {
 }
 
 /**
- * Decide what an exchange goes through. In the process that only connects that is settled.
+ * Decide what an exchange goes through.
  * @param n (Net*)
  * @param x (Xfer*)
  * @return (void)
@@ -294,8 +294,7 @@ static void attempt_next(Conn* c) {
 }
 
 /**
- * Tell where the server of a connection is. If its name also leads further away, that counts: who
- * gives out such names could be either.
+ * Tell where the server of a connection is.
  * @param c (const Conn*) or NULL
  * @return (u8) one of NEAR_, or 0
  */
@@ -340,7 +339,7 @@ static void kind_worked(Conn* c) {
 }
 
 /**
- * Take the addresses of a proxy. Where the server is can be told by its name alone.
+ * Take the addresses of a proxy.
  * @param c (Conn*)
  * @param a (const OsAddr*)
  * @param n (size_t)
@@ -564,9 +563,7 @@ static void process(Conn* c) {
 }
 
 /**
- * Tell whether a TLS call would really block. OpenSSL reports "try again" for ENOTCONN and EPROTO
- * as well. That is what a socket says whose reset was already reported to the other direction; no
- * event would ever come, so it has to count as an error.
+ * Tell whether a TLS call would really block.
  * @return (bool)
  */
 bool ssl_really_blocked(void) {
@@ -775,7 +772,7 @@ void conn_h1_idle(Conn* c) {
 
 /**
  * Tell whether another connection can still serve the queue of a group after one could not be
- * opened. New attempts have to wait a moment, or a server that fails would get them without end.
+ * opened.
  * @param n (const Net*)
  * @param g (Group*)
  * @return (bool)
@@ -977,7 +974,7 @@ static bool can_take(Conn* c, const Xfer* x, bool* wait) {
 
 /**
  * Return the open connection of a group that can take x now, one with HTTP/3 before others and then
- * the latest used, or NULL. *wait is set when a connection exists whose streams will free up.
+ * the latest used, or NULL.
  * @param n (Net*)
  * @param g (const Group*)
  * @param x (const Xfer*)
@@ -1236,8 +1233,7 @@ void conns_timers(Net* n, f64 now, f64* wake) {
 }
 
 /**
- * Break with the past: nothing that a server could know us by is used for a new request. Exchanges
- * under way still finish.
+ * Break with the past: nothing that a server could know us by is used for a new request.
  * @param n (Net*)
  * @return (void)
  */

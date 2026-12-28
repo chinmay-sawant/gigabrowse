@@ -461,7 +461,7 @@ static void do_clip_read(JNIEnv* e, jobject activity, void* ud) {
 }
 
 /**
- * Append the text of the clipboard. Android gives it only to the program in front.
+ * Append the text of the clipboard.
  * @param out (Buf*)
  * @return (bool) false when there is none
  */
@@ -616,8 +616,7 @@ static void do_downloads(JNIEnv* e, jobject activity, void* ud) {
 }
 
 /**
- * Show the folder for downloads in the program that the system has for it. (To hand a file over
- * takes a provider, which has to be a class in Java.)
+ * Show the folder for downloads in the program that the system has for it.
  * @return (void)
  */
 void java_downloads(void) { on_ui(do_downloads, NULL); }
@@ -699,8 +698,7 @@ static void do_flags(JNIEnv* e, jobject activity, void* ud) {
 void java_full_screen(bool on) { on_ui(do_flags, &(Flags){on ? HIDE_ALL : 0, on ? 0 : HIDE_ALL}); }
 
 /**
- * Tell the system whether its bars are over something dark. Their color is ours: the surface goes
- * on below them.
+ * Tell the system whether its bars are over something dark.
  * @param dark (bool)
  * @return (void)
  */
@@ -778,8 +776,7 @@ static jint field_int(JNIEnv* e, jobject o, const char* name) {
 }
 
 /**
- * Read what the user has set about the screen. (AConfiguration goes on to say what was so when the
- * activity began.)
+ * Read what the user has set about the screen.
  * @param a (ANativeActivity*)
  * @param dark (bool*)
  * @return (int) dots per inch; 0 when that is not known

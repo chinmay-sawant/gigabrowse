@@ -193,7 +193,7 @@ static const char* skip_comment(Compiler* c, const char* p, const char* end, i32
 }
 
 /**
- * Skip white space and comments. Sets whether there was a line end and white space.
+ * Skip white space and comments.
  * @param c (Compiler*)
  * @param p (const char*)
  * @param end (const char*)
@@ -307,8 +307,7 @@ static Macro* macro_of(const Pre* pre, const Tok* t) {
 static void expand(Pre* pre, const Tok* t, size_t n, Toks* out);
 
 /**
- * Find the arguments of a call: args[i] to args[i+1]-1 are the tokens of the i-th. Returns the
- * place after ')', or 0 when that is missing.
+ * Find the arguments of a call: args[i] to args[i+1]-1 are the tokens of the i-th.
  * @param t (const Tok*)
  * @param n (size_t)
  * @param at (size_t)
@@ -336,7 +335,7 @@ static size_t find_args(const Tok* t, size_t n, size_t at, size_t* args, int* co
 }
 
 /**
- * Expand the call of a macro with parameters at t[at], the '('. Returns the place after it.
+ * Expand the call of a macro with parameters at t[at], the '('.
  * @param pre (Pre*)
  * @param m (Macro*)
  * @param t (const Tok*)

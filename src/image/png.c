@@ -142,7 +142,6 @@ static u32 scale16(const u8* p) { return (rd16be(p) * 255 + 32895) >> 16; }
 
 /**
  * Pack a row of RGB or RGBA with 8 bits a part, without a key colour or a profile: most pictures.
- * Nothing here depends on the pixel, so that several are done at a time.
  * @param s (const u8* restrict)
  * @param w (u32)
  * @param alpha (bool)
@@ -264,7 +263,7 @@ static inline Parts size_of(Parts d) { return (d ^ (d >> 15)) - (d >> 15); }
 
 /**
  * Undo the Paeth filter of a row, a pixel at a time, as each needs the one before: that adds the
- * neighbour that is nearest to left + above - corner. The first pixel is done.
+ * neighbour that is nearest to left + above - corner.
  * @param cur (u8*)
  * @param up (const u8*)
  * @param n (size_t)
@@ -338,8 +337,7 @@ static const u8 pass_x0[7] = {0, 4, 0, 2, 0, 1, 0}, pass_y0[7] = {0, 0, 4, 0, 2,
                 pass_dx[7] = {8, 8, 4, 4, 2, 2, 1}, pass_dy[7] = {8, 8, 8, 4, 4, 2, 2};
 
 /**
- * Decodes one zlib stream to a new w x h surface. Damaged data keeps the rows before the damage;
- * NULL when there are none.
+ * Decodes one zlib stream to a new w x h surface.
  * @param g (const Png*)
  * @param z (Str)
  * @param w (u32)

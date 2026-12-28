@@ -165,7 +165,7 @@ f64 remove_pump(void) {
 }
 
 /**
- * Do what the user was sure about, now that all files are closed. What cannot be moved is shown.
+ * Do what the user was sure about, now that all files are closed.
  * @return (void)
  */
 void remove_finish(void) {

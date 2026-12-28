@@ -828,8 +828,7 @@ bool web_blob_url_live(Str url) {
 }
 
 /**
- * Tell whether two storage keys are of one browser and below pages of one site. Without a site
- * there, nothing but the same page will do.
+ * Tell whether two storage keys are of one browser and below pages of one site.
  * @param a (Str)
  * @param b (Str)
  * @return (bool)
@@ -872,7 +871,7 @@ bool web_blob_url_mine(Web* w, Str url) {
 }
 
 /**
- * Append the bytes and type behind a blob URL; false when there is none. Thread-safe.
+ * Append the bytes and type behind a blob URL; false when there is none.
  * @param url (Str)
  * @param body (Buf*)
  * @param type (Buf*)
@@ -974,7 +973,7 @@ static void register_url(Web* w, Bytes* b, size_t off, size_t n, Str type, Buf* 
 }
 
 /**
- * Makes a blob URL for some bytes, which it takes. It lives as long as the realm.
+ * Makes a blob URL for some bytes, which it takes.
  * @param w (Web*)
  * @param take (Buf*)
  * @param type (Str)

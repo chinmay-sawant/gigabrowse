@@ -339,8 +339,7 @@ bool order_join(Order* l) {
 }
 
 /**
- * Move the chosen rows of a list to another one, with the heads of the folders they are in. A
- * folder that would have lost all its tabs goes along.
+ * Move the chosen rows of a list to another one, with the heads of the folders they are in.
  * @param from (Order*)
  * @param out (Order*) empty
  * @return (void)
@@ -596,7 +595,7 @@ static size_t index_of(const Tabs* all, int id) {
 
 /**
  * Find the tabs of a list that was kept again, in whatever windows they are now, and add what one
- * window has got since. Tabs that were closed are taken out.
+ * window has got since.
  * @param l (Order*)
  * @param w (Win*)
  * @param but (int) Folder.id of one that is not to stay, or 0
@@ -743,10 +742,7 @@ static void apply_row(Win* w, const Item* x, Folder* in) {
 }
 
 /**
- * Give a window the tabs of a list, in its order and in its views, and its folders. A tab that is
- * not in the list is no longer in the window: the caller has to know what becomes of it, and has to
- * have applied the list of the window that a tab comes from before. The active tab stays the same
- * if it is in the list; the caller selects one if not, and if the space changes.
+ * Give a window the tabs of a list, in its order and in its views, and its folders.
  * @param w (Win*)
  * @param l (const Order*) with a tab for every page
  * @return (void)

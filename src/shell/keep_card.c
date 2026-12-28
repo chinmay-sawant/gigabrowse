@@ -74,7 +74,7 @@ static void save_note(Win* w) {
 }
 
 /**
- * Take the card away. What was written stays.
+ * Take the card away.
  * @param w (Win*)
  * @return (void)
  */
@@ -264,7 +264,7 @@ const char* kept_role(int item) {
 }
 
 /**
- * Place the card below the star, or below the address in the sidebar. It gives way to any other.
+ * Place the card below the star, or below the address in the sidebar.
  * @param w (Win*)
  * @param g (Geom*)
  * @return (void)

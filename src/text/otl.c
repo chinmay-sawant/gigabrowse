@@ -6,7 +6,7 @@
 #define MAX_NESTING 6
 
 /**
- * Open a gap of count zeroed glyphs at at; b->g may move. Positions are not shifted.
+ * Open a gap of count zeroed glyphs at at; b->g may move.
  * @param b (GBuf*)
  * @param at (int)
  * @param count (int)
@@ -203,7 +203,7 @@ void ot_set_props(GBuf* b, int from, int to) {
 static Tab ot_table(Font* f, int which) { return which ? f->gpos : f->gsub; }
 
 /**
- * Return the offset of the LangSys for the first script found, or 0. See internal.h.
+ * Return the offset of the LangSys for the first script found, or 0.
  * @param f (Font*)
  * @param which (int)
  * @param scripts (const u32*)

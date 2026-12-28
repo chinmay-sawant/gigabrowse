@@ -255,7 +255,7 @@ static void do_drop(Command* c) {
 }
 
 /**
- * Give a node back. It sounds on for as long as something leads to it or it plays.
+ * Give a node back.
  * @param n (AudioNode*)
  * @return (void)
  */
@@ -494,8 +494,7 @@ static void search(AudioGraph* g, Search* s) {
 }
 
 /**
- * Find the order to render in. A cycle goes through a delay, which gives its sound before it takes
- * any; the nodes of a cycle without one are mute.
+ * Find the order to render in.
  * @param g (AudioGraph*)
  * @return (void)
  */

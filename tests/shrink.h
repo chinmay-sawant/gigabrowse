@@ -63,7 +63,7 @@ static bool shrink_place(Str line, Str program, Buf* key) {
 }
 
 /**
- * Name a death by the kind of error and the first places in our code. Empty when there was none.
+ * Name a death by the kind of error and the first places in our code.
  * @param report (Str) what the process wrote to stderr
  * @param st (int) of waitpid
  * @param program (Str)
@@ -232,8 +232,7 @@ __attribute__((unused)) static void shrink_note(Str in) {
 }
 
 /**
- * Run the rounds of a fuzzing test in a process of its own. When that dies, or ends at an input
- * whose answer was wrong, the input is cut down and written beside the program.
+ * Run the rounds of a fuzzing test in a process of its own.
  * @param rounds (int (*)(void)) the test; it has to end with a code at the first wrong answer
  * @param run (bool (*)(Str in)) one round
  * @param program (const char*)

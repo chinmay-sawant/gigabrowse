@@ -474,8 +474,7 @@ static void together(Win* w) {
 }
 
 /**
- * Press random places and keys and run random commands around the card; nothing may break. Copying
- * is left out, as there is only one clipboard.
+ * Press random places and keys and run random commands around the card; nothing may break.
  * @param w (Win*)
  * @return (void)
  */

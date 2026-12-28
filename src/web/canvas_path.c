@@ -55,8 +55,7 @@ static void to_canvas_space(CPath* p) {
 }
 
 /**
- * The path that `this` builds. *via: transform to apply to new points; NULL when they can go in as
- * they are.
+ * The path that `this` builds.
  * @param w (WCall*)
  * @param via (const CMat**)
  * @return (CPath*)

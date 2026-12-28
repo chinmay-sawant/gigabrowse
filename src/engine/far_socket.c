@@ -153,10 +153,10 @@ bool far_sockets_flush(FarProcess* pr) {
 }
 
 /**
- * Open a connection for a renderer. False when only one that was taken over would ask for it.
+ * Open a connection for a renderer.
  * @param pr (FarProcess*)
  * @param q (const FmSocket*)
- * @return (bool)
+ * @return (bool) false when only one that was taken over would ask for it
  */
 static bool connect_to(FarProcess* pr, const FmSocket* q) {
     if (pr->sockets.n >= SOCKETS_MAX ||
@@ -190,10 +190,10 @@ static bool connect_to(FarProcess* pr, const FmSocket* q) {
 }
 
 /**
- * Do what a renderer wants of a WebSocket. False when only one that was taken over would want it.
+ * Do what a renderer wants of a WebSocket.
  * @param pr (FarProcess*)
  * @param q (const FmSocket*)
- * @return (bool)
+ * @return (bool) false when only one that was taken over would want it
  */
 bool far_socket(FarProcess* pr, const FmSocket* q) {
     size_t i = 0;

@@ -113,7 +113,7 @@ static size_t doc_find(const Page* top, u32 page, u32 doc) {
 }
 
 /**
- * Return the number that extensions know a frame by. Each renderer counts its pages for itself.
+ * Return the number that extensions know a frame by.
  * @param top (Page*) the page of the renderer that has it
  * @param page (u32) as that calls it
  * @return (int)
@@ -291,8 +291,7 @@ static void phase(Page* top, const ExtTold* t) {
 }
 
 /**
- * Append a file of an extension for the scripts of a page. A sheet has the host by which the site
- * knows the extension in place of the word for it.
+ * Append a file of an extension for the scripts of a page.
  * @param top (Page*)
  * @param f (const ExtFileAsk*)
  * @param out (Buf*)

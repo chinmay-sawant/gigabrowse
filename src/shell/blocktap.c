@@ -92,7 +92,7 @@ static void lists_decide(Page* p, NetTap* q) {
 
 /**
  * Let the lists decide about a request that is of a site but of no page: those of service workers,
- * beacons on their way to another address. Downloads are what the user asked for.
+ * beacons on their way to another address.
  * @param q (NetTap*)
  * @return (void)
  */
@@ -167,8 +167,7 @@ static bool on_connect(void* ud, Page* p, Str url) {
 }
 
 /**
- * DocumentHooks: tell whether an extension works in a document. What the lists do there stays with
- * the document, so Back may show it as it was left.
+ * DocumentHooks: tell whether an extension works in a document.
  * @param ud (void*) Browser
  * @param p (Page*)
  * @return (bool)

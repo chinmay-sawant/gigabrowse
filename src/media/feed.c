@@ -120,8 +120,7 @@ static void file_free(void* ud) {
 }
 
 /**
- * Make a feed of a file whose header was read. Tracks that this computer cannot decode do not
- * count.
+ * Make a feed of a file whose header was read.
  * @param file (MediaFile*) gets another reference
  * @param d (MediaDemuxer*) taken
  * @return (MediaFeed)

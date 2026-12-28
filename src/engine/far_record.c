@@ -140,7 +140,7 @@ void far_record_look(Far* f) {
 }
 
 /**
- * Make the name that a renderer knows a device by. The true one is the same on every site.
+ * Make the name that a renderer knows a device by.
  * @param f (const Far*)
  * @param id (const char*)
  * @param out (char[80])

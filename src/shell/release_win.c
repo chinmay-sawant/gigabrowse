@@ -43,8 +43,7 @@ static const IMAGE_NT_HEADERS64* header_of(uintptr_t base) {
 }
 
 /**
- * Learn which libraries are in memory now. Of a path only the last part is kept: the rest can hold
- * the name of the user.
+ * Learn which libraries are in memory now.
  * @return (void)
  */
 void release_images(void) {
@@ -70,7 +69,7 @@ void release_images(void) {
 }
 
 /**
- * Name the library that an address is in. Safe in a program that is about to end.
+ * Name the library that an address is in.
  * @param at (uintptr_t)
  * @param offset (u64*) from its beginning, which is the same in every run
  * @return (const char*) or NULL
@@ -85,8 +84,7 @@ const char* release_image(uintptr_t at, u64* offset) {
 }
 
 /**
- * Go from a function that has no entry in the tables of the system to its caller. Such a function
- * keeps nothing on the stack.
+ * Go from a function that has no entry in the tables of the system to its caller.
  * @param c (CONTEXT*)
  * @return (bool)
  */

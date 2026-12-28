@@ -843,9 +843,7 @@ enum { P_MIN, P_MINC, P_MAXC, P_LMIN, P_LMAX };
 static bool intrinsic(u8 k) { return k == T_AUTO || k == T_MINC || k == T_MAXC || k == T_FIT; }
 
 /**
- * Tell whether a track grows in a phase of intrinsic sizing (12.5). Automatic minimums stay what
- * they are when the grid itself goes by its content: 0fr tracks can shut a box
- * sideways.
+ * Tell whether a track grows in a phase of intrinsic sizing (12.5).
  * @param t (const Track*)
  * @param phase (int)
  * @param flexing (bool)
@@ -950,9 +948,7 @@ static void share_beyond(const GAxis* a, int phase, Share* sh, int n, f32 room) 
 }
 
 /**
- * Return the least width of an entry for a grid that is as wide as its content. One across several
- * tracks counts with its content, although flexible ones take the automatic minimum away: but
- * tracks with a fixed maximum need not hold more than that, and an item that may shrink still may.
+ * Return the least width of an entry for a grid that is as wide as its content.
  * @param a (const GAxis*)
  * @param it (const Entry*)
  * @return (f32)
@@ -2621,8 +2617,7 @@ static f32 grid_inner_h(Grid* G, const Inner* in, f32 content) {
 }
 
 /**
- * 9.1: the containing block of an absolutely positioned child. Along one axis, from the low end of
- * the padding box.
+ * 9.1: the containing block of an absolutely positioned child.
  * @param G (const Grid*)
  * @param k (int)
  * @param s (GridLine)

@@ -268,7 +268,7 @@ static void whole_pages(const char* home) {
 
 /**
  * Check that the unfinished picture of a private page lies in no folder of the user, and that the
- * picture takes the place of no file that came meanwhile. "Tall.png" is there already.
+ * picture takes the place of no file that came meanwhile.
  * @param home (const char*)
  * @return (void)
  */

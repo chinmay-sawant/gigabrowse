@@ -4,8 +4,7 @@
 #define MAX_DEPTH 60
 
 /**
- * Tell whether an element has only MathML in it that nothing beside it shows. Around it is mostly
- * hidden, for those who hear the page, and before MathJax has drawn it there is nothing else.
+ * Tell whether an element has only MathML in it that nothing beside it shows.
  * @param e (const Element*)
  * @return (bool)
  */
@@ -34,7 +33,7 @@ bool art_is_formula(const Element* e) {
 }
 
 /**
- * Copy an attribute of a drawing. A color has to be that of the text: others could name an address.
+ * Copy an attribute of a drawing.
  * @param from (const Element*)
  * @param to (Element*)
  * @param name (Atom)
@@ -48,7 +47,7 @@ static void copy_plain(const Element* from, Element* to, Atom name) {
 }
 
 /**
- * Copy the shapes in an element of a drawing. A <use> becomes the path it stands for.
+ * Copy the shapes in an element of a drawing.
  * @param from (Element*)
  * @param to (Element*)
  * @param left (int*) shapes that may still be made
@@ -134,8 +133,7 @@ static Element* copy_drawing(Document* d, Element* svg) {
 }
 
 /**
- * Copy a formula. MathJax draws one only when it comes near the view: until then the MathML that it
- * is made from stands, hidden, just before the place of the drawing.
+ * Copy a formula.
  * @param d (Document*) of the copy
  * @param e (Element*) for which art_is_formula is true
  * @return (Element*) NULL when there is nothing in it

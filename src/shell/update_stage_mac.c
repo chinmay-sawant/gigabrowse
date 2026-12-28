@@ -78,9 +78,7 @@ void stage_drop(void) {
 }
 
 /**
- * Decide at the start of a run what still counts. A version that waits was newer than the one that
- * prepared it, not than one that the user has installed by hand since. What a stop in the middle
- * left is deleted. When the power went during the change back, that is as good as done.
+ * Decide at the start of a run what still counts.
  * @return (Stage)
  */
 Stage stage_settle(void) {
@@ -194,8 +192,7 @@ static bool go_ahead(const char* other, const char** why) {
 }
 
 /**
- * Put the new version in place and have the old one start and watch it. If that is not possible,
- * the version at the usual place is started, whichever it is.
+ * Put the new version in place and have the old one start and watch it.
  * @param args (char* const*) for the new version; ends with NULL
  * @param why (const char**)
  * @return (bool) false: the old version goes on
@@ -256,8 +253,7 @@ static bool proved(pid_t pid) {
 }
 
 /**
- * Start the new version, at most twice, and bring the old one back when it does not hold. This is
- * the old version, running from the hidden folder.
+ * Start the new version, at most twice, and bring the old one back when it does not hold.
  * @param path (const char*) the .app
  * @param args (char* const*)
  * @param n (int)

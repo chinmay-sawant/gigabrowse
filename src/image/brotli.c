@@ -298,11 +298,11 @@ static int ferment(u8* w, int n, int i) {
 }
 
 /**
- * Writes at most 5 + 24 + 8 bytes. Returns -1 for a bad reference.
+ * Writes at most 5 + 24 + 8 bytes.
  * @param id (u32)
  * @param len (int)
  * @param out (u8*)
- * @return (int)
+ * @return (int) -1 for a bad reference
  */
 static int dict_word(u32 id, int len, u8* out) {
     if (len < 4 || len > 24)
@@ -373,8 +373,7 @@ static bool read_meta(Dec* d, Meta* m) {
 }
 
 /**
- * Resolves a distance symbol against the ring of recent distances (ring[0] is the newest). Returns
- * <= 0 when invalid.
+ * Resolves a distance symbol against the ring of recent distances (ring[0] is the newest).
  * @param d (Dec*)
  * @param m (const Meta*)
  * @param sym (u32)

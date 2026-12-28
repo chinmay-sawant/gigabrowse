@@ -327,8 +327,7 @@ bool bar_complete_search(Win* w) {
 }
 
 /**
- * Load an address in the active tab or a new one. From the command bar it takes the place of an
- * empty tab or of the one page of a quick window, and does not go where nobody would see it.
+ * Load an address in the active tab or a new one.
  * @param w (Win*)
  * @param url (Str)
  * @param mode (BarMode) of the bar it was typed in

@@ -2,7 +2,7 @@
 
 /**
  * Run native code of a tool in the realm of a page or in one of its isolated worlds; see
- * web_tool_run. It works too while a script of the page stands still.
+ * web_tool_run.
  * @param p (Page*)
  * @param w (Web*) of p, or web_world() of that
  * @param fn (void (*)(Web* w, JSContext* cx, void* ud))

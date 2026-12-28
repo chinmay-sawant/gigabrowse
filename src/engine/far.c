@@ -274,7 +274,7 @@ void far_wake(Page* p, bool shown) {
 }
 
 /**
- * Take in what a renderer says whose page rests. Nobody else may be there to read it.
+ * Take in what a renderer says whose page rests.
  * @param f (Far*)
  * @return (bool) false: its process has ended
  */
@@ -378,8 +378,7 @@ void far_commit(Page* p, Nav* n) {
 }
 
 /**
- * Tell a renderer how its page is to look, and give it memory of that size to paint into. A tab
- * that nobody sees has none.
+ * Tell a renderer how its page is to look, and give it memory of that size to paint into.
  * @param p (Page*)
  * @return (void)
  */
@@ -540,7 +539,7 @@ f64 far_next_wake(Page* p) {
 bool page_has_picture(const Page* p) { return !page_is_far(p) || p->far->any; }
 
 /**
- * Copy the picture of a page. One that has just come to the front is waited for a little.
+ * Copy the picture of a page.
  * @param p (Page*)
  * @param target (Surface*)
  * @param whole (bool) with what moves on it
@@ -724,7 +723,7 @@ void far_post(Far* f, FmCall q) {
 }
 
 /**
- * Ask a page whether it may be left. One that does not answer may be.
+ * Ask a page whether it may be left.
  * @param p (Page*)
  * @return (bool)
  */

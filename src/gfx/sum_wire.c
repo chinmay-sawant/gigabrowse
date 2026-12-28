@@ -37,8 +37,7 @@ void canvas_sum_write(const CanvasSum* s, u8* to) {
 }
 
 /**
- * Read a note that another process has written. Its checksums are mixed with a number which that
- * process does not know, or it could pass its picture off for that of somebody else.
+ * Read a note that another process has written.
  * @param s (CanvasSum*) knows nothing afterwards when the other one does not, or on failure
  * @param from (const u8*) canvas_sum_room() bytes that nobody can change meanwhile
  * @param w (int) of the target

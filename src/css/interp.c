@@ -254,12 +254,12 @@ static const CalcNode* len_node(Arena* a, Len l) {
 }
 
 /**
- * Interpolate two lengths; keywords must be equal. False when there is no in-between.
+ * Interpolate two lengths; keywords must be equal.
  * @param m (const Mix*)
  * @param x (Len)
  * @param y (Len)
  * @param o (Len*)
- * @return (bool)
+ * @return (bool) false when there is no in-between
  */
 static bool mix_len(const Mix* m, Len x, Len y, Len* o) {
     if (!plain_len(x) || !plain_len(y)) {
@@ -652,7 +652,7 @@ static bool invert4(const f64 m[16], f64 o[16]) {
 }
 
 /**
- * 3D: css-transforms-2 "decomposing a 3D matrix". Element i*4+j is row j of column i.
+ * 3D: css-transforms-2 "decomposing a 3D matrix".
  * @param in (const f64[16])
  * @param d (Dec3*)
  * @return (bool)
@@ -1051,7 +1051,7 @@ static const Val* mix_colors(const Mix* m, const Val* va, const Val* vb) {
 }
 
 /**
- * path data: same commands, numbers in between. Relative commands are linear too.
+ * path data: same commands, numbers in between.
  * @param m (const Mix*)
  * @param va (const Val*)
  * @param vb (const Val*)
@@ -1189,7 +1189,7 @@ static bool is_number(const Val* v) {
 }
 
 /**
- * Functions whose arguments have in-betweens. Images do not.
+ * Functions whose arguments have in-betweens.
  * @param kw (u16)
  * @return (bool)
  */

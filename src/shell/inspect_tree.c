@@ -170,8 +170,7 @@ static void add_kids(Inspect* v, INode* up, const Json* list) {
 }
 
 /**
- * Add a node that has come into the page. One behind a node that is not in the tree, as its parent
- * has too many, is only counted.
+ * Add a node that has come into the page.
  * @param v (Inspect*)
  * @param parent (int)
  * @param before (int) the node before it, or 0
@@ -203,7 +202,7 @@ static void tree_drop(Inspect* v) {
 }
 
 /**
- * Open or shut a node of the tree. Its children are asked for the first time.
+ * Open or shut a node of the tree.
  * @param v (Inspect*)
  * @param n (INode*)
  * @param open (bool)

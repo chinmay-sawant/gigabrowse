@@ -91,8 +91,7 @@ static void push_decomposed(ChVec* v, u32 c, bool compat) {
 }
 
 /**
- * Stable sort of a run of marks by class. Runs can be as long as the page likes, so no insertion
- * sort for those.
+ * Stable sort of a run of marks by class.
  * @param p (Ch*)
  * @param n (size_t)
  * @return (void)

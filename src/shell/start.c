@@ -244,8 +244,7 @@ static void keep_pins(Profile* p, StartSites* l) {
 }
 
 /**
- * Return the place of a site in a list, or -1. Its host decides: which of its addresses is used
- * most can have changed since the page was built.
+ * Return the place of a site in a list, or -1.
  * @param l (const StartSites*)
  * @param url (Str)
  * @return (int)
@@ -942,8 +941,7 @@ void settings_stale(const Page* but) {
 }
 
 /**
- * Build a start page or the settings again if out of date, and set the clock. One that is about to
- * show something else, or whose tile is held, has to wait: building it would put an end to that.
+ * Build a start page or the settings again if out of date, and set the clock.
  * @param t (Tab*)
  * @param now (Str) the time as text, empty when it has not changed
  * @return (void)

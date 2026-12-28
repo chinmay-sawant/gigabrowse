@@ -150,7 +150,7 @@ static void drag(DevCall* c) {
 }
 
 /**
- * Carry out an editing command. The clipboard of the user is not for tools.
+ * Carry out an editing command.
  * @param c (DevCall*)
  * @param p (Page*)
  * @param command (Str)
@@ -182,8 +182,7 @@ static bool run_commands(DevCall* c, Page* p) {
 }
 
 /**
- * Input.dispatchKeyEvent. "keyDown" also types the text it has, "rawKeyDown" and "char" are the two
- * halves of that.
+ * Input.dispatchKeyEvent.
  * @param c (DevCall*)
  * @return (void)
  */

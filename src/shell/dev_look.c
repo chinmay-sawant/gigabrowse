@@ -232,9 +232,7 @@ static void put_color(Color k, Buf* out) {
 }
 
 /**
- * CSS.getBackgroundColors: the ground that the text of an element is on, and besides what the
- * protocol asks for, its own color, the contrast of the two, and whether a picture or a transparent
- * part leaves that unsure.
+ * CSS.getBackgroundColors, with the text's own color, the contrast and whether that is unsure.
  * @param c (DevCall*)
  * @return (void)
  */

@@ -23,7 +23,7 @@ typedef enum { AS_ITSELF, AS_REFERENCE, AS_CONTENT } Why;
 static void part(Naming* s, Element* e, Why why);
 
 /**
- * Append s with white space collapsed, also with what is there. No character is cut in two.
+ * Append s with white space collapsed, also with what is there.
  * @param s (Str)
  * @param out (Buf*)
  * @param max (size_t) bytes in all

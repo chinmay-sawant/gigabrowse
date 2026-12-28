@@ -128,7 +128,7 @@ void jo_reserve_slots(JSContext* cx, JSObject* o, u32 n) {
 }
 
 /**
- * Make room for n dense elements; o->elems may move. Always returns true.
+ * Make room for n dense elements; o->elems may move.
  * @param cx (JSContext*)
  * @param o (JSObject*)
  * @param n (u32)
@@ -1545,7 +1545,7 @@ JSValue jo_species_ctor(JSContext* cx, JSValue o, JSValue dflt) {
 
 /**
  * Copy the properties of an ordinary object that has nothing but ordinary ones; false when it has
- * others, before anything was copied. No script runs here.
+ * others, before anything was copied.
  * @param cx (JSContext*)
  * @param to (JSObject*) an ordinary object
  * @param o (const JSObject*)

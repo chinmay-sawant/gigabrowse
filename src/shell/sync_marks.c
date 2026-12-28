@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 /**
- * Note the bookmarks as they are now. Those that have no id yet get one.
+ * Note the bookmarks as they are now.
  * @param l (SyncLog*)
  * @return (void)
  */
@@ -33,7 +33,7 @@ void sync_marks_note(SyncLog* l) {
 
 /**
  * Tell whether anything of a kind was changed by others and is not shown yet; if not, nothing has
- * to be done. A deleted thing that was never here needs no more than to be known.
+ * to be done.
  * @param l (const SyncLog*)
  * @param kind (char)
  * @return (bool)
@@ -106,7 +106,7 @@ void sync_marks_show(SyncLog* l) {
 }
 
 /**
- * Note the favorites as they are now. Whose sign-ins one has is a matter of a device.
+ * Note the favorites as they are now.
  * @param l (SyncLog*)
  * @return (void)
  */

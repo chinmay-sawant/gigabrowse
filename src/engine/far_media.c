@@ -219,7 +219,7 @@ static void picture(void* ud, MediaFrame* f) {
 }
 
 /**
- * LiveListener: a camera has another picture. One that the renderer has no room for is left out.
+ * LiveListener: a camera has another picture.
  * @param ud (void*) Object
  * @param f (MediaFrame*) borrowed
  * @return (void)
@@ -664,10 +664,10 @@ static void give_way(Serving* s, u32 serial, bool calls) {
 }
 
 /**
- * Do what a renderer wants. False: only one that was taken over wants that.
+ * Do what a renderer wants.
  * @param s (Serving*)
  * @param in (const IpcIncoming*)
- * @return (bool)
+ * @return (bool) false: only one that was taken over wants that
  */
 static bool handle(Serving* s, const IpcIncoming* in) {
     if (in->id == MM_PART) {

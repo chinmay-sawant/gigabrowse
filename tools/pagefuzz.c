@@ -1278,8 +1278,7 @@ static void start(Job* j, Str html, u32 seed) {
 }
 
 /**
- * Name a death: the kind of error and the first places in this program. Empty when the
- * page did no harm.
+ * Name a death: the kind of error and the first places in this program.
  * @param j (const Job*)
  * @param st (int)
  * @param key (Buf*)
@@ -1359,8 +1358,7 @@ static void minimise(const Doc* d, u32 seed, Str key, Buf* out) {
 }
 
 /**
- * Cut a file written by this program up at its lines again. The prelude is one line and is put
- * back when a statement needs it.
+ * Cut a file written by this program up at its lines again.
  * @param s (Str)
  * @param d (Doc*)
  * @return (void)

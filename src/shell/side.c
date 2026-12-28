@@ -210,8 +210,7 @@ Rect side_reach(const Win* w, Rect r) {
 }
 
 /**
- * Return the close button of a row, empty for a pinned tab that was closed. It dismisses an entry
- * of a feed.
+ * Return the close button of a row, empty for a pinned tab that was closed.
  * @param w (Win*)
  * @param i (int)
  * @return (Rect)

@@ -139,9 +139,7 @@ static bool failed(void) {
 }
 
 /**
- * Convert a path for the system; allocated. "/C:/x", as file URLs have it, is C:/x. A path to
- * another computer sends it the user's name and a proof of the password, so there is none but for
- * a home folder that is on one.
+ * Convert a path for the system; allocated.
  * @param path (const char*)
  * @return (wchar_t*)
  */
@@ -220,8 +218,7 @@ static HANDLE handle_open(const char* path, DWORD access, DWORD how, DWORD flags
 }
 
 /**
- * Describe a file or directory, following links; false when there is none. One that others hold
- * for themselves alone is known by its folder only, without a number.
+ * Describe a file or directory, following links; false when there is none.
  * @param path (const char*)
  * @param out (OsStat*)
  * @return (bool)
@@ -281,7 +278,7 @@ bool os_readable(const char* path) {
 }
 
 /**
- * Open a file; -1 with errno when it fails. Devices are no files.
+ * Open a file; -1 with errno when it fails.
  * @param path (const char*)
  * @param how (u32) OS_READ and so on
  * @return (int)
@@ -526,8 +523,7 @@ static bool rename_over(const char* from, const wchar_t* to) {
 }
 
 /**
- * Give a file another name, replacing what has it, so that there is always one or the other. Virus
- * scanners open new files for a moment: a refusal is tried again for half a second.
+ * Give a file another name, replacing what has it, so that there is always one or the other.
  * @param from (const char*)
  * @param to (const char*)
  * @return (bool)
@@ -715,7 +711,7 @@ int os_open_inside(const char* folder, const char* name) {
 }
 
 /**
- * Tell whether a path is a folder and no link. Those in the profile of a user are his alone.
+ * Tell whether a path is a folder and no link.
  * @param path (const char*)
  * @return (bool)
  */
@@ -794,9 +790,7 @@ static bool listed(Str s, const char* const* list, bool end) {
 }
 
 /**
- * Change the name for a new file into one that Windows takes as it is and sees nothing special in:
- * a device, a folder's settings, or a file that makes the Explorer load what it names, from another
- * computer too, which gets a proof of the user's password then.
+ * Change a new file's name into one that Windows takes and gives no special meaning.
  * @param name (Buf*) UTF-8 without "/"
  * @return (void)
  */
@@ -1019,8 +1013,7 @@ const char* os_app_folder(const char* program) {
 }
 
 /**
- * Write the path of a folder of this user for files that may go at any time. It is on the disk of
- * his home.
+ * Write the path of a folder of this user for files that may go at any time.
  * @param out (Buf*)
  * @return (bool) false when it cannot be made
  */
@@ -1234,8 +1227,7 @@ static HANDLE timer_new(void) {
 }
 
 /**
- * Wait for an object. The usual limit comes true at the next tick of a clock with 64 of them in a
- * second: short ones take a timer of this thread.
+ * Wait for an object.
  * @param h (HANDLE) or NULL to wait for the time alone
  * @param ms (f64)
  * @return (bool) whether the object was ready
@@ -1286,8 +1278,7 @@ void os_stack_bounds(char** low, char** high) {
 }
 
 /**
- * Let the calling thread sleep. The timers of the system can be a little early, which is no sleep
- * of ms: the rest follows.
+ * Let the calling thread sleep.
  * @param ms (f64)
  * @return (void)
  */
@@ -1362,8 +1353,7 @@ f64 os_clock(void) {
 }
 
 /**
- * Split a time into the fields of local time. The C library knows the years 1970 to 3000, and dates
- * come again every 400 years.
+ * Split a time into the fields of local time.
  * @param t (time_t)
  * @param out (struct tm*)
  * @return (bool)
@@ -1975,7 +1965,7 @@ static Str proxy_entry(Str s, Str key) {
 }
 
 /**
- * Find the proxy that the settings of the system name for a host. Scripts are not run.
+ * Find the proxy that the settings of the system name for a host.
  * @param tls (bool)
  * @param host (const char*)
  * @param out (OsProxy*)
@@ -2089,8 +2079,7 @@ static void trust_leave(TrustJob* j) {
 }
 
 /**
- * Ask Windows about a chain of certificates. Its certificates may name places on the network that
- * have more of them: those are not asked, for they would learn who visits what.
+ * Ask Windows about a chain of certificates.
  * @param j (const TrustJob*)
  * @return (bool)
  */
@@ -2140,9 +2129,7 @@ static void* trust_thread(void* arg) {
 }
 
 /**
- * Ask Windows whether it trusts a chain of certificates. It knows many more roots than its store
- * has: it fetches one the first time that somebody asks for it. The caller stands still meanwhile,
- * so an answer that takes long is a no; a root that came after it is there at the next try.
+ * Ask Windows whether it trusts a chain of certificates.
  * @param chain (const Str*) in DER, that of the server first
  * @param n (size_t)
  * @param host (const char*)
@@ -2219,9 +2206,7 @@ bool os_constants(const char* literal, const char** from, const char** to) {
 }
 
 /**
- * Return the directory with the fonts of the system, or NULL after it. Not that of the user: pages
- * can ask for a font by name, and the ones that somebody has installed are as good as a name of
- * his.
+ * Return the directory with the fonts of the system, or NULL after it.
  * @param i (int)
  * @return (const char*)
  */
@@ -2353,8 +2338,7 @@ static void quote(Buf* out, const char* a) {
 }
 
 /**
- * Start a program, looked for in PATH, with nothing to read and its messages on our stderr. It gets
- * no other handle than these three.
+ * Start a program, looked for in PATH, with nothing to read and its messages on our stderr.
  * @param argv (const char* const*)
  * @param read_out (bool) c->out gives what it prints
  * @param c (OsChild*)
@@ -2474,7 +2458,7 @@ f64 os_cpu_time(void) {
 }
 
 /**
- * Tell whether this computer is in a network. Windows is not asked.
+ * Tell whether this computer is in a network.
  * @return (bool) true
  */
 bool os_net_up(void) { return true; }
@@ -2513,8 +2497,7 @@ void os_describe(Buf* out) {
 }
 
 /**
- * Take the arguments again, in UTF-8, and have the console show it. A program with windows gets no
- * console of its own, but writes to the one that it was started from.
+ * Take the arguments again, in UTF-8, and have the console show it.
  * @param argc (int*)
  * @param argv (char***)
  * @return (void)

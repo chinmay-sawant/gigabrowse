@@ -4,7 +4,7 @@
 
 /**
  * Say how the user writes dates and times: with the region and the habits of his system, in the
- * language that he chose for the interface. English in Germany has the day first, too.
+ * language that he chose for the interface.
  * @param out (char*)
  * @param cap (size_t)
  * @return (void)

@@ -29,8 +29,7 @@ static void line_even(SplitLine* l) {
 }
 
 /**
- * Make the shares of a line add up to 1. Those that were rounded in a file stay as they are, or
- * they would change a little with every start.
+ * Make the shares of a line add up to 1.
  * @param l (SplitLine*)
  * @return (void)
  */
@@ -107,7 +106,7 @@ static bool find_pane(const SplitPlan* p, int i, int* pane, int* line, int* part
 }
 
 /**
- * Add a part to a line. It takes half of what the part beside it has; even lines stay even.
+ * Add a part to a line.
  * @param l (SplitLine*)
  * @param at (int) where it goes
  * @param from (int) the part that makes room, as numbered before
@@ -162,8 +161,7 @@ int split_insert(SplitPlan* p, int beside, PaneEdge edge) {
 }
 
 /**
- * Copy a line with all in it to a new plan. A line of one part becomes that part, and one that
- * runs the same way as the line around it becomes a piece of that.
+ * Copy a line with all in it to a new plan.
  * @param from (const SplitPlan*)
  * @param i (int)
  * @param to (SplitPlan*)
@@ -237,8 +235,7 @@ static f32 least(const SplitPlan* p, u8 part, bool down, SplitRoom room) {
 }
 
 /**
- * Divide the room of a line by the shares of its parts, but give each what it needs at least. When
- * there is not enough for that, every part gets as much less.
+ * Divide the room of a line by the shares of its parts, but give each what it needs at least.
  * @param p (const SplitPlan*)
  * @param i (int) the line
  * @param room (SplitRoom)

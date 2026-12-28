@@ -85,8 +85,7 @@ static void list_folders(bool gone, Ints* out) {
 }
 
 /**
- * Delete the folders that jar_erase has put aside, on another thread. What is left when the program
- * ends goes at the next start.
+ * Delete the folders that jar_erase has put aside, on another thread.
  * @return (void)
  */
 static void delete_gone(void) {
@@ -260,8 +259,7 @@ void jars_set_resume(bool anyway) {
 }
 
 /**
- * Go on with the session that a site had with a tab which is back. When its browser is not there
- * yet, that happens once it is made.
+ * Go on with the session that a site had with a tab which is back.
  * @param t (const Tab*)
  * @param id (int) only for a tab with these sign-ins
  * @return (void)
@@ -317,7 +315,7 @@ int space_jar(int i) {
 }
 
 /**
- * Tell whether a space uses a jar. A favorite that does keeps none alive.
+ * Tell whether a space uses a jar.
  * @param id (int)
  * @return (bool)
  */
@@ -471,8 +469,7 @@ static void jar_close(Jar* j) {
 }
 
 /**
- * Erase what sites kept in a jar. When nothing uses it any more its folder is deleted too, and its
- * number never given out again.
+ * Erase what sites kept in a jar.
  * @param id (int)
  * @return (bool) false when its files could not be deleted
  */
@@ -540,7 +537,7 @@ void jars_begin(void) {
 
 /**
  * At the start, open the browsers of spaces whose sites have subscribed to push messages: those
- * come also while no tab is open there. The file is that of src/web/sw_push.c.
+ * come also while no tab is open there.
  * @return (void)
  */
 void jars_listen(void) {
@@ -642,8 +639,7 @@ static bool put_away(Jar* j) {
 }
 
 /**
- * Encrypt what sites kept in spaces that were shut. As long as a page there plays, downloads or
- * holds what was typed it waits, at the latest until the browser ends.
+ * Encrypt what sites kept in spaces that were shut.
  * @param now (f64) now_ms
  * @return (f64) when to call again
  */
@@ -747,8 +743,7 @@ void tab_set_jar(Tab* t, int jar) {
 }
 
 /**
- * See to it that a tab has the sign-ins of its space, unless it is to have others. A page with
- * unsaved work may keep those it has.
+ * See to it that a tab has the sign-ins of its space, unless it is to have others.
  * @param t (Tab*)
  * @return (bool) it loads again
  */

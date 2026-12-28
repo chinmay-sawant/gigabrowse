@@ -5,7 +5,6 @@
 
 /**
  * Let what a site stores outlive the session, v being a document of it that the user has seen.
- * Does nothing for frames, errors and pages that are no website's, nor in a renderer.
  * @param v (View*)
  * @param always (bool) false when the site is only looked at again: spare what is known then
  * @return (void)
@@ -53,7 +52,7 @@ static bool one_party(const Url* a, Str b) {
 
 /**
  * Count the refusals of a site in a row: sites answer with one of these also when they check who is
- * there. Any other answer, or another site, begins anew.
+ * there.
  * @param p (Page*) a tab
  * @param old (const View*)
  * @param v (const View*)
@@ -78,9 +77,7 @@ static void count_refusal(Page* p, const View* old, const View* v, int status) {
 int page_refused(const Page* p) { return p->refused; }
 
 /**
- * A tab goes from one document to the next. The user has been to the old one unless a page took
- * them away without a click (view_activated knows of those), and to the new one if they asked for
- * that site themselves or have been there before.
+ * A tab goes from one document to the next.
  * @param n (const Nav*)
  * @param old (View*)
  * @param v (View*)

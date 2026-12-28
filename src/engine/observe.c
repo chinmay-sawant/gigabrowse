@@ -3,8 +3,7 @@
 static Atom a_image;
 
 /**
- * The parser is at work inside a <style>: element_done tells when it is complete. Megabytes of
- * style sheet come in many pieces.
+ * The parser is at work inside a <style>: element_done tells when it is complete.
  * @param v (const View*)
  * @param e (const Element*)
  * @return (bool)

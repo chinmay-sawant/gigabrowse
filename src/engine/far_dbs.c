@@ -176,12 +176,11 @@ static void list(Browser* b, Str dir, Str key, Buf* out) {
 }
 
 /**
- * Give a renderer files of its databases, or write them. False when only one that was taken over
- * would ask.
+ * Give a renderer files of its databases, or write them.
  * @param pr (FarProcess*)
  * @param q (const FmAsk*)
  * @param out (Buf*)
- * @return (bool)
+ * @return (bool) false when only one that was taken over would ask
  */
 bool far_dbs(FarProcess* pr, const FmAsk* q, Buf* out) {
     Browser* b    = pr->b;

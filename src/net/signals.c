@@ -93,8 +93,7 @@ static bool drop_marks(Str list, Buf* kept) {
 }
 
 /**
- * Take the tracking parameters out of an http(s) address; all others keep their bytes and order. A
- * fragment goes when it holds nothing else: any other is an anchor or the page's own affair.
+ * Take the tracking parameters out of an http(s) address; all others keep their bytes and order.
  * @param u (Url*)
  * @return (bool) false when there were none and u is as it was
  */
@@ -113,7 +112,7 @@ bool url_strip(Url* u) {
 }
 
 /**
- * Tell whether a host is the one of a hop or below it. "google" is www.google in any country.
+ * Tell whether a host is the one of a hop or below it.
  * @param host (Str)
  * @param name (Str)
  * @return (bool)

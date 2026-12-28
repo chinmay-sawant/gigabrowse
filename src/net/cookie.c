@@ -348,8 +348,7 @@ static void drop_expired(CookieJar* j, f64 now) {
 static Str cookie_site(const Cookie* c) { return str_sub(c->domain, c->site, c->domain.n); }
 
 /**
- * Tell whether two cookies share one limit: they are of one site, below the same one. A service
- * that is on many sites may not lose what it has on one of them for what it has on the others.
+ * Tell whether two cookies share one limit: they are of one site, below the same one.
  * @param a (const Cookie*)
  * @param b (const Cookie*)
  * @return (bool)
@@ -636,8 +635,7 @@ static bool cookie_domain(Str host, Str attr, char lower[MAX_ATTR], Str* domain,
 }
 
 /**
- * Tell whether a request is one of a bare frame (NET_BARE). Its cookies are all partitioned, and as
- * it has none from elsewhere, it does not matter which sites are around it.
+ * Tell whether a request is one of a bare frame (NET_BARE).
  * @param x (const CookieCtx*)
  * @return (bool)
  */
@@ -1053,8 +1051,7 @@ void cookie_jar_flush(CookieJar* j, bool force) {
 }
 
 /**
- * Write the jar when that is due, or say when it will be. Whatever changes, also while no page asks
- * for anything, is on the disk five seconds later.
+ * Write the jar when that is due, or say when it will be.
  * @param j (CookieJar*)
  * @param now (f64)
  * @param wake (f64*)
@@ -1120,8 +1117,8 @@ static void past_free(CookieJar* j) {
 }
 
 /**
- * Say whether cookies that end with the session are written, for the next run to go on with; off
- * at first. Off forgets those of the last run.
+ * Say whether cookies that end with the session are written, for the next run to go on with; off at
+ * first.
  * @param j (CookieJar*)
  * @param on (bool)
  * @return (void)
@@ -1425,8 +1422,7 @@ static Str bring_site(const CookieInfo* c) {
 }
 
 /**
- * Tell whether a cookie of the same name was used on the same site after another one was set. Also
- * one for another host or path counts: with both, the site would read either.
+ * Tell whether a cookie of the same name was used on the same site after another one was set.
  * @param j (const CookieJar*)
  * @param b (const CookieBring*)
  * @return (bool)
@@ -1505,8 +1501,7 @@ static void bring_one(CookieJar* j, CookieBring* b, f64 now) {
 }
 
 /**
- * Take over cookies of another browser. A site of which one was used here after the one that would
- * replace it was set stays as it is: half of one sign-in and half of another are none.
+ * Take over cookies of another browser.
  * @param j (CookieJar*)
  * @param v (CookieBring*) the most important first; gets what became of each
  * @param n (size_t)
@@ -1542,8 +1537,7 @@ void cookie_jar_bring(CookieJar* j, CookieBring* v, size_t n) {
 }
 
 /**
- * Take back what cookie_jar_bring did last. What was there comes back, unless the site has set a
- * new one in its place.
+ * Take back what cookie_jar_bring did last.
  * @param j (CookieJar*)
  * @return (bool) false when nothing is known of it
  */

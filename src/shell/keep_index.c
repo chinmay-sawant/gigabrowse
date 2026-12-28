@@ -383,7 +383,7 @@ void index_put(Keeps* k, const Keep* of, const KeepCopy* c) {
 }
 
 /**
- * Forget a copy. The next joining takes its words out of the file; the end of the run waits for it.
+ * Forget a copy.
  * @param k (Keeps*)
  * @param file (u64)
  * @return (void)

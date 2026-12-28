@@ -69,7 +69,6 @@ static unsigned long flags_of(Mods m) {
 
 /**
  * Offer a key press with Command or Control to a window and then to the menus.
- * Menus tell Shift from no Shift only in an event that is made as the keyboard makes it.
  * @param win (id)
  * @param e (id)
  * @return (bool) true when one of them took it
@@ -416,7 +415,6 @@ static void press_button(id* buttons, int n, const char* title) {
 
 /**
  * Press a button of the open dialog or fill its field.
- * A file panel is drawn by another process, so it can only be cancelled.
  * @param w (Win*)
  * @param what (const char*) button or field
  * @param text (const char*)
@@ -466,8 +464,7 @@ void drv_menu(const char* title) {
 }
 
 /**
- * Press an item of the menu bar. A hidden run presses only our own commands and those for text: the
- * others hide other apps, show windows, or belong to the system.
+ * Press an item of the menu bar.
  * @param w (Win*) the front window, or NULL
  * @param menu (id)
  * @param i (long)

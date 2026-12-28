@@ -149,7 +149,7 @@ static Rect past_cuts(const BoxGeom* g, Rect r, f32 by) {
 }
 
 /**
- * The shadow of the box moved in by `in`. Without a hole it is an inset one.
+ * The shadow of the box moved in by `in`.
  * @param p (Painter*)
  * @param s (const Shadow*)
  * @param box (Rect)

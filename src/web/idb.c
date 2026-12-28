@@ -950,8 +950,7 @@ static void abort_tx(Web* w, TxObj* t, JSValue error) {
 
 /**
  * Tell whether an origin keeps more than it may, once a transaction is written: all its databases
- * and caches count. Others are looked at again only when the database has grown by a megabyte, and
- * what makes it smaller always goes through.
+ * and caches count.
  * @param w (Web*)
  * @param t (const Tx*)
  * @return (bool)
@@ -1780,8 +1779,7 @@ void web_idb_shutdown(Web* w) {
 }
 
 /**
- * Let the open connections of a window rest with it, or go on. One that is in the way of an upgrade
- * goes meanwhile, or at once if it was asked already.
+ * Let the open connections of a window rest with it, or go on.
  * @param w (Web*)
  * @param on (bool)
  * @return (void)
@@ -1821,7 +1819,7 @@ WEB_GET(WindowOrWorkerGlobalScope, indexedDB) {
 }
 
 /**
- * Get the storage key; false for an opaque origin. All file: URLs share one.
+ * Get the storage key; false for an opaque origin.
  * @param w (Web*)
  * @param o (Buf*)
  * @return (bool)

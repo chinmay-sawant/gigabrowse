@@ -12,8 +12,7 @@ int ssl_cipher_list_to_bytes(SSL_CONNECTION* s, STACK_OF(SSL_CIPHER) * list, WPA
 enum { STATE_SETTINGS = TLS_ST_SW_ENCRYPTED_EXTENSIONS, EXT_ALPS = 17613 };
 
 /**
- * Write the cipher suites of a ClientHello. The inner one of an encrypted ClientHello offers those
- * of TLS 1.3 alone, see hello.c.
+ * Write the cipher suites of a ClientHello.
  * @param s (SSL_CONNECTION*)
  * @param list (STACK_OF(SSL_CIPHER)*)
  * @param pkt (WPACKET*)

@@ -118,7 +118,7 @@ static PartLayer add(id parent) {
 }
 
 /**
- * Show a part on a layer. Layers have their origin at the bottom, pictures at the top.
+ * Show a part on a layer.
  * @param l (PartLayer*)
  * @param q (const PagePart*)
  * @param h (f64) of the page, points

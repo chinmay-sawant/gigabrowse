@@ -328,7 +328,7 @@ static void put_either(Web* w, JSValue o, const char* name) {
 }
 
 /**
- * Describe what a device can do. Screens and what comes from others have no such description.
+ * Describe what a device can do.
  * @param w (Web*)
  * @param c (const CaptureDevice*)
  * @return (JSValue)

@@ -148,7 +148,7 @@ static void ask(Tab* t, Str url, KeepAsk* ask) {
 }
 
 /**
- * Take what a renderer says, if it was asked. Of what it says only the form is known so far.
+ * Take what a renderer says, if it was asked.
  * @param ud (void*) Tab
  * @param what (HostTopic)
  * @param bytes (Str)
@@ -309,7 +309,7 @@ static void note_last(Win* w) {
 }
 
 /**
- * Take the selection as a highlight. One that is there already goes.
+ * Take the selection as a highlight.
  * @param w (Win*)
  * @param t (Tab*)
  * @param s (const KeepSaid*)
@@ -487,7 +487,7 @@ void keep_show_copy(Win* w, Str url) {
 typedef void Offer(void* ud, const Bookmark* m, KeepHit* h);
 
 /**
- * Find a few kept pages by what is in them. Those that have it in their name are found by others.
+ * Find a few kept pages by what is in them.
  * @param typed (Str)
  * @param most (int)
  * @param offer (Offer*)
@@ -585,8 +585,7 @@ void kept_offer(Element* into, Str url) {
 }
 
 /**
- * Look at the page of a tab in a moment, as it is another one now. Costs nothing for pages that
- * are not kept.
+ * Look at the page of a tab in a moment, as it is another one now.
  * @param t (Tab*)
  * @return (void)
  */

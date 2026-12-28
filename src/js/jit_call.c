@@ -32,7 +32,7 @@ void save_pc(Jit* j, u32 pc) {
 }
 
 /**
- * Load the arguments of a helper. Memory has all values.
+ * Load the arguments of a helper.
  * @param j (Jit*)
  * @param h (const Holding*)
  * @param c (const Call*)
@@ -92,7 +92,7 @@ static void emit_call(Jit* j, const Call* c) {
 }
 
 /**
- * Call a helper in line; its result is in x0. Afterwards only what C functions preserve is held.
+ * Call a helper in line; its result is in x0.
  * @param j (Jit*)
  * @param call (Call)
  * @return (void)
@@ -252,8 +252,7 @@ u32 next_call(Jit* j, u32 dst, u32 next) {
 }
 
 /**
- * Make a stub that calls a helper instead of the fast path. Everything the fast path reads has to
- * be in registers already.
+ * Make a stub that calls a helper instead of the fast path.
  * @param j (Jit*)
  * @param call (Call)
  * @param dst (u32)

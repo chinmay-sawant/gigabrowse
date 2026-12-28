@@ -576,8 +576,7 @@ JSValue web_range_delete(WCall* w, WebRange* r) {
 WEB_OP(Range, deleteContents) { return web_range_delete(w, R); }
 
 /**
- * DOM "extract" and "clone the contents". Recursion follows the partially contained chains, whose
- * depth the page controls: bounded.
+ * DOM "extract" and "clone the contents".
  * @param w (Web*)
  * @param n (Node*)
  * @param off (u32)
@@ -640,7 +639,7 @@ static bool contents(WCall* w, Bound s, Bound e, bool extract, Node* out, int de
 
 /**
  * Take the part from s to e of a partially contained child into out, below a clone of the child
- * unless it is character data. False = threw.
+ * unless it is character data.
  * @param w (WCall*)
  * @param child (Node*)
  * @param s (Bound)
@@ -648,7 +647,7 @@ static bool contents(WCall* w, Bound s, Bound e, bool extract, Node* out, int de
  * @param extract (bool)
  * @param out (Node*)
  * @param depth (int)
- * @return (bool)
+ * @return (bool) false = threw
  */
 static bool partial(WCall* w, Node* child, Bound s, Bound e, bool extract, Node* out, int depth) {
     if (is_chars(child)) {

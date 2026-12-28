@@ -157,8 +157,7 @@ static Color toward(Color c, f32 to, f32 k) {
 }
 
 /**
- * accented: a checked box or a slider. Those switch to the other scheme when that is what makes the
- * accent colour stand out.
+ * accented: a checked box or a slider.
  * @param c (const Canvas*)
  * @param cs (const ComputedStyle*)
  * @param st (u32)

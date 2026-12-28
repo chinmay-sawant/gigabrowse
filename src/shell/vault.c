@@ -235,8 +235,7 @@ static SecretState fetch(Book* b) {
 }
 
 /**
- * Return whether the store could be read. It is tried once: macOS may ask the user about it, who
- * is not to be asked at every step.
+ * Return whether the store could be read.
  * @return (SecretState)
  */
 SecretState vault_state(void) {
@@ -258,7 +257,7 @@ SecretState vault_state(void) {
 void vault_retry(void) { tried = false; }
 
 /**
- * Read all logins. What cannot be read is never written over either: it may be of use to somebody.
+ * Read all logins.
  * @param b (Book*) empty; free it with book_free
  * @return (bool)
  */
@@ -357,7 +356,7 @@ u32 vault_gen(void) { return gen; }
 
 /**
  * Tell whether an account may be filled at an origin: it was saved there, or on the same host when
- * that had no encryption. Other ports are other servers.
+ * that had no encryption.
  * @param l (const Login*)
  * @param origin (Str)
  * @return (bool)
@@ -586,8 +585,7 @@ static bool keepable(Str origin, Str user, Str pass) {
 }
 
 /**
- * Give an entry another password and keep the one it had. When a site refuses a new password and
- * the user tries others, that stays the one from before the tries: it is the one that still works.
+ * Give an entry another password and keep the one it had.
  * @param b (Book*)
  * @param e (Entry*)
  * @param pass (Str)
@@ -661,8 +659,7 @@ VaultVerdict vault_judge(Str origin, Str user, Str pass) {
 }
 
 /**
- * Keep the password of an account: a new one, or the new password of one that is there. An entry
- * without a name that has the same password becomes this account.
+ * Keep the password of an account: a new one, or the new password of one that is there.
  * @param origin (Str)
  * @param user (Str)
  * @param pass (Str)
@@ -723,7 +720,7 @@ bool vault_upgrade(u64 id) {
 }
 
 /**
- * Note that an account was used. The store hears of it once an hour at most.
+ * Note that an account was used.
  * @param id (u64)
  * @return (void)
  */
@@ -912,8 +909,7 @@ size_t vault_nevers(const char* const** out) {
 }
 
 /**
- * Compare a row of a file with the account that is here already. Another password is kept as the
- * previous one when there is none: nobody can tell which of them the site takes.
+ * Compare a row of a file with the account that is here already.
  * @param e (Entry*)
  * @param r (const LoginRow*)
  * @param out (VaultCount*)
@@ -937,7 +933,7 @@ static void meet(Entry* e, const LoginRow* r, VaultCount* out) {
 }
 
 /**
- * Add accounts from a file. What is here stays as it is.
+ * Add accounts from a file.
  * @param rows (const LoginRow*) with addresses of any kind
  * @param n (size_t)
  * @param out (VaultCount*)
@@ -1074,7 +1070,7 @@ static void note_reuse(const Same* s, size_t n) {
 }
 
 /**
- * Find out which passwords are weak and which are used for several sites. Nothing leaves the Mac.
+ * Find out which passwords are weak and which are used for several sites.
  * @return (void)
  */
 void vault_check(void) {

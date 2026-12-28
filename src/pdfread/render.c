@@ -52,7 +52,7 @@ void state_save(Render* r) {
 }
 
 /**
- * Take the state saved last. What was drawn with a mask that was set since is masked now.
+ * Take the state saved last.
  * @param r (Render*)
  * @return (void)
  */

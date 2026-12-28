@@ -264,7 +264,7 @@ bool dev_source_same(const DevSheet* s) {
 }
 
 /**
- * Put other text in the place of a part of a sheet. The blocks behind it move.
+ * Put other text in the place of a part of a sheet.
  * @param s (DevSheet*)
  * @param from (u32)
  * @param to (u32)

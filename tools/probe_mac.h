@@ -30,7 +30,7 @@ static void open_chip(void) {
 }
 
 /**
- * Reach a system service. The port is all: nothing is said to it.
+ * Reach a system service.
  * @param t (const Target*)
  * @param arg (const char*)
  * @return (bool)
@@ -132,8 +132,7 @@ static bool kernel_value(const Target* t, const char* arg) {
 }
 
 /**
- * Get the port through which all drivers and the registry are reached. IOKit itself is not linked:
- * its start puts the user's name into the memory of the process.
+ * Get the port through which all drivers and the registry are reached.
  * @param t (const Target*)
  * @param arg (const char*)
  * @return (bool)
@@ -199,7 +198,7 @@ static bool interfaces(const Target* t, const char* arg) {
 }
 
 /**
- * Learn when the browser's process ends. Sockets are watched with the same call.
+ * Learn when the browser's process ends.
  * @param t (const Target*)
  * @param arg (const char*)
  * @return (bool)
@@ -222,8 +221,7 @@ static bool attribute(const Target* t, const char* arg) {
 }
 
 /**
- * Make a copy of a secret file that shares its blocks. The list of system calls does not hold this
- * one back, nor the next two.
+ * Make a copy of a secret file that shares its blocks.
  * @param t (const Target*)
  * @param arg (const char*)
  * @return (bool)

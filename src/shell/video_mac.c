@@ -21,8 +21,7 @@ static void drop(VideoLayer* v) {
 }
 
 /**
- * Put a picture on a layer. One brighter than white is given as the decoder made it: how bright it
- * gets is up to the screen, and macOS brings it down on one that cannot.
+ * Put a picture on a layer.
  * @param layer (id)
  * @param f (const MediaFrame*)
  * @return (void)

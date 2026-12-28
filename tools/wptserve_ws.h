@@ -751,7 +751,7 @@ static void ch_put(Rq* q, Str id, Chan c) {
 }
 
 /**
- * Queue a message in a channel. Those for a deleted channel are lost, as in the original.
+ * Queue a message in a channel.
  * @param q (Rq*)
  * @param id (Str)
  * @param type (char)

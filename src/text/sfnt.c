@@ -67,7 +67,7 @@ FontData* fdata_new(u8* malloced, size_t n) {
 }
 
 /**
- * Release a reference; the last one unmaps or frees the bytes. NULL is allowed.
+ * Release a reference; the last one unmaps or frees the bytes.
  * @param d (FontData*)
  * @return (void)
  */
@@ -431,7 +431,7 @@ int sfnt_num_faces(const u8* p, size_t n) {
 static void font_destroy(Font* f);
 
 /**
- * Return a new font id; never 0 before it wraps around. Safe across threads.
+ * Return a new font id; never 0 before it wraps around.
  * @return (u32)
  */
 u32 font_next_uid(void) {
@@ -656,7 +656,7 @@ void font_ref(Font* f) {
 }
 
 /**
- * Release a reference; the last one frees the font. NULL is allowed.
+ * Release a reference; the last one frees the font.
  * @param f (Font*)
  * @return (void)
  */

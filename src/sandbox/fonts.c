@@ -4,12 +4,11 @@
 static IpcShm g_index;
 
 /**
- * Answer a child that asks for a font file, or with no path for the list. False when it asks for
- * something that is not on it.
+ * Answer a child that asks for a font file, or with no path for the list.
  * @param p (SbProcess*)
  * @param q (const SbFontAsk*)
  * @param give_id (u32)
- * @return (bool)
+ * @return (bool) false when it asks for something that is not on it
  */
 bool sb_fonts_give(SbProcess* p, const SbFontAsk* q, u32 give_id) {
     SbFontGive g = {.memory.h = IPC_NO_HANDLE};

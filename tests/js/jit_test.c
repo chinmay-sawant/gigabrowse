@@ -278,8 +278,7 @@ static const struct {
 
 /**
  * Compiled code reads the caches of a function it has inlined before a loop, also when another one
- * is called there: they stay as long as the code. Two calls whose addresses share a place in the
- * table of calls push each other out, and nothing is inlined: then others are tried.
+ * is called there: they stay as long as the code.
  * @return (void)
  */
 static void test_inlined_stays(void) {

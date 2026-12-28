@@ -598,8 +598,7 @@ WEB_OP(HTMLElement, togglePopover) {
 }
 
 /**
- * The attribute has another state now: an open popover closes. Listeners may not run inside of a
- * DOM change, so this waits for the end of the operation.
+ * The attribute has another state now: an open popover closes.
  * @param w (Web*)
  * @param e (Element*)
  * @param old (Str)

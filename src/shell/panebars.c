@@ -344,7 +344,7 @@ static Str bar_label(const Tab* t) {
 }
 
 /**
- * Draw the bar of a pane. Its buttons show while the pointer is near.
+ * Draw the bar of a pane.
  * @param w (Win*)
  * @param c (Canvas*)
  * @param i (int)
@@ -560,7 +560,7 @@ bool panes_drop(Win* w, f32 x, f32 y) {
 
 /**
  * Add a tab to the view on show where the user names no place: in the largest pane, beside or below
- * its page, so that four become a grid. Of panes as large as each other the active one is taken.
+ * its page, so that four become a grid.
  * @param w (Win*)
  * @param t (Tab*)
  * @return (bool) false when there is no room

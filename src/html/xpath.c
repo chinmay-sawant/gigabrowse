@@ -1167,9 +1167,7 @@ static void walk_chain(const Step* s, Node* n, U64Map* seen, NodeList* out) {
 }
 
 /**
- * Appends the nodes on s->axis from c that pass the node test, nearest first. With seen, the axes
- * made of a chain of nodes stop at the first node an earlier context went through, since everything
- * behind it was taken then.
+ * Appends the nodes on s->axis from c that pass the node test, nearest first.
  * @param s (const Step*)
  * @param c (XPathNode)
  * @param seen (U64Map*)
@@ -1256,7 +1254,7 @@ static bool inside(const Node* n, const Node* root) {
 
 /**
  * Leaves out contexts (in document order) whose nodes on the axis another context has too, so that
- * a step over many contexts is not quadratic. Only right when no predicate counts.
+ * a step over many contexts is not quadratic.
  * @param axis (Axis)
  * @param l (NodeList*)
  * @return (void)
@@ -2019,7 +2017,7 @@ static bool eval(Eval* ev, const Expr* e, const Ctx* c, XPathValue* out) {
 }
 
 /**
- * Evaluate with a context node; false on failure. Free out with xpath_value_free.
+ * Evaluate with a context node; false on failure.
  * @param e (const XPathExpr*)
  * @param context (XPathNode)
  * @param out (XPathValue*)

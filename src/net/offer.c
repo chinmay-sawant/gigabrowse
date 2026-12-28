@@ -76,8 +76,7 @@ static int add_extension(SSL* s, unsigned type, unsigned context, const unsigned
 }
 
 /**
- * Take what the server answers to such an extension (SSL_custom_ext_parse_cb_ex). Its settings are
- * no news, for they come again as the first frame of HTTP/2; but it waits for ours.
+ * Take what the server answers to such an extension (SSL_custom_ext_parse_cb_ex).
  * @param s (SSL*)
  * @param type (unsigned)
  * @param context (unsigned)
@@ -101,7 +100,7 @@ static int take_extension(SSL* s, unsigned type, unsigned context, const unsigne
 
 /**
  * Refuse a certificate when the answer of its issuer, sent along by the server, says that it was
- * revoked. An answer that is missing, damaged or out of date changes nothing.
+ * revoked.
  * @param s (SSL*)
  * @param arg (void*)
  * @return (int) 0 refuses
@@ -133,9 +132,7 @@ static int check_staple(SSL* s, void* arg) {
 }
 
 /**
- * Note that a server has refused an encrypted ClientHello (info callback of OpenSSL). Only this
- * alert says so for sure: it goes out after the certificate was checked for the name in the keys.
- * The error alone also means a handshake that somebody on the way has damaged.
+ * Note that a server has refused an encrypted ClientHello (info callback of OpenSSL).
  * @param s (const SSL*)
  * @param where (int)
  * @param alert (int) level and description
@@ -148,8 +145,7 @@ static void on_info(const SSL* s, int where, int alert) {
 }
 
 /**
- * Set what all connections of a kind offer. An extension that some of them go without is not added
- * here for that kind: OpenSSL fails when one is left out of an encrypted hello later.
+ * Set what all connections of a kind offer.
  * @param ctx (SSL_CTX*)
  * @param kind (OfferKind)
  * @return (bool) false when this OpenSSL lacks a part of it
@@ -201,8 +197,7 @@ static OSSL_ECHSTORE* read_keys(Str list) {
 }
 
 /**
- * Set what a connection for HTTP/3 offers. The browser in our user agent string offers less there
- * than over TCP: nothing older than TLS 1.3 and no values that stand for nothing.
+ * Set what a connection for HTTP/3 offers.
  * @param s (SSL*)
  * @return (void)
  */
@@ -253,8 +248,7 @@ void offer_connection(Conn* c) {
 }
 
 /**
- * Learn from a server that could not open the encrypted ClientHello. It has proved to be the one
- * its keys name, and tells its new keys, or that it has none (RFC 9849, 6.1.6).
+ * Learn from a server that could not open the encrypted ClientHello.
  * @param c (Conn*)
  * @return (bool) false when it is not worth another try
  */

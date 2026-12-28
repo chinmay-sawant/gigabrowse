@@ -52,9 +52,7 @@ void sandbox_set_program(const char* path) {
 }
 
 /**
- * Find the program children are started from: beside this one, or where an app bundle has it. A
- * copy that is allowed to compile has "-jit" at the end of its name, the program that links nothing
- * but may load Metal has "-gpu", the one that speaks with servers "-net".
+ * Find the program children are started from: beside this one, or where an app bundle has it.
  * @param kind (SbKind)
  * @param out (char*)
  * @param cap (size_t)
@@ -213,9 +211,7 @@ void sandbox_end(SbProcess* p) {
 }
 
 /**
- * Start a child and wait until it is ready. On a busy computer that takes long, as the system looks
- * at the program first; one that ends meanwhile gets a second chance. The first time that all fails
- * it says so: a browser that runs inside another sandbox has no children, and so no pictures.
+ * Start a child and wait until it is ready.
  * @param kind (SbKind)
  * @return (SbProcess*) or NULL
  */
@@ -277,7 +273,7 @@ void sandbox_warm(SbKind kind) {
 }
 
 /**
- * Take a spare child of a kind, or NULL when none is left. One that has died waiting is dropped.
+ * Take a spare child of a kind, or NULL when none is left.
  * @param kind (SbKind)
  * @return (SbProcess*)
  */

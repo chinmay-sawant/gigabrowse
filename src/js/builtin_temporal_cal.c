@@ -109,7 +109,6 @@ static i64 moon_before(i64 day) {
 
 /**
  * Index of the mean new moon that starts a Chinese year, with its leap month and length.
- * Outside 1900..2100 the calendar is only a projection by mean moons and terms.
  * @param y (i64)
  * @param leap (int*)
  * @param n (int*)

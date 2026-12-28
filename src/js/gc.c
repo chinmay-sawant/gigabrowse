@@ -251,7 +251,7 @@ static void finalize(JSRuntime* rt, Cell* c) {
 }
 
 /**
- * Rebuilds the block's free cells into the class list. Returns the number of live cells.
+ * Rebuilds the block's free cells into the class list.
  * @param rt (JSRuntime*)
  * @param sc (SizeClass*)
  * @param b (Block*)
@@ -368,7 +368,6 @@ static void chunk_new(JSRuntime* rt) {
 
 /**
  * Give the pages of pooled blocks back to the system, except for a reserve of the ones used last.
- * The first returned_blocks entries of the pool are the ones that have no pages.
  * @param rt (JSRuntime*)
  * @param reserve (size_t) how many blocks keep their pages
  * @return (void)
@@ -448,8 +447,7 @@ static void maybe_collect(JSRuntime* rt) {
 }
 
 /**
- * Most cells are so small that a call of memset is the larger part of the work. The barrier keeps
- * the compiler from making it one again.
+ * Most cells are so small that a call of memset is the larger part of the work.
  * @param p (void*)
  * @param n (size_t)
  * @return (void)
@@ -678,7 +676,7 @@ void gc_mark_weak_holder(JSTracer* t, void* p) {
 
 /**
  * Most of the time of a collection is spent waiting for the headers of cells, so each is asked for
- * first and looked at 16 cells later. Hence a cell is only certain to be marked after drain().
+ * first and looked at 16 cells later.
  * @param t (JSTracer*)
  * @param p (const void*)
  * @return (void)
@@ -1078,8 +1076,7 @@ static int cmp_ptr(const void* a, const void* b) {
 }
 
 /**
- * Mark the owner of the noted struct that a word points to or into. A compiler may keep nothing but
- * the address of a field while a function goes on with its struct.
+ * Mark the owner of the noted struct that a word points to or into.
  * @param t (JSTracer*)
  * @param w (u64)
  * @return (bool) false when there is none

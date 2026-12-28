@@ -2,8 +2,7 @@
 #include "shell.h"
 
 /**
- * PageHost.discreet: the setting that blocks trackers counts, and its exceptions for sites. Files
- * and empty windows are of no site.
+ * PageHost.discreet: the setting that blocks trackers counts, and its exceptions for sites.
  * @param ud (void*) not used
  * @param url (Str)
  * @return (bool)

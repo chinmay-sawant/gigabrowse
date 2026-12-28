@@ -199,8 +199,7 @@ f32 ly_float_band(Bfc* f, f32 y, f32 h, f32* l, f32* r) { return band(f, y, h, l
 f32 ly_float_lines(Bfc* f, f32 y, f32 h, f32* l, f32* r) { return band(f, y, h, l, r, true); }
 
 /**
- * Shape-outside of the float c, whose margin box is w by h in the axes of its parent. The result is
- * kept: placing a float is often tried more than once.
+ * Shape-outside of the float c, whose margin box is w by h in the axes of its parent.
  * @param L (Layout*)
  * @param c (LBox*)
  * @param cbw (f32)

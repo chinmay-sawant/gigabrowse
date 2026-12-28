@@ -543,10 +543,10 @@ u32 truetype_glyph(Str file, u32 code, u32 cp) {
 bool truetype_has_symbols(Str file) { return subtable(sfnt_table(file, "cmap"), 3, 0).n > 0; }
 
 /**
- * Load a font program of any kind; false when it is unusable. Free it in either case.
+ * Load a font program of any kind; false when it is unusable.
  * @param fp (FontProgram*)
  * @param data (Str)
- * @return (bool)
+ * @return (bool) free it in either case
  */
 bool fontfile_load(FontProgram* fp, Str data) {
     *fp = (FontProgram){0};

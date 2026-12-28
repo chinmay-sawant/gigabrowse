@@ -188,9 +188,7 @@ static f32 boxed(const LBox* b, f32 v, f32 edges) {
 }
 
 /**
- * css-tables 3.10.5: what is in a cell has no say in how high the row gets by a percentage. Scroll
- * containers do without, so that the row can shrink below their content; replaced boxes go by the
- * cell's own height, not by what the row makes of it.
+ * css-tables 3.10.5: what is in a cell has no say in how high the row gets by a percentage.
  * @param b (const LBox*)
  * @return (f32)
  */
@@ -781,7 +779,7 @@ static void restore_edges(LBox* c, SavedEdges s) {
 static bool by_room(Len l) { return l.kind == LEN_FIT_CONTENT && !len_has_arg(l); }
 
 /**
- * Bring the contributions of a child within its limits. The least one is that in no room at all.
+ * Bring the contributions of a child within its limits.
  * @param L (Layout*)
  * @param c (LBox*)
  * @param ps (const Space*)
@@ -1055,8 +1053,7 @@ static bool flow_dependent(const LBox* c, const Space* s, u64* floats) {
 
 /**
  * While something is only being measured, a size found in the cache is as good as a layout: the
- * geometry below stays that of another key and the box is marked stale. Without this, containers
- * that try a size and then lay out would cost 2^depth.
+ * geometry below stays that of another key and the box is marked stale.
  * @param L (const Layout*)
  * @param c (LBox*)
  * @param s (const Space*)
@@ -1090,8 +1087,7 @@ static bool holds_stale(const LBox* b) {
 
 /**
  * css-writing-modes-4 7.3: how long the lines of an orthogonal flow may get when the containing
- * block's height is not known. The viewport limits them, and so does a fixed limit on the
- * containing block or on the nearest scroll container.
+ * block's height is not known.
  * @param L (const Layout*)
  * @param c (const LBox*)
  * @return (f32)
@@ -1139,7 +1135,7 @@ static Space final_space(Layout* L, LBox* c, const Space* sp) {
 
 /**
  * Tell whether the layout that c has is right in columns too: neither where it was laid out nor
- * where it is now does a cut go through anything in it that cares. On paper that is not known.
+ * where it is now does a cut go through anything in it that cares.
  * @param L (const Layout*)
  * @param c (LBox*)
  * @param s (const Space*)

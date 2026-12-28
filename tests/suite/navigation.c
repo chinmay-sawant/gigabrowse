@@ -195,7 +195,7 @@ static void refused(void) {
 }
 
 /**
- * A host that does not exist. "invalid" never does.
+ * A host that does not exist.
  * @return (void)
  */
 static void unknown_host(void) {

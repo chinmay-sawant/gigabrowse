@@ -90,7 +90,7 @@ JSValue web_sheet_js(Web* w, Sheet* s, JSValue owner_node, JSValue owner_rule) {
 
 /**
  * A <style> of a document that is not shown (createHTMLDocument, DOMParser): sanitizers read rules
- * that way. Parsed again when its text is another one.
+ * that way.
  * @param w (Web*)
  * @param e (Element*)
  * @return (JSValue)
@@ -1766,8 +1766,7 @@ WEB_OP(MediaQueryList, addListener) { return mql_listen(w, S("addEventListener")
 WEB_OP(MediaQueryList, removeListener) { return mql_listen(w, S("removeEventListener")); }
 
 /**
- * "Evaluate media queries and report changes". Lists with listeners are in w->keep, see
- * web_target_observed.
+ * "Evaluate media queries and report changes".
  * @param w (Web*)
  * @return (void)
  */

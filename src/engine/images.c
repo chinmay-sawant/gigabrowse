@@ -259,11 +259,10 @@ ImgRes* image_get(View* v, Str url, bool start) {
 }
 
 /**
- * The file that a <use> refers to: of the same origin alone, and asked for once. NULL while it
- * loads.
+ * The file that a <use> refers to: of the same origin alone, and asked for once.
  * @param v (View*)
  * @param url (Str)
- * @return (SvgDoc*)
+ * @return (SvgDoc*) NULL while it loads
  */
 SvgDoc* image_external(View* v, Str url) {
     Buf key = {0};
@@ -351,8 +350,7 @@ static bool turned(const ImgRes* r) {
 }
 
 /**
- * For image-orientation: none. Changes the natural size to go with it; NULL when there is nothing
- * to undo.
+ * For image-orientation: none.
  * @param r (ImgRes*)
  * @param w (f32*)
  * @param h (f32*)
@@ -412,8 +410,7 @@ static Surface* svg_raster(View* v, ImgRes* r, f32 w, f32 h) {
 }
 
 /**
- * Pixels for CSS. An SVG without a size of its own reports w = h = 0 and its ratio; the pixels are
- * then of a stand-in size.
+ * Pixels for CSS.
  * @param v (View*)
  * @param r (ImgRes*)
  * @param w (f32*)
@@ -658,7 +655,7 @@ static Str choose(View* v, Str set, SourceSize size, f64 aspect, Str src, f32* d
 }
 
 /**
- * Picks from a srcset (and src). Returns the url as written.
+ * Picks from a srcset (and src).
  * @param v (View*)
  * @param set (Str)
  * @param sizes (Str)
@@ -1014,9 +1011,7 @@ static void img_update(View* v, Element* e) {
 }
 
 /**
- * An element was inserted. That is no reason to load its picture again and to tell the page, whose
- * script may just answer that event by inserting it; only in or out of a <picture> another choice
- * may be due.
+ * An element was inserted.
  * @param v (View*)
  * @param e (Element*)
  * @return (void)
@@ -1100,7 +1095,7 @@ bool images_flush(View* v) {
 }
 
 /**
- * loading=lazy: start those that are near the viewport. Runs after layout and scrolling.
+ * loading=lazy: start those that are near the viewport.
  * @param v (View*)
  * @return (void)
  */
@@ -1879,8 +1874,7 @@ static void icon_done(Req* q, const char* err) {
 }
 
 /**
- * Tell whether the icon of a document is still to be found. A test counts requests, and nobody sees
- * the icon there.
+ * Tell whether the icon of a document is still to be found.
  * @param v (const View*)
  * @return (bool)
  */
@@ -1889,8 +1883,7 @@ static bool wants_icon(const View* v) {
 }
 
 /**
- * Request the best icon the document links to, or /favicon.ico; once per document. The icon is for
- * the browser, not the page: for a discreet one no other site is asked.
+ * Request the best icon the document links to, or /favicon.ico; once per document.
  * @param v (View*)
  * @return (void)
  */

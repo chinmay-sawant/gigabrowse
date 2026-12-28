@@ -91,8 +91,7 @@ void quic_gone(Quic* q) {
 }
 
 /**
- * Begin to move to a new socket, which has the address that the system now uses. The old one stays
- * until the server has answered on the new path.
+ * Begin to move to a new socket, which has the address that the system now uses.
  * @param q (Quic*)
  * @return (void)
  */
@@ -123,8 +122,7 @@ void quic_cid_drop(Quic* q, size_t i) {
 }
 
 /**
- * Go over to the path that has just been proved to work. What is known about the old one says
- * nothing about it.
+ * Go over to the path that has just been proved to work.
  * @param q (Quic*)
  * @return (void)
  */

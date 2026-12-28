@@ -599,8 +599,7 @@ void pip_placed(Rect r) {
 }
 
 /**
- * Write the place of the small window down once it rests. When the space of its tab is locked,
- * close it, and take back what the system was told of what plays there.
+ * Write the place of the small window down once it rests.
  * @param now (f64)
  * @return (f64) when to call again, or INFINITY
  */

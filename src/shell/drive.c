@@ -764,8 +764,7 @@ static size_t queue_lines(Str text) {
 }
 
 /**
- * Thread: hand on what comes in on stdin. After the last line, which may lack its line feed, comes
- * "quit".
+ * Thread: hand on what comes in on stdin.
  * @param arg (void*)
  * @return (void*)
  */
@@ -886,8 +885,7 @@ bool drive_waits(void) {
 }
 
 /**
- * Load the script in file, "-" for stdin, and start running it. The time limit counts from the last
- * line that came in on stdin.
+ * Load the script in file, "-" for stdin, and start running it.
  * @param file (const char*)
  * @return (void)
  */

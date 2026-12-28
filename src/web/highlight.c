@@ -221,7 +221,7 @@ void web_highlights_sync(Web* w) {
 }
 
 /**
- * Report the ranges of all registered highlights, what is painted on top last. Runs no script.
+ * Report the ranges of all registered highlights, what is painted on top last.
  * @param w (Web*)
  * @param add (WebHighlightFn)
  * @param ud (void*)

@@ -325,8 +325,7 @@ static void unstick(DevSession* s, Str what) {
 }
 
 /**
- * DevSide.after: a call went well, or is on its way to a renderer. Input is answered when the page
- * has had it.
+ * DevSide.after: a call went well, or is on its way to a renderer.
  * @param c (DevCall*)
  * @param method (Str)
  * @return (void)

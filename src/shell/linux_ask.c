@@ -762,8 +762,7 @@ static void menu_mouse(bool mine, const InEvent* e) {
 }
 
 /**
- * Handle the pointer while a menu or a dialog is open. What a page can bring up takes no click at
- * once: that may be the second half of a double click in the page.
+ * Handle the pointer while a menu or a dialog is open.
  * @param w (Win*) the window it is over
  * @param e (const InEvent*)
  * @return (void)

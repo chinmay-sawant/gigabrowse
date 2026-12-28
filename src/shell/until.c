@@ -481,8 +481,7 @@ bool until_run(Win* w, int cmd) {
 }
 
 /**
- * Look at the clocks. When the time of day has moved by more than passed, or it is not plausible
- * after the last run, it has to be steady for a day before anything goes by itself.
+ * Look at the clocks.
  * @return (bool) the time of day can be believed
  */
 static bool clock_holds(void) {

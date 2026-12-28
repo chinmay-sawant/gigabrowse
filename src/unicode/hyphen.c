@@ -47,8 +47,7 @@ static void build(UcHyphens* h) {
 }
 
 /**
- * Return the patterns for a language, or NULL when there are none. They are made ready at the first
- * call and kept.
+ * Return the patterns for a language, or NULL when there are none.
  * @param tag (Str) as in lang="", any case
  * @return (const UcHyphens*)
  */

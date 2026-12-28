@@ -354,9 +354,7 @@ static void files(const char* dir) {
 }
 
 /**
- * Test printing from a private window: the system, which keeps a list of jobs, is told no title,
- * how one likes to print holds for all windows, and a preview in one kind of window ends that in
- * the other.
+ * Test printing from a private window: no title reaches the system, and settings are shared.
  * @return (void)
  */
 static void privately(void) {

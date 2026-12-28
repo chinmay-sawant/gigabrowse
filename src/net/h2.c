@@ -223,7 +223,7 @@ void h2_open(Conn* c) {
 }
 
 /**
- * Free the protocol state; the exchanges must be detached already. NULL is allowed.
+ * Free the protocol state; the exchanges must be detached already.
  * @param h (H2*)
  * @return (void)
  */
@@ -962,8 +962,7 @@ static bool more_data(Conn* c) {
 }
 
 /**
- * Begin with a DATA frame that is not whole yet. The first flight of a server is often shorter than
- * its first frame, so waiting for the rest would cost the page a round trip.
+ * Begin with a DATA frame that is not whole yet.
  * @param c (Conn*)
  * @param p (const u8*) the frame header
  * @param len (size_t)

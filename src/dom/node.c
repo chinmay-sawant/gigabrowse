@@ -412,7 +412,7 @@ static void node_free(Node* n) {
 }
 
 /**
- * Children first, without recursion. Shadow trees and template contents wait on a list.
+ * Children first, without recursion.
  * @param root (Node*)
  * @param free_root (bool)
  * @return (size_t)

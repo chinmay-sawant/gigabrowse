@@ -456,8 +456,7 @@ static const Type* common_scalar(WgslModule* m, Expr* e) {
 }
 
 /**
- * Check the arguments of a vector or matrix that is put together. Matrices take whole columns or
- * all numbers.
+ * Check the arguments of a vector or matrix that is put together.
  * @param m (WgslModule*)
  * @param e (Expr*)
  * @param t (const Type*)

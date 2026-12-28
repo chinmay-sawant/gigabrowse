@@ -687,7 +687,7 @@ static void place_symbol(Jbig2* j, const TextRegion* t, Bitmap* out, const Bitma
 }
 
 /**
- * Decode one instance after the pen was moved to it. False: the data is damaged.
+ * Decode one instance after the pen was moved to it.
  * @param j (Jbig2*)
  * @param t (const TextRegion*)
  * @param out (Bitmap*)
@@ -696,7 +696,7 @@ static void place_symbol(Jbig2* j, const TextRegion* t, Bitmap* out, const Bitma
  * @param cx (TextCx*)
  * @param pen (i64*)
  * @param strip (i64)
- * @return (bool)
+ * @return (bool) false: the data is damaged
  */
 static bool text_instance(Jbig2* j, const TextRegion* t, Bitmap* out, Mq* m, Bits2* b, TextCx* cx,
                           i64* pen, i64 strip) {
@@ -1486,11 +1486,11 @@ static Bitmap* read_halftone(Jbig2* j, Segment* s, RegionInfo* r) {
 }
 
 /**
- * Read a segment head (7.2) and step over it. False at the end.
+ * Read a segment head (7.2) and step over it.
  * @param in (Segment*)
  * @param s (Segment*)
  * @param page (int*)
- * @return (bool)
+ * @return (bool) false at the end
  */
 static bool read_head(Segment* in, Segment* s, int* page) {
     if (in->n < 11)

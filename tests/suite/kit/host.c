@@ -150,7 +150,7 @@ bool host_make_dir(const char* path) {
 }
 
 /**
- * Delete a file, or a folder with all that is in it. Links are not followed.
+ * Delete a file, or a folder with all that is in it.
  * @param path (const char*)
  * @return (void)
  */

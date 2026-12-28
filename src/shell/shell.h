@@ -1552,8 +1552,7 @@ void win_free(Win* w);
 static inline Str tab_url(const Tab* t) { return str_c(t->pending ? t->pending : t->url); }
 
 /**
- * Cut a host to what fits. Its end stays, which says whose it is: anybody can put the name of a
- * bank in front of his own.
+ * Cut a host to what fits.
  * @param host (Str) ASCII, as in an address
  * @param n (size_t)
  * @return (Str)

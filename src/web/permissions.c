@@ -50,7 +50,7 @@ void web_grants_free(Web* w) {
 }
 
 /**
- * Tell what the user said about a permission. Pages that are not secure have none.
+ * Tell what the user said about a permission.
  * @param w (Web*)
  * @param what (Permission)
  * @return (PermState)

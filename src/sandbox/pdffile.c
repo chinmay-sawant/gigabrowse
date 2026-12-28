@@ -577,7 +577,7 @@ struct AwayDraw {
 };
 
 /**
- * End the child for good. What was read so far stays, and nothing more comes.
+ * End the child for good.
  * @param a (Away*)
  * @return (void)
  */
@@ -819,7 +819,7 @@ static u32 bits(f32 f) {
 }
 
 /**
- * PdfElsewhere.draw. All of the target has the colour of its first pixel.
+ * PdfElsewhere.draw.
  * @param my (void*)
  * @param page (int)
  * @param m (Mat)

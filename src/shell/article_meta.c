@@ -140,8 +140,7 @@ static void json_find(Str s, Str key, Str inner, Buf* out) {
 }
 
 /**
- * Take author and date from data for search engines (JSON-LD) where they are still missing. The
- * date of a text that was changed in a later year, as in an encyclopedia, is that of the change.
+ * Take author and date from data for search engines (JSON-LD) where they are still missing.
  * @param d (Document*)
  * @param author (Buf*)
  * @param date (Buf*)
@@ -433,9 +432,8 @@ static int pic_role(const ArtScan* s, size_t i) {
 }
 
 /**
- * Find a picture to put before the text: one the page shows large above it, or the one it gives
- * for previews if that is somewhere on the page, or that of a box of facts beside the text. None
- * when the article begins with one.
+ * Find a picture to put before the text: one the page shows large above it, or the one it gives for
+ * previews if that is somewhere on the page, or that of a box of facts beside the text.
  * @param s (const ArtScan*)
  * @param d (Document*)
  * @param out (ArtInfo*)

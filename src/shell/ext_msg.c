@@ -237,8 +237,7 @@ void doc_gone(u32 doc) {
 }
 
 /**
- * Tell whether a context listens to an event. A worker that has not run yet hears everything that
- * it wanted the last time, and at first everything.
+ * Tell whether a context listens to an event.
  * @param p (const ExtPeer*)
  * @param event (Str)
  * @return (bool)
@@ -481,8 +480,7 @@ static void port_send(u32 ctx, WireKind kind, u64 n, Str body) {
 }
 
 /**
- * An end of a port hangs up. The port is gone when that is who opened it, or the last of the
- * others.
+ * An end of a port hangs up.
  * @param i (size_t) index of the port
  * @param ctx (u32)
  * @return (void)

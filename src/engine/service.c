@@ -33,8 +33,7 @@ void browser_service_permits(Browser* b) {
 const char* browser_push_service(const Browser* b) { return b->push; }
 
 /**
- * Tell whether the host refuses a request, as it would to a page of the site. A page that is open
- * is asked first: it counts what is refused.
+ * Tell whether the host refuses a request, as it would to a page of the site.
  * @param b (Browser*)
  * @param a (const ServiceAsk*)
  * @param f (const NetFetch*)

@@ -6,7 +6,7 @@ static const MediaPlatform* g_platform;
 static bool g_silent;
 
 /**
- * Say what the system brings; it is borrowed. Before any playback.
+ * Say what the system brings; it is borrowed.
  * @param p (const MediaPlatform*)
  * @return (void)
  */
@@ -35,7 +35,7 @@ void media_set_silent(bool on) { g_silent = on; }
 bool media_silent(void) { return g_silent; }
 
 /**
- * Tell whether this computer can decode a codec. Not for pages to know: media_can_play is.
+ * Tell whether this computer can decode a codec.
  * @param c (MediaCodec)
  * @return (bool)
  */

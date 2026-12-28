@@ -303,7 +303,7 @@ static void collapse(Download* d) {
 }
 
 /**
- * Note a fault, so that less is asked for and later. Several at the same time are one.
+ * Note a fault, so that less is asked for and later.
  * @param d (Download*) with holes
  * @param why (const char*)
  * @param wait_s (f64) as the server says; 0: it does not
@@ -670,8 +670,7 @@ static void widen(Download* d, f64 now) {
 }
 
 /**
- * Tell whether an answer names the version of its file for sure. A date does when the file was not
- * just being written.
+ * Tell whether an answer names the version of its file for sure.
  * @param d (const Download*)
  * @param h (const Headers*)
  * @return (bool)

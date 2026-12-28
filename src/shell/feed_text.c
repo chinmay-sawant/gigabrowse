@@ -181,8 +181,7 @@ static bool put_number(Str s, Buf* out) {
 }
 
 /**
- * Append a text with its character references decoded once: numbers and the names of HTML. What a
- * document declares itself stays as it is written.
+ * Append a text with its character references decoded once: numbers and the names of HTML.
  * @param s (Str)
  * @param out (Buf*)
  * @return (void)

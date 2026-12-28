@@ -80,8 +80,8 @@ static void mathematics(void) {
 }
 
 /**
- * Render what pages use to tell computers apart: an oscillator through a compressor, a filter and
- * a reverb. The bits are written down here: a change of them is a change that pages can see.
+ * Render what pages use to tell computers apart: an oscillator through a compressor, a filter and a
+ * reverb.
  * @return (void)
  */
 static void the_same_everywhere(void) {

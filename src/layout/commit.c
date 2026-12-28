@@ -161,8 +161,7 @@ static void drop_slices(LBox* b) {
 }
 
 /**
- * b stands at its place in its first column. When it goes on in others, ax, ay, pw and ph become
- * those of the box around all slices.
+ * b stands at its place in its first column.
  * @param b (LBox*)
  * @return (void)
  */
@@ -520,8 +519,7 @@ static void place_one(LBox* b) {
 }
 
 /**
- * Move a box that was placed anew, and all in flow below it, to where its parent is now. What they
- * publish is relative and stays, so only the places on the page are made from it again.
+ * Move a box that was placed anew, and all in flow below it, to where its parent is now.
  * @param root (LBox*) it has its new place
  * @param by (Point) how far that is from the old one
  * @return (void)
@@ -547,8 +545,7 @@ static void follow(LBox* root, Point by) {
 }
 
 /**
- * Place an in-flow box. True when it and all below it stay as the last commit left them, but for
- * where its parent is: they have been moved along then.
+ * Place an in-flow box.
  * @param L (const Layout*)
  * @param b (LBox*)
  * @return (bool)
@@ -925,10 +922,10 @@ static void overflow(Layout* L) {
 
 /**
  * After a box got another transform: compute again what the boxes around it overflow with, as far
- * out as that changes. False when a scroll range changes: then all has to be placed again.
+ * out as that changes.
  * @param L (Layout*)
  * @param b (LBox*)
- * @return (bool)
+ * @return (bool) false when a scroll range changes: then all has to be placed again
  */
 static bool turn(Layout* L, LBox* b) {
     while (b != L->root) {
@@ -982,8 +979,7 @@ LBox* ly_scroller_of(const LBox* b) {
 }
 
 /**
- * The scroll container that sticky insets along one physical axis refer to. *fixed: b does not move
- * with it, being in a fixed box.
+ * The scroll container that sticky insets along one physical axis refer to.
  * @param b (const LBox*)
  * @param y (bool)
  * @param fixed (bool*)
@@ -1015,8 +1011,7 @@ static bool inside(const LBox* b, const LBox* a) {
 
 /**
  * One axis of a sticky box, in page coordinates: at `at`, `size` long, between the insets a and b
- * of the scrollport [v, vz], kept in [k, kz]. Where both cannot be had the start edge wins; `rev`:
- * that is the high one.
+ * of the scrollport [v, vz], kept in [k, kz].
  * @param at (f32)
  * @param size (f32)
  * @param a (Len)

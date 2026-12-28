@@ -155,8 +155,7 @@ static Expr* ex_new(WgslModule* m, ExprKind kind, u32 tok) {
 }
 
 /**
- * Note that an expression has a part. Sums can be long without brackets, and whoever walks through
- * the tree goes as deep as they are long.
+ * Note that an expression has a part.
  * @param m (WgslModule*)
  * @param e (Expr*)
  * @param part (const Expr*)
@@ -171,7 +170,7 @@ static void grow(WgslModule* m, Expr* e, const Expr* part) {
 }
 
 /**
- * Read expressions up to a closing token. A failure leaves nothing behind.
+ * Read expressions up to a closing token.
  * @param m (WgslModule*)
  * @param close (u32) 0: the end of a template
  * @param n (u32*)
@@ -394,8 +393,7 @@ static Level level_of(u32 op) {
 }
 
 /**
- * Tell whether an expression may stand beside an operator without parentheses. The language wants
- * them wherever the order could be mistaken.
+ * Tell whether an expression may stand beside an operator without parentheses.
  * @param op (u32)
  * @param inner (u32) the operator of the operand; 0: none
  * @param left (bool)

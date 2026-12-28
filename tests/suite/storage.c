@@ -127,8 +127,7 @@ static void cookie_limits(void) {
 }
 
 /**
- * Cookies with an end outlive the browser. Those without do while a tab of their site comes back,
- * and are over when it was closed, or when tabs do not come back.
+ * Cookies with an end outlive the browser.
  * @return (void)
  */
 static void cookie_restart(void) {

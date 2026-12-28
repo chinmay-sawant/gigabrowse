@@ -115,7 +115,7 @@ static void go(Page* p, const char* host, const char* path) {
 }
 
 /**
- * Run a script and return its result as text, valid until the next call. A "%d" in it is the port.
+ * Run a script and return its result as text, valid until the next call.
  * @param p (Page*)
  * @param js (const char*)
  * @return (Str)

@@ -198,7 +198,7 @@ static void chromium_folder(Import* im, const Json* folder) {
 }
 
 /**
- * Read the file Bookmarks of a profile. What is in its bar is in no folder here.
+ * Read the file Bookmarks of a profile.
  * @param im (Import*)
  * @param json (Str)
  * @return (bool)
@@ -262,7 +262,7 @@ typedef struct Arc {
 static void arc_children(Arc* a, Str id, const Json* j, int depth);
 
 /**
- * Add an item if it is a tab or a folder, and what is in it. Favorites have no folders.
+ * Add an item if it is a tab or a folder, and what is in it.
  * @param a (Arc*)
  * @param i (size_t) 1 + its index, or 0 for none
  * @param depth (int)
@@ -571,8 +571,7 @@ static PlistVal plist_get(const Plist* l, PlistVal v, Str key) {
 }
 
 /**
- * Go into a folder of Safari. Those that it has itself get the names that it shows; what is in its
- * bar is in no folder here.
+ * Go into a folder of Safari.
  * @param im (Import*)
  * @param l (const Plist*)
  * @param v (PlistVal)
@@ -878,8 +877,7 @@ static size_t html_dir(const Node* n, const Map* lists) {
 }
 
 /**
- * Take note of a list of a bookmark file. The heading before it names its folder; what is in the
- * bar of the other browser is in none here.
+ * Take note of a list of a bookmark file.
  * @param im (Import*)
  * @param dl (Node*)
  * @param lists (Map*)

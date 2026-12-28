@@ -707,7 +707,7 @@ static u32 root_of(const WFlow* f, u32 w) {
 }
 
 /**
- * The web of a slot between blocks. Its class is that of the first operand that is found.
+ * The web of a slot between blocks.
  * @param f (WFlow*)
  * @param slot (u32)
  * @param cls (RegClass)

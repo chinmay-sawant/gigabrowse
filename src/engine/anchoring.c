@@ -180,8 +180,7 @@ static u64 mix(u64 h, const Len* l, int n) {
 }
 
 /**
- * Hash what authors say about the place and size of a box and all around it in a scroller. When
- * that changes the page moves things on purpose.
+ * Hash what authors say about the place and size of a box and all around it in a scroller.
  * @param b (const Box*)
  * @param s (const Box*)
  * @return (u64)
@@ -291,7 +290,7 @@ void anchoring_moved(View* v, Element* e) {
 }
 
 /**
- * Choose what to hold on to wherever something has scrolled. Boxes have to be up to date.
+ * Choose what to hold on to wherever something has scrolled.
  * @param v (View*)
  * @param all (bool) false: not where that took long, which can wait for the frame
  * @return (void)
@@ -328,7 +327,7 @@ static bool event_waits(View* v, Element* e, bool drop) {
 }
 
 /**
- * Scroll along the block axis to follow a box. Nobody hears of it when it ends where it began.
+ * Scroll along the block axis to follow a box.
  * @param v (View*)
  * @param a (Anchored*)
  * @param s (const Box*)

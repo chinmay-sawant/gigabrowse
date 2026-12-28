@@ -738,8 +738,7 @@ static Str row_key(Element* row) {
 }
 
 /**
- * Have the rows made anew. The focus goes to the new row of the same page, bookmark or file, or to
- * the place it had.
+ * Have the rows made anew.
  * @param l (Library*)
  * @param fill (void (*)(Library*))
  * @return (void)
@@ -788,8 +787,7 @@ static int messages;
 void library_quiet(Library* l) { el_set(l->toast, A_class, S("toast")); }
 
 /**
- * Return the button of the message while it offers to undo something, or NULL. What is removed then
- * joins what one click brings back.
+ * Return the button of the message while it offers to undo something, or NULL.
  * @param p (Page*) or NULL
  * @return (Element*)
  */

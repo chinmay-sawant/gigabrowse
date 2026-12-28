@@ -1449,13 +1449,13 @@ static bool tainted(FE* f, const Element* p, const ComputedStyle* cs, int in) {
 }
 
 /**
- * Replaces *cur with what the filter makes of it. False: out of resources.
+ * Replaces *cur with what the filter makes of it.
  * @param cx (Cx*)
  * @param filter (Element*)
  * @param l (const FilterLayer*)
  * @param cur (Surface**)
  * @param taint (bool*)
- * @return (bool)
+ * @return (bool) false: out of resources
  */
 static bool run_element(Cx* cx, Element* filter, const FilterLayer* l, Surface** cur, bool* taint) {
     const ComputedStyle* cs = style_of(cx->se, filter);
@@ -1549,7 +1549,7 @@ static bool run_element(Cx* cx, Element* filter, const FilterLayer* l, Surface**
 }
 
 /**
- * How far, in px, something outside the visible part can influence it. INFINITY: anywhere.
+ * How far, in px, something outside the visible part can influence it.
  * @param cx (Cx*)
  * @param filter (Element*)
  * @param sx (f32)

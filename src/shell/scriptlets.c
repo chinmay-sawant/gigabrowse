@@ -150,8 +150,7 @@ bool scriptlet_known(Str call, bool trusted) {
 }
 
 /**
- * Tell whether a call leaves cookie notices alone or answers them with a plain no. What presses a
- * button or stores anything else could be a yes.
+ * Tell whether a call leaves cookie notices alone or answers them with a plain no.
  * @param call (Str)
  * @return (bool)
  */
@@ -215,7 +214,7 @@ static void scriptlet_free(Scriptlet* s) {
 }
 
 /**
- * Find the scriptlet that a function was made for. Functions outlive documents.
+ * Find the scriptlet that a function was made for.
  * @param callee (JSValue)
  * @return (Scriptlet*) NULL when its document is gone
  */
@@ -396,8 +395,7 @@ bool scriptlets_refuse(u32 doc, Str text) {
 }
 
 /**
- * A document is gone, and with it its scriptlets. What still calls their functions gets the old
- * ones.
+ * A document is gone, and with it its scriptlets.
  * @param doc (u32)
  * @return (void)
  */

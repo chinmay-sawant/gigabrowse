@@ -67,8 +67,7 @@ static bool out_of_sight(const Element* e, const ComputedStyle* cs) {
 static bool g_no_fields;
 
 /**
- * From now on leave out what the person can write in, which is not the page's; or no longer. That
- * goes for places in a page that are edited: fields are never taken along.
+ * From now on leave out what the person can write in, which is not the page's; or no longer.
  * @param on (bool)
  * @return (void)
  */
@@ -153,7 +152,7 @@ static bool is_in(Node* n, const Node* in) {
 }
 
 /**
- * Tell whether a node, or something in it, is wanted. Nodes come in the order of the document.
+ * Tell whether a node, or something in it, is wanted.
  * @param m (Md*)
  * @param n (Node*)
  * @return (bool)
@@ -249,7 +248,7 @@ static void put_lines(Md* m, Str s) {
 }
 
 /**
- * Write what is collected. The numbers of its addresses end with it.
+ * Write what is collected.
  * @param m (Md*)
  * @param form (LineForm)
  * @param out (Buf*)
@@ -518,8 +517,7 @@ static void put_text(Md* m, Node* n, PieceKind kind) {
 }
 
 /**
- * Append a formula: its TeX in dollar signs, or its letters. Programs that know no formulas read
- * it as text, so nothing in it may look like a link or HTML; TeX does not mind the spaces.
+ * Append a formula: its TeX in dollar signs, or its letters.
  * @param m (Md*)
  * @param tex (Str)
  * @param block (bool)
@@ -572,7 +570,7 @@ static void put_formula(Md* m, Element* e) {
 }
 
 /**
- * Append a picture. One whose address is of no use to others leaves its description.
+ * Append a picture.
  * @param m (Md*)
  * @param e (Element*)
  * @return (void)
@@ -844,7 +842,7 @@ typedef struct List {
 } List;
 
 /**
- * Begin a list. Two beside each other have different markers, or they would become one.
+ * Begin a list.
  * @param m (const Md*)
  * @param e (const Element*)
  * @return (List)
@@ -930,7 +928,7 @@ static void put_item(Md* m, List* l, Node* n, bool on, int depth) {
 }
 
 /**
- * Write a list. What stands in it between the items goes to the item before.
+ * Write a list.
  * @param m (Md*)
  * @param e (Element*)
  * @param depth (int)
@@ -1415,7 +1413,7 @@ static u32 byte_at(Node* n, u32 off) {
 }
 
 /**
- * Find the block that a range is in. Its text keeps the emphasis and the link that it has there.
+ * Find the block that a range is in.
  * @param r (const ExportRange*)
  * @return (Node*) or NULL
  */

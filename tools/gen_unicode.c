@@ -168,8 +168,7 @@ static Set* load_sets(const char* file, Names names, int nfields) {
 }
 
 /**
- * Read values as written in the file. "# @missing: lo..hi; value" comments give defaults for
- * blocks, later ones overriding earlier ones.
+ * Read values as written in the file.
  * @param file (const char*)
  * @return (Str*)
  */
@@ -963,7 +962,6 @@ static void script_sets(const Rows* scripts, const u8* sc, Set* sc_sets, Set* sc
 
 /**
  * Write the table of scripts by code point and the four-letter tag of each of its values.
- * Only the scripts in use count, sorted, with slot 0 for Unknown, the most common value.
  * @param scripts (const Rows*)
  * @param unknown (size_t)
  * @param sc (const u8*)

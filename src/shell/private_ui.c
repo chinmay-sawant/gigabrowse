@@ -121,7 +121,6 @@ static void point(Element* list, const char* what, const char* rest) {
 
 /**
  * Append what the start page of a private window says: what is not kept, and what is not hidden.
- * The rules for it are in start.c.
  * @param m (Element*)
  * @return (void)
  */

@@ -255,8 +255,7 @@ static void play_band(void* ctx, int i) {
 static i64 pixels(IRect r) { return ir_empty(r) ? 0 : (i64)(r.x1 - r.x0) * (r.y1 - r.y0); }
 
 /**
- * Return how many pixels n bands filter together. Each needs its part of a filtered layer and all
- * around it that the filters bring into it, which its neighbours filter as well.
+ * Return how many pixels n bands filter together.
  * @param r (const Recorder*)
  * @param n (int)
  * @return (i64)
@@ -455,8 +454,7 @@ static bool masked(const Canvas* c) {
 
 /**
  * Let a plain canvas with a large target take notes from here on, to paint them on several threads
- * later, when canvas_settle is called or another canvas is made. Nobody may look at the target or
- * change it before that. A clip that is not made of whole pixels ends it too.
+ * later, when canvas_settle is called or another canvas is made.
  * @param c (Canvas*)
  * @return (bool) false: it goes on painting at once
  */
@@ -531,8 +529,7 @@ void canvas_settle_fluid(void) {
 bool canvas_deferred(const Canvas* c) { return c && c == lent; }
 
 /**
- * Tell whether a canvas notes clips to paths. One that only defers its work paints it and goes on
- * without notes instead: pictures that are cut out one by one are not worth them.
+ * Tell whether a canvas notes clips to paths.
  * @param c (Canvas*)
  * @return (bool)
  */
@@ -695,8 +692,7 @@ void rec_save(Canvas* c) {
 }
 
 /**
- * Note that the state is about to be restored. A pair around nothing seen is taken back, one
- * without a clip dropped.
+ * Note that the state is about to be restored.
  * @param c (Canvas*)
  * @return (void)
  */
@@ -951,11 +947,11 @@ void rec_shadow(Canvas* c, const ShadowArgs* a, IRect box) {
 }
 
 /**
- * Paint what was noted and copy the pixels r of a layer; NULL without memory. The caller frees it.
+ * Paint what was noted and copy the pixels r of a layer; NULL without memory.
  * @param c (Canvas*)
  * @param layer (size_t)
  * @param r (IRect)
- * @return (Surface*)
+ * @return (Surface*) the caller frees it
  */
 Surface* rec_read(Canvas* c, size_t layer, IRect r) {
     play_all(c);
@@ -980,7 +976,7 @@ void rec_play(Canvas* c) {
 }
 
 /**
- * Return a pixel of a layer, 0 outside of it. Comes after rec_play().
+ * Return a pixel of a layer, 0 outside of it.
  * @param c (const Canvas*)
  * @param layer (size_t)
  * @param x (int) device pixels

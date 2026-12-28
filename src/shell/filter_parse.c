@@ -273,7 +273,7 @@ static bool policy_ok(Str v) {
 
 /**
  * Tell whether the value of a rule that changes the body of answers makes sense, and the list may
- * have it: one for cookie notices could say yes with it. Other kinds pass.
+ * have it: one for cookie notices could say yes with it.
  * @param f (const Filters*)
  * @param kind (u8)
  * @param v (Str)

@@ -163,7 +163,7 @@ void pick_frame(Win* w) {
 }
 
 /**
- * Choose a row or let go of it, as with Command. The active tab is chosen with the first other one.
+ * Choose a row or let go of it, as with Command.
  * @param w (Win*)
  * @param h (HitId) a tab or a folder
  * @return (void)
@@ -290,7 +290,7 @@ bool pick_holds(const Win* w, u8 kind) {
 
 /**
  * Handle a press of the main button on the list of tabs: with Command it chooses the row or lets go
- * of it, with Shift all rows up to it. One on a chosen tab gets ready to drag all of them.
+ * of it, with Shift all rows up to it.
  * @param w (Win*)
  * @param h (HitId)
  * @param m (Mods)

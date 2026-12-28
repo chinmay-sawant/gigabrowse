@@ -334,7 +334,6 @@ static bool any_pinned(void) {
 
 /**
  * Return the space with a name, making it when there is none; the last one when there is no room.
- * The nameless space of a new profile becomes the first that is made.
  * @param s (const Space*)
  * @param r (ImportReport*)
  * @return (int)
@@ -438,8 +437,7 @@ static void look_around(Adding* a) {
 }
 
 /**
- * Take over a folder, closed, or the one that is there from an earlier time. One that would be too
- * deep stands beside the one it was in.
+ * Take over a folder, closed, or the one that is there from an earlier time.
  * @param a (Adding*)
  * @param i (size_t)
  * @return (void)

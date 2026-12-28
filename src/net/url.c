@@ -213,8 +213,7 @@ static bool starts_with_drive(const P* p, size_t i) {
 
 /**
  * Run "percent-encode after encoding" for a legacy encoding. enc_encode() writes unencodable
- * characters as "&#N;", which must come out as %26%23N%3B while real ampersands stay. So real ones
- * travel as \1\3, and \1 as \1\2; ASCII passes through every legacy encoder unchanged.
+ * characters as "&#N;", which must come out as %26%23N%3B while real ampersands stay.
  * @param s (Str)
  * @param enc (const char*)
  * @param set (u8)
@@ -672,7 +671,7 @@ static bool parse(P* p) {
 }
 
 /**
- * Return the scalar value string without tabs and newlines. Borrows `in` when it is already clean.
+ * Return the scalar value string without tabs and newlines.
  * @param in (Str)
  * @param trim (bool)
  * @param tmp (Buf*)
@@ -728,7 +727,7 @@ static const char* output_encoding(const char* name) {
 }
 
 /**
- * Parse a URL whose query is encoded in a legacy encoding; NULL means UTF-8. As url_parse.
+ * Parse a URL whose query is encoded in a legacy encoding; NULL means UTF-8.
  * @param in (Str)
  * @param base (const Url*)
  * @param query_encoding (const char*)
@@ -860,8 +859,7 @@ static bool set_host_port(P* p, bool name_only) {
 }
 
 /**
- * Set user name or password, percent-encoded. They do not go through the parser, so tabs and
- * newlines survive as escapes.
+ * Set user name or password, percent-encoded.
  * @param r (Rec*)
  * @param which (UrlPart)
  * @param v (Str)

@@ -26,7 +26,7 @@ bool drive_asks(void) { return drive_file && getenv("DRIVE_HIDDEN"); }
 bool drive_ask_closing(void) { return asked && asked->done; }
 
 /**
- * Wait for the answer of the script. Pages stand still meanwhile, as they do behind a real dialog.
+ * Wait for the answer of the script.
  * @param q (Question*)
  * @return (void)
  */

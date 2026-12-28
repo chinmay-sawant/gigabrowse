@@ -160,8 +160,7 @@ static Sheet* kept(Sheet** made, const CRule* rule) {
 }
 
 /**
- * Return the sheet that hides elements. A selector stands for a rule of its own, so that one which
- * this version does not know leaves the others alone.
+ * Return the sheet that hides elements.
  * @param b (Boost*)
  * @return (Sheet*) borrowed
  */
@@ -367,7 +366,7 @@ void boost_line(const Boost* b, char out[32]) {
 
 /**
  * Take over a line of the settings file: "style", a site and its look, or "hide", a site and a
- * selector. Lines that make no sense are left out.
+ * selector.
  * @param s (Settings*)
  * @param f (const Str[3])
  * @return (void)

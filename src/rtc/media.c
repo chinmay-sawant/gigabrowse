@@ -874,8 +874,7 @@ static int decode_sound(Receiver* r, RtcCodec c, Str packet) {
 }
 
 /**
- * Play 20 ms of sound; what is lost is covered by the end of what was there, which fades. So are
- * the keys of a telephone: a page is not told of them.
+ * Play 20 ms of sound; what is lost is covered by the end of what was there, which fades.
  * @param r (Receiver*)
  * @param packet (Str) RtcCodec, then what came; empty: lost
  * @return (void)
@@ -1034,7 +1033,7 @@ void rtc_media_source(RtcLink* k, int slot, LiveSource* src) {
 }
 
 /**
- * Press a key of a telephone. One that comes while another is pressed waits for its end.
+ * Press a key of a telephone.
  * @param k (RtcLink*)
  * @param slot (int) of a section with sound; it is sent with the sound of its source
  * @param key (int) 0 to 9, 10: *, 11: #, 12 to 15: A to D

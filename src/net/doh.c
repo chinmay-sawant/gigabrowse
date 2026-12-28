@@ -202,8 +202,7 @@ bool doh_wanted(const Net* n, const Group* g) {
 }
 
 /**
- * Tell whether a name may only be asked for at the chosen server, or by the proxy. For those that
- * look names up by themselves.
+ * Tell whether a name may only be asked for at the chosen server, or by the proxy.
  * @param n (Net*)
  * @param host (Str) no address
  * @return (bool)

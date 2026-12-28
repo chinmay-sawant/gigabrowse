@@ -2,9 +2,7 @@
 #include "media.h"
 
 /**
- * Settle what a new realm is told of the machine; a worker has it from the realm that made it. One
- * that gets no shared memory loses SharedArrayBuffer, but for frames in an isolated tab: they may
- * make one, which no other thread ever sees (web_unshared).
+ * Settle what a new realm is told of the machine; a worker has it from the realm that made it.
  * @param w (Web*)
  * @return (void)
  */
@@ -24,8 +22,7 @@ void web_put_mask(Web* w) {
 }
 
 /**
- * Tell whether a realm is kept from memory that threads share. Counting in it makes a clock that
- * shows what the caches hold, so the standards keep it from all pages but isolated ones.
+ * Tell whether a realm is kept from memory that threads share.
  * @param w (const Web*)
  * @return (bool)
  */
@@ -34,9 +31,7 @@ bool web_unshared(const Web* w) { return !w->isolated; }
 #define STEADY 0xFEFEFEFEu
 
 /**
- * Return a pixel with noise: the last bit of one color takes a fixed value for this place. Only
- * pixels on an edge between two others change, so flat areas, by whose exact color pages know what
- * was hit, do not; and as no other bit counts for that, noise on noise changes nothing.
+ * Return a pixel with noise: the last bit of one color takes a fixed value for this place.
  * @param p (u32) premultiplied, as are its neighbors
  * @param left (u32)
  * @param right (u32)

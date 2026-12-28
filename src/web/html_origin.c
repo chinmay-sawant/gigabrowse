@@ -43,8 +43,7 @@ u64 web_origin_id(Web* w) {
 }
 
 /**
- * Return the number of the agent cluster of a window or worker. Windows that can get hold of each
- * other share one when they are of one site, and isolated ones when they are of one origin.
+ * Return the number of the agent cluster of a window or worker.
  * @param w (Web*)
  * @return (u64) not 0
  */

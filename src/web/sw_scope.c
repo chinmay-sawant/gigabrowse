@@ -540,7 +540,7 @@ static void event_dispatch(Web* w, SwEvent* e) {
 }
 
 /**
- * Inbox message of a service worker: an event. It waits until the script has run.
+ * Inbox message of a service worker: an event.
  * @param w (Web*)
  * @param p (void*) SwEvent*
  * @return (void)

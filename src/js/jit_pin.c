@@ -747,8 +747,7 @@ static void pin_length(Asm* a, const IC* ic, u32 o, u32 n, Label none) {
 }
 
 /**
- * Find out what a pin stands for. Where it cannot be used there are 0 elements, or no length, and
- * the loop leaves as soon as it asks for one. x0 to x5 are lost.
+ * Find out what a pin stands for.
  * @param a (Asm*)
  * @param cx (JSContext*)
  * @param pin (const JitPin*)

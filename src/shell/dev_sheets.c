@@ -52,8 +52,7 @@ static size_t decl_end(Str s, ptrdiff_t* colon) {
 }
 
 /**
- * Take the next declaration from a text like "color: red; margin: 0px". One in a comment is one
- * that a tool has switched off.
+ * Take the next declaration from a text like "color: red; margin: 0px".
  * @param text (Str*) what is left of it
  * @param out (DevDecl*)
  * @return (bool) false at the end
@@ -345,7 +344,7 @@ static void find_lines(DevSheet* s) {
 
 /**
  * Return the text of a sheet: that which it was parsed from, unless scripts have added or removed
- * rules. Then it is written from its rules.
+ * rules.
  * @param s (DevSheet*)
  * @return (Str) valid until it changes
  */
@@ -509,8 +508,7 @@ static void has_changed(DevCall* c, const DevSheet* s) {
 }
 
 /**
- * Give a block other declarations. What is switched off or wrong in the text stays in what tools
- * see.
+ * Give a block other declarations.
  * @param s (DevSheet*)
  * @param d (Decls*)
  * @param text (Str)
@@ -679,8 +677,7 @@ void dev_set_sheet(DevCall* c) {
 }
 
 /**
- * CSS.createStyleSheet: a sheet for the rules that a tool adds, after those of the page. With a
- * nodeId, which is ours alone, it is one for the tree that the node is in.
+ * CSS.createStyleSheet: a sheet for the rules that a tool adds, after those of the page.
  * @param c (DevCall*)
  * @return (void)
  */

@@ -499,7 +499,7 @@ static bool ready_sound(MediaPlayer* p, MediaFormat* f) {
 }
 
 /**
- * Append frames to the ring, or silence; the lock is held. What does not fit is lost.
+ * Append frames to the ring, or silence; the lock is held.
  * @param p (MediaPlayer*)
  * @param in (const f32*) NULL: silence
  * @param n (size_t)
@@ -961,7 +961,7 @@ MediaPlayer* media_player_new(MediaFeed feed, void (*news)(void* ud), void* ud) 
     } while (0)
 
 /**
- * Give a player up; NULL is allowed. It ends by itself, and news is not called any more.
+ * Give a player up; NULL is allowed.
  * @param p (MediaPlayer*)
  * @return (void)
  */
@@ -1000,7 +1000,7 @@ void media_player_rate(MediaPlayer* p, f64 rate, bool keep_pitch) {
 }
 
 /**
- * Set how loud it is, 0 to 1. At 0 no sound is even decoded.
+ * Set how loud it is, 0 to 1.
  * @param p (MediaPlayer*)
  * @param v (f64)
  * @return (void)

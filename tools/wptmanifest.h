@@ -137,11 +137,11 @@ static int mf_lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
 static bool mf_space(int c) { return c == ' ' || (c >= 9 && c <= 13 && c != 11); }
 
 /**
- * Find lower-case text in p..e, ignoring ASCII case. NULL: not there.
+ * Find lower-case text in p..e, ignoring ASCII case.
  * @param p (const char*)
  * @param e (const char*)
  * @param what (const char*)
- * @return (const char*)
+ * @return (const char*) NULL: not there
  */
 static const char* mf_find(const char* p, const char* e, const char* what) {
     size_t n = strlen(what);
@@ -228,8 +228,7 @@ static Str mf_text(Arena* a, const char* b, const char* e) {
 }
 
 /**
- * Find the next start tag of interest after *pp: its name is "script", "link" or "meta". Comments,
- * CDATA and script or style text are stepped over.
+ * Find the next start tag of interest after *pp: its name is "script", "link" or "meta".
  * @param a (Arena*)
  * @param pp (const char**)
  * @param e (const char*)
@@ -835,7 +834,7 @@ static int mf_cmp(const void* a, const void* b) {
 }
 
 /**
- * List the tests under a path prefix. false: there is no such path. Free with wpt_manifest_free.
+ * List the tests under a path prefix. false: there is no such path.
  * @param root (const char*)
  * @param prefix (const char*)
  * @param out (WptManifest*)

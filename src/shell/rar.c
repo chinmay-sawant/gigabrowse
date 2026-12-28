@@ -38,7 +38,7 @@ bool is_rar(Str head) {
 
 /**
  * Pass on the name of a file of an old archive, which may stand there twice: in the letters of some
- * old system, and after a zero packed as differences to that. The second one counts.
+ * old system, and after a zero packed as differences to that.
  * @param raw (Str)
  * @param wide (bool) it has a second one, or is UTF-8
  * @param out (Buf*)

@@ -470,7 +470,7 @@ static void highlight(DevCall* c) {
 }
 
 /**
- * Overlay.hideHighlight. The stops of the Tab key stay.
+ * Overlay.hideHighlight.
  * @param c (DevCall*)
  * @return (void)
  */

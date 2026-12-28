@@ -359,7 +359,7 @@ static const Place* here(const Keep* k) {
 }
 
 /**
- * Ask for what is in the chosen place. What was open there stays open.
+ * Ask for what is in the chosen place.
  * @param v (Inspect*)
  * @param k (Keep*)
  * @return (void)

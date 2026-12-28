@@ -58,8 +58,7 @@ static int ask_host(Browser* b, Page* p, f64 now) {
 }
 
 /**
- * Tell whether a task has kept the user waiting for too long. What he does is looked at every tenth
- * of a second, once the task has gone on for as long as it may in any case.
+ * Tell whether a task has kept the user waiting for too long.
  * @param b (Browser*)
  * @param now (f64)
  * @return (bool)
@@ -314,8 +313,6 @@ Site* site_of_url(const Url* u) {
 
 /**
  * Return what the network keeps caches and connections apart by for the document at u: its origin.
- * One that has none is named after its site, or after nothing but itself: nobody else may find
- * what is kept for it, in later runs of the browser neither.
  * @param s (Site*) of the document
  * @param u (const Url*)
  * @return (Str) borrowed from s

@@ -276,8 +276,7 @@ static bool elsewhere(const Win* w, int g, int part) {
 }
 
 /**
- * Append the children of a group, or of the window, in reading order. Of a sidebar that is out of
- * sight only a button that brings it back is there.
+ * Append the children of a group, or of the window, in reading order.
  * @param w (Win*) with tabs
  * @param h (HitId) H_NONE for the window
  * @param out (HitIds*)
@@ -350,8 +349,7 @@ static Rect join(Rect a, Rect b) {
 }
 
 /**
- * Return where a control or a group is, in window points. A row that is scrolled out of sight is
- * where it would be, and so is a group of such tabs.
+ * Return where a control or a group is, in window points.
  * @param w (Win*)
  * @param h (HitId)
  * @return (Rect)

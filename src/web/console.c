@@ -261,8 +261,7 @@ static void put_object_string(Ins* s, JSValue v, bool date) {
 }
 
 /**
- * Append an error as its stack, or as its string when it has none. An Error is not asked, as its
- * getters could write to the console again.
+ * Append an error as its stack, or as its string when it has none.
  * @param s (Ins*)
  * @param v (JSValue)
  * @return (void)

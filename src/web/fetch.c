@@ -452,11 +452,11 @@ static void set(Str* at, Str v) {
 static JSValue signal_like(Web* w, JSValue src) { return web_signal_any(w, &src, src ? 1 : 0); }
 
 /**
- * Parse in against the base URL of w; false when invalid. The caller frees out on success.
+ * Parse in against the base URL of w; false when invalid.
  * @param w (Web*)
  * @param in (Str)
  * @param out (Url*)
- * @return (bool)
+ * @return (bool) the caller frees out on success
  */
 bool web_url_parse(Web* w, Str in, Url* out) {
     Url base;
@@ -1459,7 +1459,7 @@ WEB_OP(WindowOrWorkerGlobalScope, fetch) {
 }
 
 /**
- * Turn a RequestInfo into a Request: an object is returned as it is. JS_EXCEPTION when it threw.
+ * Turn a RequestInfo into a Request: an object is returned as it is.
  * @param w (WCall*)
  * @param input (const WVal*)
  * @return (JSValue)
@@ -1575,8 +1575,7 @@ void web_request_info(const void* p, Str* method, Str* url, const Headers** h) {
 JSValue web_request_fetch(Web* w, JSValue request) { return start(w, request); }
 
 /**
- * Make an immutable Response from stored parts; the bytes of body are taken, NULL means none. Of an
- * opaque one they are what it hides.
+ * Make an immutable Response from stored parts; the bytes of body are taken, NULL means none.
  * @param w (Web*)
  * @param i (const WebRespInfo*)
  * @param body (Buf*)

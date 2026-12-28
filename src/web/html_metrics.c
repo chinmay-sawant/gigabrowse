@@ -431,8 +431,7 @@ static bool quirks_body(const Element* e) {
 }
 
 /**
- * e scrolls the viewport and not itself. 1: yes. 2: it does nothing at all (the root element in
- * quirks mode)
+ * e scrolls the viewport and not itself.
  * @param e (Element*)
  * @return (int)
  */
@@ -638,8 +637,7 @@ WEB_GET(Element, scrollLeft) { return scroll_get(w, false); }
 WEB_SET(Element, scrollLeft) { return scroll_set(w, false); }
 
 /**
- * The promise of the scroll methods. Where the scrolling ends up is known at once, even while a
- * smooth one still moves.
+ * The promise of the scroll methods.
  * @param w (WCall*)
  * @return (JSValue)
  */
@@ -1092,9 +1090,7 @@ WEB_GET(Window, screen) {
 #define OWNER (((WebObj*)w->self)->w)
 
 /**
- * Return the size of the screen that the page of a window sees; 0 by 0 when that is gone. The small
- * page that the button of an extension opens gets that of a common screen: it takes its size from
- * it.
+ * Return the size of the screen that the page of a window sees; 0 by 0 when that is gone.
  * @param w (Web*)
  * @return (Point)
  */
@@ -1303,10 +1299,10 @@ static void in_break(Inner* t, char c) {
 }
 
 /**
- * Handle elements whose content does not count: br and replaced ones. False for all others.
+ * Handle elements whose content does not count: br and replaced ones.
  * @param t (Inner*)
  * @param e (Element*)
- * @return (bool)
+ * @return (bool) false for all others
  */
 static bool in_atomic(Inner* t, Element* e) {
     if (e->ns != NS_HTML)

@@ -188,7 +188,6 @@ void far_frames_drawn(Far* f, Surface* s) {
 
 /**
  * Put frames into a picture of a page that is not the one on the screen, such as a sheet of paper.
- * Each is painted for that, as it is scrolled now.
  * @param f (Far*)
  * @param tail (Str) FarHoles, or empty
  * @param s (Surface*)

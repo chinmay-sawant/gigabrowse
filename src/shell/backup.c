@@ -275,8 +275,7 @@ void backup_offer(Str session, f64 every) {
 }
 
 /**
- * Take a copy of the session of the last run. Writing it can wait until the windows are there, but
- * not until the session is saved again.
+ * Take a copy of the session of the last run.
  * @return (void)
  */
 void backup_start(void) {
@@ -510,8 +509,7 @@ int backup_folder(const SessWin* w, int i) {
 }
 
 /**
- * Tell whether a tab of a window of a backup is meant. The others of its view come with it, and
- * favorites are not a matter of windows.
+ * Tell whether a tab of a window of a backup is meant.
  * @param w (const SessWin*) as it was
  * @param i (size_t)
  * @param part (BackupPart)
@@ -605,8 +603,7 @@ static const char* active_url(const SessWin* w) {
 }
 
 /**
- * Bring a backup back: all of it in windows of its own, a part of it into an open one. What is open
- * stays as it is.
+ * Bring a backup back: all of it in windows of its own, a part of it into an open one.
  * @param w (Win*) for a part
  * @param b (Backup*) changed
  * @param part (BackupPart)

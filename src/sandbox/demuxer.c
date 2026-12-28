@@ -289,8 +289,7 @@ static void drop_next(Reading* r) {
 }
 
 /**
- * Read packets for one answer: some small ones, or one that is large. Those of a new format wait
- * for the next answer, which brings that.
+ * Read packets for one answer: some small ones, or one that is large.
  * @param r (Reading*)
  * @param t (Told*)
  * @param heads (Buf*)
@@ -487,7 +486,7 @@ static bool have_child(Away* a) {
 }
 
 /**
- * MediaElsewhere.demux_open. The child starts with the first step.
+ * MediaElsewhere.demux_open.
  * @param r (MediaReader)
  * @return (void*)
  */
@@ -517,7 +516,7 @@ static void away_close(void* my) {
 
 /**
  * Read what is asked for, and with a few bytes also those behind them, if they are there: they will
- * be asked for next. More is tried first, as a file takes note of the last read that failed.
+ * be asked for next.
  * @param a (Away*)
  * @param q (const Read*)
  * @param size (u64)

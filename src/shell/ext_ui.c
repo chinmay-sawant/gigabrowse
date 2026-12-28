@@ -10,8 +10,7 @@
 enum { POPUP_MAX_W = 800, POPUP_MAX_H = 600, POPUP_MIN = 25, LOOK_MS = 100, EXT_ITEM_0 = 100000 };
 
 /**
- * Return the extension with the i-th button. Private windows have none: extensions see nothing of
- * what happens there.
+ * Return the extension with the i-th button.
  * @param i (int)
  * @return (Ext*) or NULL
  */
@@ -477,7 +476,7 @@ typedef struct Chord {
 } Chord;
 
 /**
- * Read a shortcut. Ctrl is the Command key here, and MacCtrl the Control key.
+ * Read a shortcut.
  * @param s (Str)
  * @param c (Chord*)
  * @return (bool) false when it is none

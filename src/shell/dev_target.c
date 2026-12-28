@@ -83,8 +83,7 @@ static void put_info(DevKind kind, const Tab* t, Buf* out) {
 }
 
 /**
- * Tell whether a session wants targets of a kind. Its filter holds the letters of the types that
- * are left out: t for tab, p for page.
+ * Tell whether a session wants targets of a kind.
  * @param s (const DevSession*)
  * @param kind (DevKind)
  * @return (bool)
@@ -124,7 +123,7 @@ bool dev_waiting(int tab) {
 }
 
 /**
- * A tool lets a tab go on, or is gone. Once all have, its document is asked for.
+ * A tool lets a tab go on, or is gone.
  * @param tab (int)
  * @return (void)
  */

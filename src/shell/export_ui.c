@@ -30,8 +30,7 @@ typedef struct Taking {
 static Taking* taking;
 
 /**
- * Append an address that was between marks, as copying a link gives it. Kinds that could run
- * something are left out, whoever wrote them.
+ * Append an address that was between marks, as copying a link gives it.
  * @param url (Str)
  * @param from (Str) address of the page
  * @param out (Buf*)
@@ -205,8 +204,7 @@ void export_end(void) {
 }
 
 /**
- * Ask for the file. The name proposed is the title of the page, without what would make a path or
- * a hidden file of it.
+ * Ask for the file.
  * @param w (Win*)
  * @param t (const Tab*)
  * @param ext (const char*)
@@ -284,7 +282,7 @@ void export_run(Win* w, ExportJob job) {
 }
 
 /**
- * Take what a renderer says, if it was asked. Of what it says only the form is known so far.
+ * Take what a renderer says, if it was asked.
  * @param ud (void*) Tab
  * @param from (Page*) whose renderer says it
  * @param what (HostTopic)

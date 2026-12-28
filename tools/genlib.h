@@ -197,8 +197,7 @@ static inline Str gen_before(Str s, const char* needle) {
 }
 
 /**
- * Find the integers in a text, whatever stands between them; signs count when minus is set. Returns
- * how many (at most max are stored).
+ * Find the integers in a text, whatever stands between them; signs count when minus is set.
  * @param s (Str)
  * @param minus (bool)
  * @param max (int)
@@ -652,8 +651,7 @@ static inline void gen_run(char* const argv[]) {
 }
 
 /**
- * Get url into the file `path` unless it is there already. The file appears only when it is
- * complete.
+ * Get url into the file `path` unless it is there already.
  * @param url (const char*)
  * @param path (const char*)
  * @return (void)

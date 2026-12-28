@@ -161,9 +161,8 @@ void transition_free(StyleEngine* se) {
 }
 
 /**
- * Restyle a document after a transition became active, ended or got other types, if a selector
- * asks for that. Such a selector can have anything to its right, and this happens twice per
- * transition.
+ * Restyle a document after a transition became active, ended or got other types, if a selector asks
+ * for that.
  * @param se (StyleEngine*)
  * @return (void)
  */
@@ -249,7 +248,7 @@ Atom css_next_ident(Str s, size_t* at) {
 
 /**
  * Tell whether a document wants a view transition when it takes the place of another one of its
- * origin, or another one its place. The last @view-transition counts, as a whole.
+ * origin, or another one its place.
  * @param se (StyleEngine*)
  * @param types (Buf*) gets those that such a transition has, separated by spaces
  * @return (bool)

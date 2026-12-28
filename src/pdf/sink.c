@@ -635,7 +635,7 @@ static u32 cluster(const Run* r, int i) {
 }
 
 /**
- * Return the text a glyph stands for. That of several glyphs belongs to the first of them.
+ * Return the text a glyph stands for.
  * @param r (const Run*)
  * @param i (int)
  * @return (Str)

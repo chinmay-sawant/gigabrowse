@@ -168,9 +168,7 @@ static void link_merged(Layout* L, size_t i) {
 }
 
 /**
- * Text in the first line inherits from the pseudo-element instead of the block. What a nested
- * element took from the block is replaced.
- * ::first-letter uses the same trick to inherit from the inline box the letter is in.
+ * Text in the first line inherits from the pseudo-element instead of the block.
  * @param L (Layout*)
  * @param cs (ComputedStyle*)
  * @param block (ComputedStyle*)
@@ -346,7 +344,7 @@ static void put16(Mapped* m, const u16* p, size_t n, u32 at) {
 }
 
 /**
- * Apply text-transform; in_word: s continues a word. The result may live in L->tmp.
+ * Apply text-transform; in_word: s continues a word.
  * @param L (Layout*)
  * @param s (Str)
  * @param cs (const ComputedStyle*)
@@ -503,7 +501,7 @@ static void put_piece(Collect* c, const Src* s, size_t from, size_t to, u32 base
 
 /**
  * Find the end of the words that start at i. With white space collapsing, single spaces between
- * them stay as they are. *last: where the last of the words begins.
+ * them stay as they are.
  * @param s (Str)
  * @param i (size_t)
  * @param collapses (bool)

@@ -32,7 +32,7 @@ static void put(Seek* q, SeekList* l, SeekRow r) {
 }
 
 /**
- * List what can be done about the shortcut of a command. Only macOS lets it be changed so far.
+ * List what can be done about the shortcut of a command.
  * @param cmd (int)
  * @param q (Seek*)
  * @param l (SeekList*)
@@ -189,8 +189,7 @@ bool keys_run(Win* w, const SeekRow* r) {
 }
 
 /**
- * Take the keys that were pressed. While there is a question about some, those that could be none
- * are for the list, whose first row answers it.
+ * Take the keys that were pressed.
  * @param w (Win*) that listens
  * @param p (const KeyPress*)
  * @return (bool) false when the list shall have the key

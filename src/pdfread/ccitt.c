@@ -273,9 +273,9 @@ static Mode read_mode(Fax* f, int* by) {
 }
 
 /**
- * Read a row coded relative to ref into cur. False at the end of the data or a bad code.
+ * Read a row coded relative to ref into cur.
  * @param f (Fax*)
- * @return (bool)
+ * @return (bool) false at the end of the data or a bad code
  */
 static bool row_2d(Fax* f) {
     int a0 = -1, n = 0, color = 0, r = 0, by = 0;
@@ -428,7 +428,7 @@ static bool fax_row(Fax* f, int k, bool align) {
 }
 
 /**
- * Decode a fax picture to rows of bits. rows 0: as many as there are. Missing rows are white.
+ * Decode a fax picture to rows of bits. rows 0: as many as there are.
  * @param in (Str)
  * @param k (int)
  * @param cols (int)

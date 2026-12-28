@@ -365,7 +365,7 @@ static void failure_free(void* p) {
 }
 
 /**
- * Message to the page: a processor threw. It is not asked again.
+ * Message to the page: a processor threw.
  * @param c (AudioCtx*)
  * @param id (u64)
  * @param data (void*) Failure

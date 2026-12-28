@@ -226,8 +226,6 @@ static bool in_set(const char* set, u8 c) { return strchr(set, c) != NULL; }
 
 /**
  * Tell whether a line may break before s.p[at], both sides being visible ASCII characters.
- * What pages are written for: found by asking a browser about every pair. After - and ? nearly
- * anything may start a line, else only brackets do.
  * @param s (Str)
  * @param at (u32)
  * @return (bool)

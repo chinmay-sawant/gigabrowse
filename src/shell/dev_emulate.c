@@ -231,8 +231,7 @@ static f64 thread_ms(void) {
 }
 
 /**
- * A page has had its time: wait as long as a slower processor would have taken in addition. Only in
- * a renderer; pages of other tabs in it wait, too.
+ * A page has had its time: wait as long as a slower processor would have taken in addition.
  * @param p (const Page*)
  * @return (void)
  */
@@ -413,8 +412,7 @@ static void set_drags(DevCall* c) {
 }
 
 /**
- * Tell the tools that want to know that something in a page is being dragged now. The page has the
- * data; the tool only says where the mouse goes with it.
+ * Tell the tools that want to know that something in a page is being dragged now.
  * @param t (const Tab*)
  * @return (void)
  */

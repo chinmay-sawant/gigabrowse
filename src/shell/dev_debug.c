@@ -220,8 +220,7 @@ static bool standing(void) {
 }
 
 /**
- * Write to the consoles of tools what a breakpoint is to write, if that is all it is for. The
- * console of the page itself hears nothing of it.
+ * Write to the consoles of tools what a breakpoint is to write, if that is all it is for.
  * @param rt (JSRuntime*)
  * @param c (const DevCtx*)
  * @param s (const JSDebugStop*)
@@ -269,8 +268,7 @@ static bool writes_only(JSRuntime* rt, const DevCtx* c, const JSDebugStop* s) {
 }
 
 /**
- * JSDebugHooks: a script stands still. Tools are told, and what they ask is answered until one of
- * them says how to go on.
+ * JSDebugHooks: a script stands still.
  * @param ud (void*) JSRuntime
  * @param cx (JSContext*)
  * @param s (const JSDebugStop*)
@@ -391,7 +389,7 @@ static void drop_breaks(int tab, Str id) {
 }
 
 /**
- * A session no longer debugs. Once none does, scripts run at full speed again.
+ * A session no longer debugs.
  * @param s (DevSession*)
  * @return (void)
  */

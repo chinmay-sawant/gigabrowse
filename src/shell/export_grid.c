@@ -314,9 +314,7 @@ static bool is_number(Str s) {
 
 /**
  * Tell whether a spreadsheet would run a cell as a formula, which can read other cells and send
- * them away. An apostrophe before it makes it text there. Numbers with a sign stay as they are:
- * they are what tables are made of, and one that is text no longer adds up. So does a sign alone,
- * which tables have for "nothing".
+ * them away.
  * @param s (Str)
  * @return (bool)
  */
@@ -358,8 +356,7 @@ static void csv_cell(Str s, Buf* out) {
 }
 
 /**
- * Write a table as CSV (RFC 4180), with the mark by which Excel knows UTF-8. A cell that spans
- * several places is in each of them, so that every row says all it has when they are sorted.
+ * Write a table as CSV (RFC 4180), with the mark by which Excel knows UTF-8.
  * @param g (const Grid*)
  * @param out (Buf*)
  * @return (bool) false: it is too long, and not all there
@@ -505,7 +502,7 @@ static Str* column_names(const Grid* g, GridWalk* w, Arena* mem) {
 
 /**
  * Write a table as JSON, a row a line: objects named by the headings, or lists where there are
- * none. All values are texts, just as the page has them; "007" and "1,5" are not made into numbers.
+ * none.
  * @param g (const Grid*)
  * @param out (Buf*)
  * @return (bool) false: it is too long, and not all there

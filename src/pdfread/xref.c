@@ -96,13 +96,13 @@ static Str stream_bytes(PdfFile* d, Lexer* l, Obj dict) {
 }
 
 /**
- * Read "num gen obj ..." at an offset. False when something else is there.
+ * Read "num gen obj ..." at an offset.
  * @param d (PdfFile*)
  * @param at (u64)
  * @param want (i64)
  * @param crypt (bool)
  * @param out (Obj*)
- * @return (bool)
+ * @return (bool) false when something else is there
  */
 static bool object_at(PdfFile* d, u64 at, i64 want, bool crypt, Obj* out) {
     Lexer l = lexer_at(d, at);
@@ -220,9 +220,9 @@ static bool read_xref_stream(PdfFile* d, u64 at, Obj* t) {
 }
 
 /**
- * Read all sections, newest first. False when one is damaged.
+ * Read all sections, newest first.
  * @param d (PdfFile*)
- * @return (bool)
+ * @return (bool) false when one is damaged
  */
 static bool read_sections(PdfFile* d) {
     Str all      = buf_str(&d->data);
@@ -270,10 +270,10 @@ static void forget(PdfFile* d) {
 }
 
 /**
- * Load an object stream, with the numbers and offsets of its objects. NULL when it is none.
+ * Load an object stream, with the numbers and offsets of its objects.
  * @param d (PdfFile*)
  * @param num (u32)
- * @return (ObjStm*)
+ * @return (ObjStm*) NULL when it is none
  */
 static ObjStm* load_objstm(PdfFile* d, u32 num) {
     for (size_t i = 0; i < d->objstms.n; i++)
@@ -333,7 +333,7 @@ static bool object_in_stream(PdfFile* d, u32 num, const XEnt* e, Obj* out) {
 }
 
 /**
- * Return an object by number; null when it is missing. The first damaged one sets off a repair.
+ * Return an object by number; null when it is missing.
  * @param d (PdfFile*)
  * @param num (u32)
  * @return (Obj)
@@ -546,9 +546,9 @@ void xref_repair(PdfFile* d) {
 }
 
 /**
- * Read the cross-reference data, repairing it when needed. False when there is no object at all.
+ * Read the cross-reference data, repairing it when needed.
  * @param d (PdfFile*)
- * @return (bool)
+ * @return (bool) false when there is no object at all
  */
 bool xref_load(PdfFile* d) {
     if (!read_sections(d) || obj_raw(d->trailer, "Root").kind == PO_NULL)

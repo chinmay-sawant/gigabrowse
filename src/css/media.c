@@ -255,10 +255,10 @@ static int feat_find(Str s, Mode m, int* pfx) {
 }
 
 /**
- * The contents of ( ... ) as a media or container feature. NULL when it is not one.
+ * The contents of ( ... ) as a media or container feature.
  * @param p (PS*)
  * @param m (Mode)
- * @return (Cond*)
+ * @return (Cond*) NULL when it is not one
  */
 static Cond* parse_feature(PS* p, Mode m) {
     Cond* c      = cn(p->a, CD_FEATURE, 0);

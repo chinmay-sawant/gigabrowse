@@ -178,8 +178,7 @@ static bool trusted(const Dtls* d, const X509* cert) {
 
 /**
  * Take the place of X509_verify_cert: only the fingerprint of a certificate counts, no name and no
- * authority. So nothing looks at what else a page's own peer has put into its certificates, which
- * can be made to cost a minute (CVE-2026-120664).
+ * authority.
  * @param x (X509_STORE_CTX*)
  * @param ud (void*)
  * @return (int)

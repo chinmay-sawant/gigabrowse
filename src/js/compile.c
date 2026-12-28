@@ -968,8 +968,7 @@ static void stop_op(Gen* G, int how, u32 at) {
 }
 
 /**
- * Go back to the scope around one. What follows is not in the scopes of the last place to stop at,
- * so the debugger is told anew.
+ * Go back to the scope around one.
  * @param G (Gen*)
  * @param outer (Scope*)
  * @return (void)
@@ -1924,7 +1923,7 @@ static void add_part(Gen* G, Node* q, u32 base, u32* parts, u32 how, u32 at) {
 
 /**
  * Find where a chain of binary operations becomes additions of strings only, of which there are at
- * least two. The operand that decides it has no effects: the one before is converted after it.
+ * least two.
  * @param chain (Node* const*)
  * @param depth (u32)
  * @param first (const Node*) the leftmost operand
@@ -3239,7 +3238,6 @@ static FnCode* class_code(Gen* G, Node* n, JSValue name, JSValue infer) {
 
 /**
  * Compile a method or accessor of a class, or the computed key of a field.
- * The constructor is in register base, the prototype in base + 1.
  * @param G (Gen*)
  * @param m (Node*)
  * @param base (int)

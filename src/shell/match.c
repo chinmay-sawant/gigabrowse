@@ -114,8 +114,7 @@ void words_free(Words* q) {
 static bool in_word(char c) { return ch_alpha(c) || ch_digit(c) || (c & 0x80); }
 
 /**
- * Skip the stretches of a text where a word cannot begin, by its first two bytes. The inner loop is
- * one that compilers turn into vector instructions.
+ * Skip the stretches of a text where a word cannot begin, by its first two bytes.
  * @param s (Str)
  * @param w (Str) of two bytes or more
  * @param i (size_t)

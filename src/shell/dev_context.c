@@ -180,7 +180,7 @@ static int permission_of(Str name, bool* known) {
 }
 
 /**
- * Forget what tools have allowed and refused in an App. What the user has said stays.
+ * Forget what tools have allowed and refused in an App.
  * @param a (App*)
  * @return (void)
  */

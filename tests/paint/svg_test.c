@@ -449,10 +449,10 @@ typedef struct World {
 } World;
 
 /**
- * Parse and style an SVG document of 200 by 200; css may be NULL. Free it with end().
+ * Parse and style an SVG document of 200 by 200; css may be NULL.
  * @param src (const char*)
  * @param css (const char*)
- * @return (World)
+ * @return (World) free it with end()
  */
 static World world(const char* src, const char* css) {
     World w = {0};

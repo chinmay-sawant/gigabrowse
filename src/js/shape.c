@@ -272,8 +272,7 @@ static void forget_epoch(void* ud, void* cell) {
 }
 
 /**
- * Invalidate all that was learned about prototypes. After 2^32 times, which a script reaches within
- * minutes, the numbers begin again, and no cache may still hold one of the first round.
+ * Invalidate all that was learned about prototypes.
  * @param rt (JSRuntime*)
  * @return (void)
  */

@@ -17,7 +17,7 @@ static bool s_block(void* ud, Str top, Str url, Str dest) {
 
 /**
  * Service host: find a tab to open another one beside, in a window of the same sign-ins, and open
- * it in front. When all windows are closed there is a new one.
+ * it in front.
  * @param ud (void*) Browser*
  * @param url (Str)
  * @return (Page*) or NULL when no tab has these sign-ins
@@ -107,8 +107,7 @@ void workers_permits(void) {
 }
 
 /**
- * Return the origin of the push service. There is none until one of our own runs, as every other
- * would learn the address of the user; a run by a script can name a test server.
+ * Return the origin of the push service.
  * @return (const char*)
  */
 const char* push_service_url(void) { return drive_file ? getenv("DRIVE_PUSH") : NULL; }

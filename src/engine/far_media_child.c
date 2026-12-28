@@ -446,7 +446,7 @@ static void fit_in(const Remote* r, u32* to, const Surface* s) {
 }
 
 /**
- * MediaPlatform.picture_encode. One that comes while the browser is behind is left out.
+ * MediaPlatform.picture_encode.
  * @param enc (void*)
  * @param f (MediaFrame*)
  * @param at (f64)

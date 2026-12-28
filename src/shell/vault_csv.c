@@ -130,7 +130,6 @@ static f64 when(Str s) {
 
 /**
  * Return the first web address of a cell: Bitwarden puts several in one, with commas between them.
- * A name without a scheme is taken for a site on https.
  * @param s (Str)
  * @param a (Arena*)
  * @return (Str)

@@ -233,8 +233,7 @@ static void unite(void* ud, Rect r) {
 }
 
 /**
- * Find the matches with something in a part of the page, starting with one of them. A text node is
- * asked only once what it shows, however many matches it has: there may be 100,000.
+ * Find the matches with something in a part of the page, starting with one of them.
  * @param v (View*)
  * @param f (const Finder*)
  * @param seen (Rect)
@@ -269,8 +268,7 @@ static size_t next_seen(View* v, const Finder* f, Rect seen, size_t i, size_t* t
 }
 
 /**
- * The marks go over the finished page. Dark text stays as crisp as it was when they multiply; under
- * light text they have to be thin.
+ * The marks go over the finished page.
  * @param n (Node*)
  * @return (bool)
  */
@@ -702,9 +700,7 @@ static bool stands(const Cps* hay, size_t i, const u32* what, size_t n) {
 }
 
 /**
- * Find a marked text: the place where most of what stood around it still does. If the text itself
- * was changed, the stretch from its first letters to its last ones, unless that is much longer or
- * shorter than it was.
+ * Find a marked text: the place where most of what stood around it still does.
  * @param h (const Heard*)
  * @param m (const PageMark*)
  * @param from (size_t*)
@@ -792,8 +788,7 @@ int page_marks_set(Page* p, const PageMark* m, size_t n, int show) {
 }
 
 /**
- * Give the selected text of a page with what stands around it. Nothing of a field, whose text is
- * the person's and not the page's.
+ * Give the selected text of a page with what stands around it.
  * @param p (Page*) of a tab, not far
  * @param text (Buf*)
  * @param before (Buf*)

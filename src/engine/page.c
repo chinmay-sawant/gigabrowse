@@ -185,7 +185,7 @@ void page_drop(Page* p) {
 }
 
 /**
- * Close a tab: fire the unload events and drop it. Safe inside a callback of the page.
+ * Close a tab: fire the unload events and drop it.
  * @param p (Page*)
  * @return (void)
  */
@@ -408,7 +408,7 @@ void view_take_window(View* v, View* old) {
 }
 
 /**
- * The document stops being shown. Memory goes in view_free.
+ * The document stops being shown.
  * @param v (View*)
  * @return (void)
  */
@@ -943,8 +943,7 @@ int page_dialog(Page* p, int kind, Str msg, Str deflt, Buf* out) {
 }
 
 /**
- * Ask the user something that the browser itself wants to know. After a "no" a page cannot make
- * the same question come up again and again: only the user can, by going somewhere or by a click.
+ * Ask the user something that the browser itself wants to know.
  * @param p (Page*)
  * @param kind (int) DIALOG_
  * @param msg (Str)
@@ -1059,8 +1058,7 @@ void page_url_changed(Page* p) {
 }
 
 /**
- * Tell the host about load progress, 0 to 1, leaving out small steps. A frame moves the progress of
- * a page that is still loading; it neither ends that nor starts it again once the page is there.
+ * Tell the host about load progress, 0 to 1, leaving out small steps.
  * @param p (Page*)
  * @param on (bool)
  * @param progress (f32)
@@ -1126,8 +1124,7 @@ void page_eval(Page* p, Str js, Buf* result) {
 }
 
 /**
- * Run native code of the host in the realm of a page, then a microtask checkpoint. What the code
- * leaves pending is reported as an uncaught exception.
+ * Run native code of the host in the realm of a page, then a microtask checkpoint.
  * @param p (Page*)
  * @param fn (void (*)(Page* p, JSContext* cx, void* ud))
  * @param ud (void*)

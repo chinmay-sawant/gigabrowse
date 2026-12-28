@@ -304,8 +304,7 @@ static void test_errors(Browser* b) {
 }
 
 /**
- * A process that dies loses its devices and nothing else, and the next one works. With the page,
- * its process goes.
+ * A process that dies loses its devices and nothing else, and the next one works.
  * @param b (Browser*)
  * @return (void)
  */

@@ -302,8 +302,7 @@ void history_same_doc(Page* p, Str url, bool replace, JSCloned** api) {
 }
 
 /**
- * Tell whether a document may change its URL to another one without loading. The origin has to
- * stay; opaque ones may only change what follows the path.
+ * Tell whether a document may change its URL to another one without loading.
  * @param v (const View*)
  * @param u (const Url*)
  * @return (bool)
@@ -512,8 +511,7 @@ bool page_can_go(Page* p, int delta) {
 }
 
 /**
- * Navigate a page to entry i of its history, with the method and body it was made by. The user is
- * asked before a form is sent again.
+ * Navigate a page to entry i of its history, with the method and body it was made by.
  * @param p (Page*)
  * @param i (int)
  * @param mode (HistMode)
@@ -559,9 +557,7 @@ static Str fragment(Str url) {
 }
 
 /**
- * Ask script whether the page may go to an entry of its history that is of the same origin. The
- * user's way back is not to be blocked by a page that he did nothing in, nor twice for one thing
- * that he did, nor out of the document.
+ * Ask script whether the page may go to an entry of its history that is of the same origin.
  * @param p (Page*)
  * @param to (int)
  * @param scrolls (bool*) set when script sees to the scroll position
@@ -844,8 +840,7 @@ void page_reload(Page* p, bool bypass) {
 void history_load(Page* p) { load_entry(p, p->cur, HIST_TRAVERSE, CACHE_FORCE, false); }
 
 /**
- * Drop all entries of a page but the current one, which moves to a step. A page on the way to
- * another entry arrives there as at a new address.
+ * Drop all entries of a page but the current one, which moves to a step.
  * @param p (Page*)
  * @param step (u32)
  * @return (void)

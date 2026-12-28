@@ -402,7 +402,7 @@ static void press_right(PWin* p, f32 x, f32 y) {
 }
 
 /**
- * Select the word below a finger, with the button held. Between two words the next one is taken.
+ * Select the word below a finger, with the button held.
  * @param p (PWin*) hold.x is changed to where the word is
  * @return (void)
  */
@@ -430,7 +430,7 @@ static void select_word(PWin* p) {
 
 /**
  * Do what a finger that rests is for: over text it selects a word, and more when it moves on; the
- * menu comes when it is lifted. Over all else the menu comes at once.
+ * menu comes when it is lifted.
  * @param p (PWin*)
  * @param e (const InEvent*)
  * @return (void)
@@ -731,8 +731,7 @@ static bool for_popup(PWin* p, const InEvent* e) {
 }
 
 /**
- * Open what a later start of the browser was given. The user can have rules for links; pages of the
- * browser itself are not for other programs.
+ * Open what a later start of the browser was given.
  * @param text (Str) an address or words to search for; empty for a window
  * @param how (int) an OpenHow
  * @return (void)

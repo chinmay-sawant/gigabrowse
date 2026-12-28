@@ -1,7 +1,7 @@
 #include "http_server.h"
 
 /**
- * The document's own end arrived. Some sites put a comment after </html>.
+ * The document's own end arrived.
  * @param b (Str)
  * @return (bool)
  */

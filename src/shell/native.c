@@ -36,8 +36,7 @@ void native_app_free(NativeApp* a) {
 }
 
 /**
- * Tell whether a manifest names an extension among those that may talk with the program. There are
- * no patterns for that.
+ * Tell whether a manifest names an extension among those that may talk with the program.
  * @param list (const Json*)
  * @param id (Str)
  * @return (bool)
@@ -120,7 +119,6 @@ static NativeFind look_at(const char* path, Str name, Str id, NativeApp* out) {
 /**
  * Find the program that has a name: in our own folders first, then in those of browsers whose
  * extensions we can run, because that is where the makers of such programs put their manifests.
- * Only the file with this name is looked at, and only now that an extension wants it.
  * @param name (Str)
  * @param id (Str) the extension that asks
  * @param out (NativeApp*)

@@ -711,8 +711,7 @@ static JSValue ima_new(JSCall* c) {
 }
 
 /**
- * The part of Google's interface for ads in films that pages build a player with. It answers each
- * request for ads with "there are none".
+ * The part of Google's interface for ads in films that pages build a player with.
  * @param cx (JSContext*)
  * @param global (JSValue)
  * @return (void)

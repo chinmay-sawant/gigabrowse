@@ -134,8 +134,7 @@ static f32 page_size(void* ud, int i, Atom name, bool blank, f32* w) {
 }
 
 /**
- * Lay the document out at a scale. The viewport is the area of the first page, whose name is known
- * for certain only after a layout.
+ * Lay the document out at a scale.
  * @param pr (struct Print*)
  * @param scale (f32)
  * @return (f32) how much wider than the page the content is, in its own pixels
@@ -281,7 +280,7 @@ static int sheet_count(const struct Print* pr) {
 }
 
 /**
- * Lay the page out for paper and hold it still. May be called again with other wishes.
+ * Lay the page out for paper and hold it still.
  * @param p (Page*)
  * @param set (const PrintSetup*)
  * @return (int) the number of sheets, 0 on failure
@@ -705,8 +704,7 @@ bool page_print_pdf(Page* p, const bool* wanted, Buf* out) {
 }
 
 /**
- * Do what window.print() asks: at once, or when the document has loaded. Comes back when the user
- * is done with it.
+ * Do what window.print() asks: at once, or when the document has loaded.
  * @param p (Page*)
  * @return (void)
  */

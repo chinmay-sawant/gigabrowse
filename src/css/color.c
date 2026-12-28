@@ -220,10 +220,10 @@ static ColorAbs hexa(u32 v) {
 }
 
 /**
- * Look up a named colour, ignoring case; `*rgb` is 0xRRGGBB. False when unknown.
+ * Look up a named colour, ignoring case; `*rgb` is 0xRRGGBB.
  * @param s (Str)
  * @param rgb (u32*)
- * @return (bool)
+ * @return (bool) false when unknown
  */
 static bool named_find(Str s, u32* rgb) {
     int lo = 0, hi = (int)ARRAY_LEN(named) - 1;
@@ -387,14 +387,14 @@ static f64 pro_lin(f64 v) { return fabs(v) <= 16.0 / 512 ? v / 16 : pow_s(v, 1.8
 static f64 pro_gam(f64 v) { return fabs(v) >= 1.0 / 512 ? pow_s(v, 1 / 1.8) : 16 * v; }
 
 /**
- * Convert a Rec. 2020 channel to linear light with the display gamma of 2.4.
+ * Convert a Rec.
  * @param v (f64)
  * @return (f64)
  */
 static f64 r2_lin(f64 v) { return pow_s(v, 2.4); }
 
 /**
- * Encode a linear channel as Rec. 2020 with the display gamma of 2.4.
+ * Encode a linear channel as Rec.
  * @param v (f64)
  * @return (f64)
  */
@@ -1652,7 +1652,7 @@ static f64 mix_pct(const CalcNode* n, f64 v, const CalcEnv* env) {
 }
 
 /**
- * The percentages of a mix with those left out filled in, unnormalized. Returns their sum.
+ * The percentages of a mix with those left out filled in, unnormalized.
  * @param c (const ColorVal*)
  * @param w (f64*)
  * @param env (const CalcEnv*)
@@ -2308,7 +2308,7 @@ void css_serialize_color(Color c, Buf* out) {
 }
 
 /**
- * Parse any CSS colour outside a style sheet; false when invalid. `current`: currentcolor.
+ * Parse any CSS colour outside a style sheet; false when invalid.
  * @param s (Str)
  * @param current (Color)
  * @param out (Color*)

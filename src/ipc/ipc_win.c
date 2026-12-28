@@ -101,7 +101,7 @@ static bool written(Pipe* p, SysIo* io) {
 }
 
 /**
- * Take a copy of a block and have it written. Handles never travel this way.
+ * Take a copy of a block and have it written.
  * @param h (IpcHandle)
  * @param bytes (const void*)
  * @param n (size_t*)
@@ -277,7 +277,7 @@ bool ipc_shm_file(IpcShm* s, const char* path) {
 }
 
 /**
- * Map memory that came with a message. Only the broker makes any, so its word for the size is good.
+ * Map memory that came with a message.
  * @param s (IpcShm*)
  * @param from (const IpcShared*)
  * @param write (bool)

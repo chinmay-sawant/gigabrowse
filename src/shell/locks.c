@@ -78,8 +78,7 @@ bool locks_hold(int jar, bool shut) {
 }
 
 /**
- * Tell whether a tab may not be named now. A favorite that the user has fixed to some sign-ins is
- * there in every space, so no lock is about it.
+ * Tell whether a tab may not be named now.
  * @param t (const Tab*)
  * @return (bool)
  */
@@ -160,7 +159,7 @@ int locks_next(Win* w, int i) {
 
 /**
  * Stop the videos of a space that is shut now: nobody can see them, and those in the small window
- * would still show. What is only heard, and a call, goes on.
+ * would still show.
  * @param i (int)
  * @return (void)
  */
@@ -227,7 +226,7 @@ static void show(int i) {
 }
 
 /**
- * Shut a space that has a lock. No page may be on the stack.
+ * Shut a space that has a lock.
  * @param i (int)
  * @return (void)
  */
@@ -302,7 +301,7 @@ void locks_toggle(Win* w) {
 }
 
 /**
- * Give a space a lock, or take it away. It stays open for now.
+ * Give a space a lock, or take it away.
  * @param w (Win*) for the message
  * @param i (int)
  * @param minutes (int) without use until it is shut; 0: no lock

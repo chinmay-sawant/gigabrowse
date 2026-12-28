@@ -677,7 +677,7 @@ static bool show(const char* path, bool read_only) {
 
 /**
  * Leave the file system for one that is empty and cannot be written, but for what the network
- * process needs. Takes the rights of a namespace's root.
+ * process needs.
  * @param kind (SbKind)
  * @param store (Str)
  * @return (bool)
@@ -718,8 +718,7 @@ static bool drop_privileges(void) {
 }
 
 /**
- * Give up for good what limits can take. The address sanitizer sets terabytes aside for its notes,
- * which count as data, so a build with it goes without that one limit.
+ * Give up for good what limits can take.
  * @param kind (SbKind)
  * @param writes (bool) it has a directory
  * @return (bool)
@@ -749,9 +748,7 @@ static bool set_limits(SbKind kind, bool writes) {
 }
 
 /**
- * Tell whether a kind of child is held by the limits on its calls alone. An app on Android gets
- * neither namespaces nor, before Android 15 or so, Landlock; a decoder and a renderer have no call
- * that opens, looks at or changes a file or a connection, whatever there is.
+ * Tell whether a kind of child is held by the limits on its calls alone.
  * @param kind (SbKind)
  * @return (bool)
  */
@@ -764,7 +761,7 @@ static bool does_without(SbKind kind) {
 }
 
 /**
- * Enter the sandbox. For good: nothing in it can be taken back.
+ * Enter the sandbox.
  * @param e (const SbEnter*)
  * @param layers (u32*)
  * @return (bool)

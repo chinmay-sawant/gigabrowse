@@ -342,8 +342,7 @@ static GLAttachment* slot(GL* gl, GLFramebuffer* f, u32 name) {
 }
 
 /**
- * Put something, or nothing, into a place of a framebuffer. In WebGL 2 depth and stencil together
- * are the two places at once.
+ * Put something, or nothing, into a place of a framebuffer.
  * @param gl (GL*)
  * @param target (u32)
  * @param name (u32)
@@ -708,7 +707,7 @@ void gl_fbo_size(GL* gl, GLFramebuffer* f, i32* fw, i32* fh) {
 }
 
 /**
- * Return the colour that is read. The drawing buffer is made one sample first.
+ * Return the colour that is read.
  * @param gl (GL*)
  * @return (GLView)
  */
@@ -1098,7 +1097,7 @@ static bool read_part(GL* gl, const Reading* r, const GLView* v, u8* out) {
 
 /**
  * Tell whether a read could tell one machine from another: pictures of the page that are large
- * enough to show how edges are drawn. Data that a page keeps in textures is left alone.
+ * enough to show how edges are drawn.
  * @param gl (const GL*)
  * @param r (const Reading*)
  * @return (bool)

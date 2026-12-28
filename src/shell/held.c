@@ -172,9 +172,7 @@ void dl_progress(const Download* d, Buf* out) {
 }
 
 /**
- * Append what a download is and from which host: "Disk image from example.org". The host is spelled
- * as in the address bar, where letters of other alphabets cannot pose as Latin ones, and of a long
- * one only the site is told, as a row would cut off the end that counts.
+ * Append what a download is and from which host: "Disk image from example.org".
  * @param d (const Download*)
  * @param out (Buf*)
  * @return (void)

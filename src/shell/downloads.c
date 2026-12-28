@@ -167,7 +167,7 @@ void download_touched(Download* d) {
 }
 
 /**
- * Delete the partial file of a download. Its name may be that of another one from now on.
+ * Delete the partial file of a download.
  * @param d (Download*)
  * @return (void)
  */
@@ -597,8 +597,7 @@ static void on_data(void* ud, Str s) {
 
 /**
  * Deal with an answer that has ended well and is not as long as it should be, as a server can say
- * that it sends the rest and send less. Some give no more than so much at once: then the next part
- * is asked for.
+ * that it sends the rest and send less.
  * @param d (Download*)
  * @return (bool) false when all is there
  */

@@ -194,8 +194,7 @@ WEB_OP(WebGLRenderingContextBase, isBuffer) {
 }
 
 /**
- * Check that a buffer may be bound here: one with indices holds nothing else. Where it is bound
- * first decides.
+ * Check that a buffer may be bound here: one with indices holds nothing else.
  * @param gl (GL*)
  * @param b (GLBuffer*)
  * @param target (u32)
@@ -476,15 +475,14 @@ static u32 index_at(const GLBuffer* b, u32 type, i64 at) {
 }
 
 /**
- * Find the largest index of a draw, and whether one of them begins a new strip. False, with an
- * error, when the buffer does not have so many.
+ * Find the largest index of a draw, and whether one of them begins a new strip.
  * @param gl (GL*)
  * @param b (GLBuffer*)
  * @param type (u32)
  * @param at (i64)
  * @param count (i32)
  * @param out (GLIndexRange*)
- * @return (bool)
+ * @return (bool) false, with an error, when the buffer does not have so many
  */
 bool gl_index_range(GL* gl, GLBuffer* b, u32 type, i64 at, i32 count, GLIndexRange* out) {
     const i64 one   = gl_type_bytes(type);

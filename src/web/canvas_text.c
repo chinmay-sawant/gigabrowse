@@ -635,8 +635,7 @@ static Rect glyph_box(Font* f, u32 gid, f32 size) {
 }
 
 /**
- * Ink boxes by font and glyph: scripts measure the same letters again and again. Dropped when the
- * fonts of any page change.
+ * Ink boxes by font and glyph: scripts measure the same letters again and again.
  * @param f (Font*)
  * @param gid (u32)
  * @param size (f32)

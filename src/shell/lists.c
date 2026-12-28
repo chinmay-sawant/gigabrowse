@@ -75,7 +75,7 @@ static void files_free(Files* v) {
 }
 
 /**
- * Forget the lists. The files stay.
+ * Forget the lists.
  * @return (void)
  */
 static void files_drop(void) {
@@ -415,8 +415,7 @@ static void selector_put(void* ud, Str s) {
 static void style_put(void* ud, Str s) { buf_puts(ud, s); }
 
 /**
- * Make a sheet that hides what the rules name. One selector that the engine does not understand
- * voids the rule, so then they are tried one by one; the public lists need no such second round.
+ * Make a sheet that hides what the rules name.
  * @param p (const FilterPage*) NULL: what every site hides
  * @return (Sheet*) or NULL when there is nothing to hide
  */

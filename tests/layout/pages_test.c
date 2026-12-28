@@ -151,7 +151,7 @@ static void test_breaks(void) {
 
 /**
  * Tables in tables, as old sites and newsletters are made: each level costs the same, not twice
- * what the one below it does. The short cell is as high as its row all the same.
+ * what the one below it does.
  * @return (void)
  */
 static void tables_in_tables(void) {

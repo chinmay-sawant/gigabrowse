@@ -22,8 +22,7 @@ static int pans_of(const Element* e) {
 }
 
 /**
- * Tell in which directions a finger that comes down at a point scrolls. What is around a scroller
- * has no say in how that one is scrolled.
+ * Tell in which directions a finger that comes down at a point scrolls.
  * @param p (Page*) of a tab
  * @param x (f32) as for page_mouse_move
  * @param y (f32)

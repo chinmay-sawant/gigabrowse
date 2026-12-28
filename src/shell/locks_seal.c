@@ -114,8 +114,7 @@ static bool store_key_put(const char* dir, const u8* key) {
 }
 
 /**
- * Look for the key of a profile. One in the profile is that of an earlier version, or of a time
- * when the system had no store: it counts, and moves.
+ * Look for the key of a profile.
  * @param dir (const char*)
  * @return (void)
  */

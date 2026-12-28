@@ -126,8 +126,7 @@ static int by_time(const void* a, const void* b) {
 }
 
 /**
- * Put the newest entries first. One without a date, or with one that is still to come, stays with
- * the one before it.
+ * Put the newest entries first.
  * @param f (Feed*)
  * @return (void)
  */
@@ -454,7 +453,7 @@ static void read_page(Reading* r, Str s) {
 }
 
 /**
- * Decode what came to UTF-8. What says that it is UTF-8 and is not is taken for Windows-1252.
+ * Decode what came to UTF-8.
  * @param bytes (Str)
  * @param cut (bool) its last character may be damaged
  * @param type (Str) Content-Type

@@ -40,7 +40,7 @@ typedef struct RawText {
 } RawText;
 
 /**
- * Append a text. Safe inside a signal, as are the functions below.
+ * Append a text.
  * @param l (RawText*)
  * @param s (const char*)
  * @return (void)
@@ -428,8 +428,7 @@ void crash_begin(const char* dir) {
 }
 
 /**
- * Tell whether the last two runs died young. Then the tabs come back, but none of them loads
- * before the user goes to it: one of the pages may be the reason.
+ * Tell whether the last two runs died young.
  * @return (bool)
  */
 bool crash_careful(void) { return g_crash.died >= 2; }

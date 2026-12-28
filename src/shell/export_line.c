@@ -37,7 +37,7 @@ static void add(MdLine* l, Piece like, Str s) {
 }
 
 /**
- * Put in the space that waits, before what comes now. It belongs to what both sides have in common.
+ * Put in the space that waits, before what comes now.
  * @param l (MdLine*)
  * @param next (Piece)
  * @param cp (u32) the next letter
@@ -324,8 +324,7 @@ static bool cut_edge(const MdLine* l, Piece* at, const Piece* other, bool last, 
 }
 
 /**
- * Copy a run of parts that has one emphasis, and move its ends to where that works. Where it cannot
- * stand at all it goes.
+ * Copy a run of parts that has one emphasis, and move its ends to where that works.
  * @param l (const MdLine*)
  * @param run (Piece*) changed
  * @param n (size_t)
@@ -778,8 +777,7 @@ static void put_sign(Writer* w, u8 bit, bool end) {
 }
 
 /**
- * Close all emphasis that does not go on, with what was opened after it. That does not begin again:
- * a sign right behind another one would not be read as its beginning.
+ * Close all emphasis that does not go on, with what was opened after it.
  * @param w (Writer*)
  * @param style (u8) what goes on
  * @return (void)
@@ -962,7 +960,7 @@ static void count_signs(Writer* w) {
 }
 
 /**
- * Write a line as Markdown and empty it. Lines of a paragraph end with \n.
+ * Write a line as Markdown and empty it.
  * @param l (MdLine*)
  * @param form (LineForm)
  * @param out (Buf*)

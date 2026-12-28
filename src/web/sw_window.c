@@ -270,7 +270,7 @@ static void await(SwHost* h, const SwCmd* c, const SwReg* r, Page* p) {
 }
 
 /**
- * A document is there: answer who had it opened. Only one of the same origin is a client.
+ * A document is there: answer who had it opened.
  * @param h (SwHost*)
  * @param w (Web*)
  * @return (void)

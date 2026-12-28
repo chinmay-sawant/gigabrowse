@@ -460,8 +460,7 @@ static void test_random(Browser* b) {
 }
 
 /**
- * A shader that takes long holds up its own page and not the browser. It takes well below what the
- * system calls a hang, which would disturb whoever else uses the chip.
+ * A shader that takes long holds up its own page and not the browser.
  * @param b (Browser*)
  * @return (void)
  */

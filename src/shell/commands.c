@@ -79,8 +79,7 @@ void tab_name_ask(Win* w, Tab* t) {
 }
 
 /**
- * Write what was copied as one line. An address that was broken in two is one again, and of
- * several addresses the first is taken.
+ * Write what was copied as one line.
  * @param s (Str)
  * @param search (bool) it is no address, whatever it looks like
  * @param out (Buf*)
@@ -216,7 +215,7 @@ static void let_go(Tab* t) {
 
 /**
  * Take the pages of sites away, as one that is still there could store again what is erased; but
- * not where the user has typed something. Never while a page is on the stack.
+ * not where the user has typed something.
  * @param jar (int) whose sign-ins they have, or -1 for all
  * @param site (Str) empty for all
  * @return (void)
@@ -258,8 +257,7 @@ void pages_show_again(void) {
 
 /**
  * Erase what a site has stored for the sign-ins of the tab in front and what else shows the user as
- * signed in there, and load its pages again. They go first: one that is still there could store it
- * all again.
+ * signed in there, and load its pages again.
  * @param w (Win*) that says what was done
  * @param site (Str) registrable domain, or a host without one
  * @return (void)

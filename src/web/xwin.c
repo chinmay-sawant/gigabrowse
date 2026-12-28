@@ -369,8 +369,7 @@ static JSValue prop_value(Web* w, const XProp* pr) {
 }
 
 /**
- * A platform member was called on v. 0: v is no window of another origin. Else the result: what the
- * member does across origins, or a SecurityError.
+ * A platform member was called on v. 0: v is no window of another origin.
  * @param w (Web*)
  * @param v (JSValue)
  * @param name (const char*)
@@ -695,8 +694,7 @@ static int retired_set(JSContext* cx, JSValue obj, void* self, JSValue key, JSVa
 }
 
 /**
- * Tell whether a retired window stands for the page's current one: when a live realm asks. The
- * leftovers of the dead realm see the old one.
+ * Tell whether a retired window stands for the page's current one: when a live realm asks.
  * @param cx (JSContext*)
  * @param x (XWin*)
  * @return (bool)
@@ -808,8 +806,7 @@ JSValue web_xwin_current(Web* from, JSValue v) {
 }
 
 /**
- * w's page has a new realm. The old one is freed when the engine is idle again, but load handlers
- * that run before that must see the new window.
+ * w's page has a new realm.
  * @param w (Web*)
  * @return (void)
  */

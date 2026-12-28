@@ -398,7 +398,7 @@ static void device_drop(const SyncId* id) {
 }
 
 /**
- * Go on under another root. All files are written again under their new names, the old ones go.
+ * Go on under another root.
  * @param root (const u8*)
  * @return (void)
  */
@@ -485,8 +485,7 @@ static void look_now(void) {
 }
 
 /**
- * Bring the list of devices up to date with the files that are there. A device is in it as long as
- * it has a file, and leaves by deleting them. After a change of the key it has time to come back.
+ * Bring the list of devices up to date with the files that are there.
  * @return (void)
  */
 static void list_devices(void) {
@@ -849,7 +848,7 @@ static void local_drop(const char* name) {
 }
 
 /**
- * Leave the group. What is in the profile stays there; the files of this device go.
+ * Leave the group.
  * @return (void)
  */
 void sync_end(void) {
@@ -912,7 +911,7 @@ void sync_rename(Str name) {
 }
 
 /**
- * Remove a device: the others get a new key, which it does not. What it has read it still knows.
+ * Remove a device: the others get a new key, which it does not.
  * @param device (u64) sync_id_short
  * @return (bool) false when the folder cannot be written now
  */

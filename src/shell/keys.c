@@ -411,7 +411,7 @@ static VEC(KeyRow) rows;
 static bool ready;
 
 /**
- * Return the settings with the choices of the user. Private windows go by those of the others.
+ * Return the settings with the choices of the user.
  * @return (Settings*)
  */
 static Settings* chosen(void) { return &app_home()->prof.set; }
@@ -458,7 +458,7 @@ static void give(KeyGiven g) {
 }
 
 /**
- * Append the row of a command. Without an id it gets its title in lower case with dashes.
+ * Append the row of a command.
  * @param cmd (int)
  * @param group (const char*)
  * @param id (const char*) or NULL
@@ -627,9 +627,7 @@ int keys_owner(KeyCombo k) {
 }
 
 /**
- * Return the command that a key press runs: by the character first, as the letter on the key is
- * what people go by, and by the place of the key when the layout has another script there, or needs
- * Shift for a digit.
+ * Return the command that a key press runs: by its character, else by the place of the key.
  * @param p (const KeyPress*)
  * @return (int) 0 for none
  */
@@ -758,8 +756,7 @@ static void drop_choice(int cmd) {
 }
 
 /**
- * Give a command a shortcut, or none. A command that had it goes back to that of its set, or is
- * left without.
+ * Give a command a shortcut, or none.
  * @param cmd (int)
  * @param k (KeyCombo)
  * @return (void)
@@ -834,8 +831,7 @@ void keys_undo(void) {
 }
 
 /**
- * Take over a line of the settings file. A command nobody knows, keys that cannot be a shortcut or
- * are taken, and a second line for the same command are ignored.
+ * Take over a line of the settings file.
  * @param s (struct Settings*)
  * @param id (Str)
  * @param combo (Str) "none" for no shortcut

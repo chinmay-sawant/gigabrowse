@@ -123,10 +123,10 @@ static bool ipv6_tail(Str s, u16* a) {
 }
 
 /**
- * Run the IPv6 parser, without brackets; a must be zeroed. False when malformed.
+ * Run the IPv6 parser, without brackets; a must be zeroed.
  * @param s (Str)
  * @param a (u16[8])
- * @return (bool)
+ * @return (bool) false when malformed
  */
 static bool ipv6_parse(Str s, u16 a[8]) {
     size_t i  = 0;

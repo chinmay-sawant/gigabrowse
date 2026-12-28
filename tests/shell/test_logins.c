@@ -268,7 +268,7 @@ static void two_steps(void) {
 
 /**
  * What only looks like a sign-in that worked: a dialog that is closed, and a form that is away for
- * a moment. And a name typed after a sign-in takes the question about it not away.
+ * a moment.
  * @return (void)
  */
 static void not_yet(void) {

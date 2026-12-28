@@ -479,7 +479,7 @@ bool web_av_info(Element* e, AvInfo* out) {
 }
 
 /**
- * Play or pause, for the user. What an error has stopped is played again.
+ * Play or pause, for the user.
  * @param m (Media*)
  * @param what (AvDo) AV_TOGGLE, AV_PLAY or AV_PAUSE
  * @return (void)
@@ -550,8 +550,7 @@ void web_av_do(Element* e, AvDo what, f64 v) {
 }
 
 /**
- * An element was painted. One that nobody had seen, or that stands still and has grown, needs
- * another picture.
+ * An element was painted.
  * @param e (Element*)
  * @param w (int) device px
  * @param h (int)
@@ -595,7 +594,6 @@ bool web_av_any(const Web* w) { return w->avs != NULL; }
 
 /**
  * Return what plays in a window, else what played last and could go on; NULL when nothing did.
- * What nobody can hear counts only when it is in the small window.
  * @param w (Web*)
  * @return (Element*)
  */

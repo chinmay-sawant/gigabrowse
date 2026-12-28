@@ -163,11 +163,11 @@ static void test_rendered(Page* p, JSContext* cx, void* ud) {
 }
 
 /**
- * Load a page and wait until wait_class is gone from its root. NULL, or why it did not get ready.
+ * Load a page and wait until wait_class is gone from its root.
  * @param t (const WptTest*)
  * @param url (const char*)
  * @param wait_class (const char*)
- * @return (const char*)
+ * @return (const char*) NULL, or why it did not get ready
  */
 static const char* load_and_wait(const WptTest* t, const char* url, const char* wait_class) {
     Buf u = {0};
@@ -248,8 +248,8 @@ static void wanted_sheets(bool want[SHEETS_MAX]) {
 }
 
 /**
- * Print the page under test and show its sheets below each other. NULL: that failed.
- * @return (Surface*)
+ * Print the page under test and show its sheets below each other.
+ * @return (Surface*) NULL: that failed
  */
 static Surface* shot_printed(void) {
     const PrintSetup set = {.w = SHEET_W, .h = SHEET_H, .scale = 1, .backgrounds = true};
@@ -289,8 +289,8 @@ static Surface* shot_printed(void) {
 }
 
 /**
- * Paint the page under test. NULL: no memory. Free with surface_free.
- * @return (Surface*)
+ * Paint the page under test.
+ * @return (Surface*) NULL: no memory
  */
 static Surface* shot(void) {
     Surface* s = surface_new(VIEW_W, VIEW_H);
@@ -410,9 +410,9 @@ static bool images_equal(const WptTest* t, const char* ref, int diff, int px) {
 }
 
 /**
- * Make the picture of the page under test that its kind asks for. NULL: that failed.
+ * Make the picture of the page under test that its kind asks for.
  * @param t (const WptTest*)
- * @return (Surface*)
+ * @return (Surface*) NULL: that failed
  */
 static Surface* shot_for(const WptTest* t) {
     return t->kind == WPT_PRINT_REFTEST ? shot_printed() : shot();

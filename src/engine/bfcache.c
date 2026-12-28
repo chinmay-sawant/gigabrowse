@@ -78,8 +78,7 @@ static bool tab_may_rest(Page* p) {
 }
 
 /**
- * Tell whether the document of a tab may rest here once it is left. In a renderer the browser says
- * when it is to rest: bfcache_lie_down.
+ * Tell whether the document of a tab may rest here once it is left.
  * @param p (Page*)
  * @return (bool)
  */
@@ -227,8 +226,7 @@ void browser_drop_resting(Browser* b) {
 
 /**
  * Drop what no history entry leads to, what rested too long or is too much, and everything when
- * memory is short. For moments in which nothing else is to do: freeing takes a while, so a page
- * that still loads comes first.
+ * memory is short.
  * @param p (Page*)
  * @param now (f64)
  * @return (void)
@@ -256,7 +254,7 @@ void bfcache_trim(Page* p, f64 now) {
 
 /**
  * Return when bfcache_trim has something to do for a tab: the document that has rested longest is
- * due to go, or there are too many. INFINITY for never.
+ * due to go, or there are too many.
  * @param p (Page*)
  * @return (f64)
  */
@@ -268,8 +266,8 @@ f64 bfcache_wake(Page* p) {
 }
 
 /**
- * Let the document of a tab rest instead of dropping it. Its last events have run, and what they
- * started is given up. The page has no document until the caller gives it one.
+ * Let the document of a tab rest instead of dropping it. The page has no document until the caller
+ * gives it one.
  * @param p (Page*)
  * @param csp_sandbox (u32) that of the document: the page may have the next one's already
  * @return (void)

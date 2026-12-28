@@ -87,7 +87,7 @@ bool url_internal(Str u) {
 static bool about_blank(Str u) { return str_starts(u, S("about:blank")) && !url_internal(u); }
 
 /**
- * Read the X-Frame-Options headers. In a list, or when several disagree, the strictest counts.
+ * Read the X-Frame-Options headers.
  * @param h (const Headers*)
  * @param deny (bool*)
  * @param same (bool*) only pages of the same site may show the page
@@ -109,7 +109,7 @@ static void frame_options(const Headers* h, bool* deny, bool* same) {
 
 /**
  * Tell whether a response refuses to be shown in the frame it was loaded for: by frame-ancestors,
- * or X-Frame-Options where that is absent. A redirect is checked with the parent's policy again.
+ * or X-Frame-Options where that is absent.
  * @param n (Nav*)
  * @param r (const NetResponse*)
  * @return (bool)
@@ -132,8 +132,7 @@ static bool refuses_frame(Nav* n, const NetResponse* r) {
 
 /**
  * Tell whether the page around a frame may not have a document (Cross-Origin-Embedder-Policy): it
- * has to ask for the same itself, and one of another origin has to allow others to have it. A bare
- * frame brings nothing that is anybody's.
+ * has to ask for the same itself, and one of another origin has to allow others to have it.
  * @param n (const Nav*)
  * @param r (const NetResponse*)
  * @return (bool)
@@ -210,9 +209,7 @@ static bool forbids_store(const Headers* h) {
 }
 
 /**
- * End a navigation whose server sent it to an address that is none of the web: a sign-in that the
- * user has just confirmed, or that he or another program began here, goes on in another program,
- * and all else is an error.
+ * End a navigation sent to a non-web address: an app opens it after the user's yes, else it fails.
  * @param n (Nav*)
  * @param r (const NetResponse*) the redirect
  * @return (void)
@@ -363,8 +360,7 @@ static void on_data(void* ud, Str c) {
 }
 
 /**
- * Note the end of the response, err being NULL for success. A refusal without a word in it is an
- * error in a tab.
+ * Note the end of the response, err being NULL for success.
  * @param ud (void*)
  * @param err (const char*)
  * @return (void)
@@ -1032,7 +1028,7 @@ static void leave_window(View* old) {
 }
 
 /**
- * Give the document to a process of its own. The view here stays empty, and is not kept for Back.
+ * Give the document to a process of its own.
  * @param p (Page*)
  * @param n (Nav*)
  * @param old (View*)
@@ -1862,8 +1858,7 @@ void nav_go(Page* p, Page* from, Str url, HistMode m) {
 }
 
 /**
- * Send a page to where the user wants it, by a link of `from` if that is not NULL. The link says
- * who asks, so that Strict cookies stay behind, but is not told as the referrer.
+ * Send a page to where the user wants it, by a link of `from` if that is not NULL.
  * @param p (Page*)
  * @param from (Page*) or NULL
  * @param url (Str)
@@ -2096,8 +2091,7 @@ void page_load_html(Page* p, Str html, Str base_url) {
 }
 
 /**
- * Stop loading a page and its frames. A script cannot stop what takes the place of its document
- * once that is told so, nor the way to where the user wants to go.
+ * Stop loading a page and its frames.
  * @param p (Page*)
  * @return (void)
  */

@@ -1411,8 +1411,7 @@ static void positions(const SelInval* iv, const EntVec* v, Node* from, const Nod
 
 /**
  * Apply positions() to all siblings on one side of a change, except for those that an earlier
- * change of the round reached. What is marked stays marked until the round ends, and what has come
- * since was marked as it came.
+ * change of the round reached.
  * @param iv (const SelInval*)
  * @param v (const EntVec*)
  * @param done (Walked*)

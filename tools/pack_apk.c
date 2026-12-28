@@ -438,8 +438,7 @@ static void put_table(Buf* out) {
 }
 
 /**
- * Draw the icon. The launcher cuts a circle or another shape out of the middle two thirds, which
- * the icon of the browser fills.
+ * Draw the icon.
  * @param out (Buf*) a PNG
  * @return (void)
  */

@@ -104,7 +104,7 @@ static bool regular(const Image* im) {
 
 /**
  * Describe a picture to the broker and put its pixels behind the file if they fit, or into the
- * larger room that comes when they do not. Many small ones travel with the message.
+ * larger room that comes when they do not.
  * @param c (IpcChannel*)
  * @param im (const Image*)
  * @param room (IpcShm*)
@@ -251,7 +251,7 @@ static bool borrow(u64 owner, Decoder* out) {
 
 /**
  * Take a decoder that waits out of the list: the one that has done so for longest, if that is long
- * enough. *next: when to look again, 0 when none is left.
+ * enough.
  * @param out (Decoder*)
  * @param next (f64*)
  * @return (bool)
@@ -338,8 +338,7 @@ static IpcResult answer(Decoder* d, u32 id, IpcIncoming* in) {
 }
 
 /**
- * Make an image of the numbers and pixels of a child. Everything it depends on is checked here: the
- * sizes against each other and against the pixels that are really there.
+ * Make an image of the numbers and pixels of a child.
  * @param p (const Picture*)
  * @param delays (const f32*)
  * @param room (const IpcShm*)
@@ -421,8 +420,7 @@ static bool prepare(Decoder* d, Str data, Decode* ask) {
 }
 
 /**
- * Have one file decoded. IPC_GOT with *out NULL: the file is no picture. IPC_CLOSED: the child is
- * gone. IPC_BROKEN: it fell over this file, or worse.
+ * Have one file decoded.
  * @param d (Decoder*)
  * @param data (Str)
  * @param straight (bool)
@@ -605,8 +603,7 @@ void decoder_video_close(SbVideo* v) {
 }
 
 /**
- * Decode the next packet of a video. When its child falls over one, the next packet gets a new
- * child, and the video goes on at the next key frame.
+ * Decode the next packet of a video.
  * @param v (SbVideo*)
  * @param packet (Str)
  * @param show (bool)

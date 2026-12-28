@@ -608,7 +608,7 @@ static bool open_port(PortKind kind) {
 }
 
 /**
- * Start listening. A machine without IPv6 goes without that port.
+ * Start listening.
  * @param ca_file (const char*) gets the certificate that vouches for the good ones
  * @return (bool)
  */

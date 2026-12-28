@@ -196,9 +196,7 @@ static u32 ask_look(const char* key) {
 }
 
 /**
- * Connect to the bus of the session and ask how the desktop looks. The start of the program waits a
- * moment for the answer, so that the first picture is right, but not for a portal that has to be
- * started first.
+ * Connect to the bus of the session and ask how the desktop looks.
  * @return (void)
  */
 void portal_start(void) {
@@ -265,8 +263,7 @@ void* portal_bus(void) { return bus.c; }
 u32 portal_send(void* message) { return post(message); }
 
 /**
- * Wait shortly for the bus while pages stand still. The display server gets its answers, or the
- * desktop would take the browser for hung.
+ * Wait shortly for the bus while pages stand still.
  * @param ms (int)
  * @return (bool) false when the display is gone or the program is to end
  */

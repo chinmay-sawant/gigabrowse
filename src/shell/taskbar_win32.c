@@ -41,7 +41,7 @@ static void add_task(IObjectCollection* to, const WCHAR* title, const WCHAR* opt
 }
 
 /**
- * Give the button its menu. It names no site: what was visited is no business of the taskbar.
+ * Give the button its menu.
  * @return (void)
  */
 static void make_menu(void) {
@@ -74,8 +74,7 @@ static void make_menu(void) {
 }
 
 /**
- * Meet the taskbar. Only the browser with the usual profile has the menu, since what the menu
- * starts has that profile.
+ * Meet the taskbar.
  * @return (void)
  */
 void w32_taskbar_begin(void) {

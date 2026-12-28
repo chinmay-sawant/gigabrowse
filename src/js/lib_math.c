@@ -36,8 +36,7 @@ static f64 js_fround(f64 x) { return (f64)(f32)x; }
 static f64 js_f16round(f64 x) { return (f64)(_Float16)x; }
 
 /**
- * Return the cube root. One step of Newton's method makes up for C libraries that are off by a bit
- * or two, so that the root of 27 is 3 everywhere.
+ * Return the cube root.
  * @param x (f64)
  * @return (f64)
  */

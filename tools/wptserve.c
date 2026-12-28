@@ -31,7 +31,7 @@ static const struct {
                   {"https-public", WPT_HTTPS_PUBLIC}};
 
 /**
- * Print the tests under a prefix, or only their number by kind. Returns the exit code.
+ * Print the tests under a prefix, or only their number by kind.
  * @param root (const char*)
  * @param prefix (const char*)
  * @param counts (bool)
@@ -183,7 +183,6 @@ static int cmp_base(const void* a, const void* b) {
 
 /**
  * Print how many handler references in the checkout have a C equivalent, and the missing ones.
- * Returns the exit code.
  * @param root (const char*)
  * @param missing_max (int)
  * @return (int)
@@ -291,7 +290,7 @@ static int coverage(const char* root, int missing_max) {
 }
 
 /**
- * Print the options. Returns the exit code.
+ * Print the options.
  * @return (int)
  */
 static int usage(void) {

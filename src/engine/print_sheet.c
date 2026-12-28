@@ -176,8 +176,7 @@ static const CounterOp* keep_counts(struct Print* pr, const Counters* from) {
 }
 
 /**
- * Number the sheets, and work out all other counters of the page rules. They go on from where the
- * root element left them.
+ * Number the sheets, and work out all other counters of the page rules.
  * @param pr (struct Print*)
  * @param n (int)
  * @return (void)

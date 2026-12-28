@@ -29,7 +29,7 @@ void pins_add(Win* w, SessWin* sw) {
 
 /**
  * Tell whether a saved tab is one of the pinned ones, also when it is in a view with others that
- * are not, see Tab.home. It is a pinned one from now on.
+ * are not, see Tab.home.
  * @param t (SessTab*)
  * @return (bool)
  */

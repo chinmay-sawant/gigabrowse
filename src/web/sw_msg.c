@@ -55,7 +55,7 @@ SwScripts* sw_scripts_ref(SwScripts* s) {
 }
 
 /**
- * Drop a reference; the last one, on any thread, frees the scripts. NULL is allowed.
+ * Drop a reference; the last one, on any thread, frees the scripts.
  * @param s (SwScripts*)
  * @return (void)
  */
@@ -276,7 +276,7 @@ void sw_up_free(void* p) {
 }
 
 /**
- * Free an event. Its answer, if it is to have one, comes from the network when it did not run.
+ * Free an event.
  * @param p (void*)
  * @return (void)
  */

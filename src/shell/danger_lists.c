@@ -97,7 +97,7 @@ const DangerSource* danger_source(int list) {
 }
 
 /**
- * Return the number of the signed list that is here. An older one is not taken for it.
+ * Return the number of the signed list that is here.
  * @param list (int)
  * @return (u64) 0 for none
  */
@@ -192,7 +192,7 @@ void danger_trust(Str site, bool on) {
 }
 
 /**
- * Take over the text of a list, if it can be one. The old list stays when it cannot.
+ * Take over the text of a list, if it can be one.
  * @param list (int) below DANGER_LISTS
  * @param t (DangerTable*) made of it, handed over
  * @param bad (size_t) lines in it that make no sense

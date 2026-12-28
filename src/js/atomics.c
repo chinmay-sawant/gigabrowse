@@ -299,10 +299,9 @@ static JSValue async_result(JSContext* cx, bool async, JSValue v) {
 
 /**
  * Block the thread until w is woken or its deadline passes; called with the lock held.
- * Returns false when the host stopped the script meanwhile.
  * @param cx (JSContext*)
  * @param w (Waiter*)
- * @return (bool)
+ * @return (bool) false when the host stopped the script meanwhile
  */
 static bool block_on(JSContext* cx, Waiter* w) {
     JSRuntime* rt = cx->rt;

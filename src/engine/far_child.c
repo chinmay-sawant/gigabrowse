@@ -143,8 +143,7 @@ static void h_invalidate(void* ud) { ((FarView*)ud)->dirty = true; }
 static const PageHost* host(void);
 
 /**
- * PageHost.open. An address means a tab that this page has no hold of; else it is for a script,
- * and the browser may still say no, which closes the page again.
+ * PageHost.open.
  * @param ud (void*)
  * @param url (Str)
  * @param target (Str)
@@ -214,7 +213,7 @@ static int h_dialog(void* ud, int kind, Str msg, Str deflt, Buf* out) {
 }
 
 /**
- * PageHost.download. What only this process knows goes to the browser as a data: address.
+ * PageHost.download.
  * @param ud (void*)
  * @param url (Str)
  * @param name (Str)
@@ -419,7 +418,7 @@ static void h_ask_over(void* ud, u32 ticket) {
 static void h_locate(void* ud, bool on) { far_child_tell(ud, FAR_LOCATE, on, S(""), S("")); }
 
 /**
- * PageHost.notify. The picture of a notification stays behind.
+ * PageHost.notify.
  * @param ud (void*)
  * @param n (const WebNotice*)
  * @return (bool)
@@ -636,13 +635,12 @@ static void gone(Page* p) {
 }
 
 /**
- * Do what the browser calls for when a page goes to rest, or comes back. False: that is not what it
- * wants.
+ * Do what the browser calls for when a page goes to rest, or comes back.
  * @param v (FarView*)
  * @param q (const FmCall*)
  * @param text (Buf*)
  * @param r (FmResult*)
- * @return (bool)
+ * @return (bool) false: that is not what it wants
  */
 static bool call_rest(FarView* v, const FmCall* q, Buf* text, FmResult* r) {
     Page* p = v->p;
@@ -667,12 +665,11 @@ static bool call_rest(FarView* v, const FmCall* q, Buf* text, FmResult* r) {
 }
 
 /**
- * Do what the browser calls for about spelling and the sheet of the user. False: that is not what
- * it wants.
+ * Do what the browser calls for about spelling and the sheet of the user.
  * @param p (Page*)
  * @param q (const FmCall*)
  * @param all (Str)
- * @return (bool)
+ * @return (bool) false: that is not what it wants
  */
 static bool call_spelling(Page* p, const FmCall* q, Str all) {
     switch ((FarCall)q->what) {
@@ -694,12 +691,11 @@ static bool call_spelling(Page* p, const FmCall* q, Str all) {
 }
 
 /**
- * Do what the browser calls for about places, the pointer, controllers, passkeys and media. False:
- * that is not what it wants.
+ * Do what the browser calls for about places, the pointer, controllers, passkeys and media.
  * @param v (FarView*)
  * @param q (const FmCall*)
  * @param all (Str)
- * @return (bool)
+ * @return (bool) false: that is not what it wants
  */
 static bool call_powers(FarView* v, const FmCall* q, Str all) {
     Page* p = v->p;
@@ -743,13 +739,13 @@ static bool call_powers(FarView* v, const FmCall* q, Str all) {
 }
 
 /**
- * Do what the browser calls for less often. False: that is not what it wants.
+ * Do what the browser calls for less often.
  * @param v (FarView*)
  * @param q (const FmCall*)
  * @param all (Str)
  * @param text (Buf*)
  * @param r (FmResult*)
- * @return (bool)
+ * @return (bool) false: that is not what it wants
  */
 static bool call_others(FarView* v, const FmCall* q, Str all, Buf* text, FmResult* r) {
     return away_called(v, q, all, r) || call_rest(v, q, text, r) || call_spelling(v->p, q, all) ||
@@ -962,7 +958,7 @@ static void key(Page* p, const FmKey* m) {
 }
 
 /**
- * Write dates and speak as the browser does. No script can ask for either.
+ * Write dates and speak as the browser does.
  * @param m (const FmView*)
  * @return (void)
  */
@@ -1196,8 +1192,7 @@ static void paint(FarView* v) {
 }
 
 /**
- * Wait until a message comes, a thread of ours has something, or a page is due. While all pages are
- * hidden and nothing happens it looks after itself less and less often.
+ * Wait until a message comes, a thread of ours has something, or a page is due.
  * @return (void)
  */
 static void rest(void) {
@@ -1233,8 +1228,7 @@ bool far_child_leaving(const IpcIncoming* in) {
 }
 
 /**
- * BrowserConfig.waiting: what the user has done while a script keeps everything here waiting. The
- * messages are taken in, and wait for the script to end.
+ * BrowserConfig.waiting: what the user has done while a script keeps everything here waiting.
  * @return (int) WAITS_
  */
 static int waiting(void) {

@@ -324,11 +324,11 @@ static PdfFieldKind kind_of(bool btn, bool ch, int flags) {
 }
 
 /**
- * Read one widget. False when it is nothing that can be filled in.
+ * Read one widget.
  * @param d (PdfFile*)
  * @param ref (Obj)
  * @param f (PdfField*)
- * @return (bool)
+ * @return (bool) false when it is nothing that can be filled in
  */
 static bool read_field(PdfFile* d, Obj ref, PdfField* f) {
     Obj w      = pdf_resolve(d, ref);

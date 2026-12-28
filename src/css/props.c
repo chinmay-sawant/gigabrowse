@@ -280,10 +280,10 @@ static bool areas_ok(const Val* v);
 static bool template_ok(const Val* v);
 
 /**
- * SVG path data in canonical spelling: "M 20 20 h 60". False when it does not follow the grammar.
+ * SVG path data in canonical spelling: "M 20 20 h 60".
  * @param s (Str)
  * @param b (Buf*)
- * @return (bool)
+ * @return (bool) false when it does not follow the grammar
  */
 static bool path_normal(Str s, Buf* b) {
     static const char cmds[] = "mzlhvcsqta";
@@ -470,11 +470,11 @@ static const Val* canon_areas(PS* p, const Val* v) {
 }
 
 /**
- * Per-property checks and canonical forms the grammar cannot express. NULL = invalid.
+ * Per-property checks and canonical forms the grammar cannot express.
  * @param prop (int)
  * @param p (PS*)
  * @param v (const Val*)
- * @return (const Val*)
+ * @return (const Val*) NULL = invalid
  */
 static const Val* canon(int prop, PS* p, const Val* v) {
     switch (prop) {
@@ -1024,7 +1024,7 @@ int prop_parse(int prop, PS* p, DeclOut* out) {
 }
 
 /**
- * Splits one row string into cells. Returns the count, -1 on a bad token.
+ * Splits one row string into cells.
  * @param s (Str)
  * @param out (Str*)
  * @param max (int)
@@ -1142,11 +1142,11 @@ static bool template_ok(const Val* v) {
 static const Val* ini(int prop) { return css_initial_val[prop]; }
 
 /**
- * Consume a token of a type; for a delimiter, the character `c`. False when it is another.
+ * Consume a token of a type; for a delimiter, the character `c`.
  * @param p (PS*)
  * @param type (u8)
  * @param c (char)
- * @return (bool)
+ * @return (bool) false when it is another
  */
 static bool take(PS* p, u8 type, char c) {
     const Tok* t = ps_peek(p);
@@ -1364,7 +1364,7 @@ static void fill_view_timeline(PS* p, const Val* it, const Val** s) {
     "] <lp>? ]"
 
 /**
- * Sort a matched animation-range item into the longhand slots. A name alone is the whole range.
+ * Sort a matched animation-range item into the longhand slots.
  * @param p (PS*)
  * @param it (const Val*)
  * @param s (const Val**)

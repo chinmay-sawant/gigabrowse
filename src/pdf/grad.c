@@ -13,8 +13,7 @@ typedef struct Pieces {
 } Pieces;
 
 /**
- * Mix two colours as a gradient does: premultiplied. Where nothing is to be seen the colour is that
- * of the neighbour.
+ * Mix two colours as a gradient does: premultiplied.
  * @param a (Color)
  * @param b (Color)
  * @param t (f32)

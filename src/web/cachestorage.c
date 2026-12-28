@@ -184,8 +184,7 @@ static void shelf_add(Shelf* f, Rec* r) {
 }
 
 /**
- * Read what the files of a store say. A record whose cache is gone goes too, and one that a later
- * one was to replace when the browser ended.
+ * Read what the files of a store say.
  * @param s (Store*)
  * @return (void)
  */
@@ -812,12 +811,12 @@ static bool vary_star(const Headers* h) {
 }
 
 /**
- * The response for l[i] is there. NULL, or why it cannot be kept.
+ * The response for l[i] is there.
  * @param w (Web*)
  * @param o (PutOp*)
  * @param d (JSValue)
  * @param rv (JSValue)
- * @return (const char*)
+ * @return (const char*) NULL, or why it cannot be kept
  */
 static const char* take(Web* w, PutOp* o, JSValue d, JSValue rv) {
     Rec* r;

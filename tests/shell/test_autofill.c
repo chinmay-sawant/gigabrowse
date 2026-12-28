@@ -544,8 +544,7 @@ static void fills_card(void) {
 }
 
 /**
- * A card for a frame of another site: who gets it is asked first, and a no ends it. (That the frame
- * is one says the engine: autofill_test.c.)
+ * A card for a frame of another site: who gets it is asked first, and a no ends it.
  * @return (void)
  */
 static void fills_frame(void) {

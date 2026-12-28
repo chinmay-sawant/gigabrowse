@@ -67,7 +67,7 @@ bool xml_is_pubid(Str s) {
 }
 
 /**
- * SYSTEM "sys" | PUBLIC "pub" "sys". *found is false when neither keyword is there.
+ * SYSTEM "sys" | PUBLIC "pub" "sys".
  * @param p (XmlParser*)
  * @param pub (Str*)
  * @param sys (Str*)

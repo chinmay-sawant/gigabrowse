@@ -239,7 +239,7 @@ static void attach(Chip* c, id at, const GpuPassTarget* t) {
 
 /**
  * Tell fragment programs between what a depth that they give has to be: the chip only keeps to it
- * for the depth of what is drawn. It lies behind the sizes.
+ * for the depth of what is drawn.
  * @param c (Chip*)
  * @param near_z (f32)
  * @param far_z (f32)
@@ -325,8 +325,7 @@ static Slice check_numbers(Chip* c, id e, id from, u64 at, u32 n, u32 most) {
 }
 
 /**
- * Check the numbers of all indexed draws of the pass that begins, whose commands are ahead. Nothing
- * in the pass can write to them.
+ * Check the numbers of all indexed draws of the pass that begins, whose commands are ahead.
  * @param c (Chip*)
  * @return (void)
  */

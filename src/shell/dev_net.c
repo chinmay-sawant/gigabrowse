@@ -127,8 +127,7 @@ static char* asker_take(size_t i) {
 }
 
 /**
- * Note who asks for the next request to an address. Not all of them lead to one: some answers are
- * at hand.
+ * Note who asks for the next request to an address.
  * @param t (Tab*)
  * @param url (Str)
  * @param who (Str) an Initiator
@@ -173,7 +172,7 @@ void dev_net_drop(int tab) {
 }
 
 /**
- * Append the id of a request. That of a document is the id of its loader, as tools expect.
+ * Append the id of a request.
  * @param a (const Asked*)
  * @param b (Buf*)
  * @return (void)
@@ -1381,8 +1380,7 @@ static void decide(DevCall* c, NetTap* q, const NetFill* fill) {
 }
 
 /**
- * Have a request sent with the headers that a tool lists, and without those it left out. Cookies
- * are not for it to change here.
+ * Have a request sent with the headers that a tool lists, and without those it left out.
  * @param c (const DevCall*)
  * @param list (const Json*) or NULL
  * @param q (NetTap*)

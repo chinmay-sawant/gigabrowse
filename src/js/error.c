@@ -357,7 +357,6 @@ JSValue jerr_type_name(JSContext* cx, JSValue t) {
 
 /**
  * Find the property under which the receiver holds the function.
- * The result is undefined when there is none or more than one.
  * @param cx (JSContext*)
  * @param f (const JSValue*)
  * @return (JSValue)
@@ -798,7 +797,6 @@ static JSValue make_trace(JSContext* cx, int limit, JSValue skip_fn, int skip) {
 
 /**
  * Give an error its trace.
- * On any other object (Error.captureStackTrace) it also defines the accessor.
  * @param cx (JSContext*)
  * @param o (JSObject*)
  * @param skip_fn (JSValue)
@@ -1261,7 +1259,6 @@ static JSValue str_or_undef(JSContext* cx, Str s) { return s.n ? js_string(cx, s
 
 /**
  * Implement the methods of CallSite that need no code, shared by the frames of Promise.all.
- * Returns JS_EMPTY for any other method.
  * @param cx (JSContext*)
  * @param f (const JSValue*)
  * @param what (int)

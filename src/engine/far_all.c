@@ -24,8 +24,7 @@ static bool post_one(Far* f, void* ud) {
 void far_post_all(Page* top, FmCall q) { far_each(top, post_one, &q); }
 
 /**
- * Return the number that the host knows a question of a page by. Renderers count for themselves, so
- * those of frames get another one.
+ * Return the number that the host knows a question of a page by.
  * @param f (const Far*)
  * @param ticket (u32)
  * @return (u32)

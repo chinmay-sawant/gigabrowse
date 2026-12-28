@@ -66,7 +66,7 @@ void far_say(void* ud, Str text) { far_child_tell(ud, FAR_SAY, 0, text, S("")); 
 void far_protected(void* ud) { far_child_tell(ud, FAR_PROTECTED, 0, S(""), S("")); }
 
 /**
- * Lend the pointer. After the user has taken it back the page needs a click first.
+ * Lend the pointer.
  * @param f (Far*)
  * @return (bool)
  */

@@ -22,9 +22,7 @@ static int parse_flags(const char* f) {
 }
 
 /**
- * Runs one case with exact-size buffers, so that ASan sees any overread. The result is appended to
- * out as "E message", "N", "STOP" or "M b e ...". Latin-1 input is also matched as such and must
- * agree.
+ * Runs one case with exact-size buffers, so that ASan sees any overread.
  * @param pat (const u16*)
  * @param np (size_t)
  * @param flags (int)

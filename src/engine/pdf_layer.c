@@ -543,8 +543,7 @@ int pdf_view_find_count(const View* v, int* index, bool* busy) {
 }
 
 /**
- * Searches the file, goes to the next match and returns how many are known. What takes longer
- * goes on in pdf_find_step.
+ * Searches the file, goes to the next match and returns how many are known.
  * @param v (View*)
  * @param text (Str)
  * @param forward (bool)

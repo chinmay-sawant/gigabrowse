@@ -76,7 +76,7 @@ static bool within(Str host, Str domain) {
 
 /**
  * Tell whether a page may speak for a relying party: its own host, or a domain above that which is
- * no public suffix. Addresses without a name have none.
+ * no public suffix.
  * @param origin (Str) serialized
  * @param rp (Str)
  * @return (bool)

@@ -126,7 +126,7 @@ Tab* split_head(const Tab* t) { return t->split ? t->split->lead : (Tab*)t; }
 
 /**
  * Put the tabs of each view next to the one that stands for it in the list of a window, in the
- * order of their panes and also those that are missing. They are pinned and in a space as it is.
+ * order of their panes and also those that are missing.
  * @param w (Win*)
  * @return (void)
  */
@@ -345,8 +345,7 @@ static void put(Win* w, Tab* beside, Tab* t, const SplitPlan* plan, int at) {
 }
 
 /**
- * Show a tab in the same view as another one, or at another place of the view it is in. It gets
- * the input.
+ * Show a tab in the same view as another one, or at another place of the view it is in.
  * @param w (Win*)
  * @param beside (Tab*) or NULL
  * @param t (Tab*) or NULL

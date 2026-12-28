@@ -55,8 +55,7 @@ void videos_begin(Page* p) {
 }
 
 /**
- * All of a tab was gone through. When something on it needs the pixels of a video, such as a blur
- * of what lies behind, the videos are painted with the page for a while.
+ * All of a tab was gone through.
  * @param p (Page*)
  * @return (bool) true: go through it again
  */

@@ -289,7 +289,6 @@ u32 web_class(WebRT* rt, WebIfaceId id) {
 
 /**
  * The brand-checked opaque of w->this_val, or NULL; sets the realm of `this` when that is alive.
- * One lookup, since every binding call does it.
  * @param w (WCall*)
  * @param id (WebIfaceId)
  * @return (void*)

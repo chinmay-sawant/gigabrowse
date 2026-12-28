@@ -81,7 +81,7 @@ const char* near_error(u8 bit) {
 
 /**
  * Tell whether an address leads nowhere: name servers and lists of hosts that block a name say it
- * is at 0.0.0.0 or [::]. No page has a use for these.
+ * is at 0.0.0.0 or [::].
  * @param a (const OsAddr*)
  * @return (bool)
  */
@@ -103,7 +103,7 @@ u8 near_refused(const char* err) {
 }
 
 /**
- * Note in the head of an answer where it came from. What a server says of that itself is dropped.
+ * Note in the head of an answer where it came from.
  * @param h (Headers*)
  * @param near (u8)
  * @return (void)
@@ -153,8 +153,7 @@ bool near_surely(Str h) {
 
 /**
  * Tell whether a request goes back to the very server that sent its document, with a certificate
- * that proves it. That is no way into the local network, wherever the server is: a page in there
- * with a public name keeps what is its own, and so does its service worker.
+ * that proves it.
  * @param from (const Origin*) of the request
  * @param to (const Url*) also of a WebSocket
  * @return (bool)
@@ -168,7 +167,7 @@ bool near_own(const Origin* from, const Url* to) {
 
 /**
  * Tell whether a host of a parsed URL is this computer or in the network it is in, as far as its
- * name says. What a public name leads to is known only after a lookup: see NetFetch.outside.
+ * name says.
  * @param h (Str)
  * @return (bool)
  */

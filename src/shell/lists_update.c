@@ -344,7 +344,7 @@ void lists_update(void) {
 }
 
 /**
- * Agree that the lists are fetched and kept up to date, or no longer. What is there stays.
+ * Agree that the lists are fetched and kept up to date, or no longer.
  * @param on (bool)
  * @return (void)
  */

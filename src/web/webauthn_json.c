@@ -105,7 +105,7 @@ static JSValue prf_values(Maker* m, const WVal* d) {
 }
 
 /**
- * Make the inputs of the extensions. Unknown ones are left out, as the standard has it.
+ * Make the inputs of the extensions.
  * @param m (Maker*)
  * @param o (JSValue) the options
  * @param v (const WVal*)

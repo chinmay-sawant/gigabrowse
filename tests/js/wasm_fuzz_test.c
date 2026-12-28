@@ -441,7 +441,7 @@ static void arguments(Gen* g, const char* sig) {
 }
 
 /**
- * Append a call of a function; its results are left. Which one: its number.
+ * Append a call of a function; its results are left.
  * @param g (Gen*)
  * @param tail (bool)
  * @return (u32)

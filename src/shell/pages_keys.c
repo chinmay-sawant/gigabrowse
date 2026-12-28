@@ -297,8 +297,7 @@ static void listen_for(const Page* p, int cmd) {
 }
 
 /**
- * Tell whether the next keys are for the page of shortcuts. It stops listening when the user has
- * gone elsewhere.
+ * Tell whether the next keys are for the page of shortcuts.
  * @param w (Win*)
  * @return (bool)
  */
@@ -374,8 +373,7 @@ KeyVerdict keys_judge(int cmd, const KeyPress* p, KeyCombo* k, Buf* why) {
 }
 
 /**
- * Take the keys that were pressed for the command that is being changed. While there is a question
- * about some, keys that could be none are for the buttons that answer it.
+ * Take the keys that were pressed for the command that is being changed.
  * @param p (const KeyPress*)
  * @return (bool) false when the page shall have the key
  */

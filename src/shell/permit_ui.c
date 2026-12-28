@@ -351,8 +351,7 @@ static f32 layout_items(const Win* w, Geom* g, f32 y) {
 }
 
 /**
- * Place the card below the address, or in the corner of the page when that is out of sight. It
- * gives way to any other card.
+ * Place the card below the address, or in the corner of the page when that is out of sight.
  * @param w (Win*)
  * @param g (Geom*)
  * @return (void)

@@ -187,7 +187,7 @@ static void note_answered(id self, SEL cmd, id from, id response, Done done) {
 }
 
 /**
- * Get ready to show notifications. Only an application in a bundle can.
+ * Get ready to show notifications.
  * @return (bool)
  */
 static bool notes_ready(void) {

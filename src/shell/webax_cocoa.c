@@ -1983,8 +1983,7 @@ static void watch_focus(WebTree* t, const WebAxWatch* now) {
 }
 
 /**
- * Tell assistive technology what has changed since the last turn. Does nothing when nobody has
- * asked for the page.
+ * Tell assistive technology what has changed since the last turn.
  * @param t (WebTree*) may be NULL
  * @return (f64) when to look again, in the time of now_ms(); INFINITY: after the next turn
  */

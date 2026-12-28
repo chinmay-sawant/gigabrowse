@@ -33,8 +33,7 @@ static Look look_read(Str s) {
 }
 
 /**
- * Tell whether everything that is pinned is in a window now. While a window is closing or none is
- * open, what is missing was not deleted.
+ * Tell whether everything that is pinned is in a window now.
  * @return (bool)
  */
 bool sync_pins_ready(void) {
@@ -289,8 +288,7 @@ static int space_by_id(u64 id) {
 }
 
 /**
- * Take a tab off the pinned ones because another device did. With a page it stays as an ordinary
- * tab, else it goes to the archive.
+ * Take a tab off the pinned ones because another device did.
  * @param t (Tab*)
  * @param at (int)
  * @return (void)
@@ -305,8 +303,7 @@ static void let_go(Tab* t, int at) {
 }
 
 /**
- * Take away what others have deleted: tabs, folders, then spaces. A space that is shut here, or the
- * only one, has to wait.
+ * Take away what others have deleted: tabs, folders, then spaces.
  * @param l (SyncLog*)
  * @return (void)
  */
@@ -551,7 +548,7 @@ static void order_space(const SyncTree* t, const Spot* spots, int at, Win* w) {
 static bool is_space(const SyncLeaf* x) { return x->in < 0 && str_eq(x->f[W_IS], S("space")); }
 
 /**
- * Make the spaces and what is pinned in them what the records say. Windows and open tabs stay.
+ * Make the spaces and what is pinned in them what the records say.
  * @param l (SyncLog*)
  * @return (void)
  */

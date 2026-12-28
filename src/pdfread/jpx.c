@@ -233,13 +233,13 @@ static void read_quant(Quant* q, const u8* p, const u8* end) {
 }
 
 /**
- * Take a marker segment of the main header or of a tile. False: the picture cannot be decoded.
+ * Take a marker segment of the main header or of a tile.
  * @param j (Jpx*)
  * @param t (Tile*)
  * @param m (int)
  * @param p (const u8*)
  * @param end (const u8*)
- * @return (bool)
+ * @return (bool) false: the picture cannot be decoded
  */
 static bool read_marker(Jpx* j, Tile* t, int m, const u8* p, const u8* end) {
     int c, wide = j->ncomp < 257 ? 1 : 2;
@@ -333,13 +333,13 @@ static void tagtree_init(TagTree* t, int w, int h) {
 }
 
 /**
- * Refine the value of a leaf until it is known or at least below. True: it is less than below.
+ * Refine the value of a leaf until it is known or at least below.
  * @param t (TagTree*)
  * @param s (Stuffed*)
  * @param leaf (int)
  * @param below (int)
  * @param value (int*)
- * @return (bool)
+ * @return (bool) true: it is less than below
  */
 static bool tagtree_read(TagTree* t, Stuffed* s, int leaf, int below, int* value) {
     int path[32], n = 0, low = 0;
@@ -458,7 +458,7 @@ static void packet_band(Stuffed* s, Precinct* pr, int style, int layer, Pieces* 
 }
 
 /**
- * Read one packet: its head, then the bytes for the blocks. False at the end of the data.
+ * Read one packet: its head, then the bytes for the blocks.
  * @param p (const u8**)
  * @param end (const u8*)
  * @param cod (const Coding*)
@@ -466,7 +466,7 @@ static void packet_band(Stuffed* s, Precinct* pr, int style, int layer, Pieces* 
  * @param r (Resolution*)
  * @param prec (int)
  * @param layer (int)
- * @return (bool)
+ * @return (bool) false at the end of the data
  */
 static bool read_packet(const u8** p, const u8* end, const Coding* cod, int style, Resolution* r,
                         int prec, int layer) {
@@ -504,13 +504,13 @@ static bool read_packet(const u8** p, const u8* end, const Coding* cod, int styl
 }
 
 /**
- * Cut a band into precincts and code blocks (B.6, B.7). False: absurdly many.
+ * Cut a band into precincts and code blocks (B.6, B.7).
  * @param j (Jpx*)
  * @param cod (const Coding*)
  * @param r (const Resolution*)
  * @param b (Band*)
  * @param lowest (bool)
- * @return (bool)
+ * @return (bool) false: absurdly many
  */
 static bool make_precincts(Jpx* j, const Coding* cod, const Resolution* r, Band* b, bool lowest) {
     int shift = lowest ? 0 : 1, px = r->ppx - shift, py = r->ppy - shift;
@@ -631,13 +631,13 @@ typedef struct Walk {
 } Walk;
 
 /**
- * Read the packet of a layer, resolution, component and precinct. False: stop.
+ * Read the packet of a layer, resolution, component and precinct.
  * @param w (Walk*)
  * @param layer (int)
  * @param res (int)
  * @param comp (int)
  * @param prec (int)
- * @return (bool)
+ * @return (bool) false: stop
  */
 static bool walk_packet(Walk* w, int layer, int res, int comp, int prec) {
     TileComp* t = &w->tc[comp];

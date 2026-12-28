@@ -349,7 +349,7 @@ void web_body_push(Web* w, WebBody* b, Str chunk) {
 }
 
 /**
- * End a body: error 0 means all arrived, else it fails its readers. The first call counts.
+ * End a body: error 0 means all arrived, else it fails its readers.
  * @param w (Web*)
  * @param b (WebBody*)
  * @param error (JSValue)

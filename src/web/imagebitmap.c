@@ -218,15 +218,14 @@ typedef struct BmpOpts {
 static bool plain(const BmpOpts* o) { return !o->rw && !o->rh; }
 
 /**
- * Crops, scales, flips. s is only read. NULL: too large. scale: pixels per unit of the crop
- * rectangle.
+ * Crops, scales, flips. s is only read.
  * @param s (const Surface*)
  * @param kx (f64)
  * @param ky (f64)
  * @param nw (i64)
  * @param nh (i64)
  * @param o (const BmpOpts*)
- * @return (Surface*)
+ * @return (Surface*) NULL: too large. scale: pixels per unit of the crop rectangle
  */
 static Surface* cut(const Surface* s, f64 kx, f64 ky, i64 nw, i64 nh, const BmpOpts* o) {
     i64 x = o->has_rect ? o->x : 0, y = o->has_rect ? o->y : 0, w = o->has_rect ? o->w : nw,

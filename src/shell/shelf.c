@@ -215,8 +215,7 @@ static bool is_kept(const ClosedTab* c) {
 }
 
 /**
- * Write the whole archive; entries before the last ones are kept without their history. When that
- * fails the old file stays, and it is tried again later.
+ * Write the whole archive; entries before the last ones are kept without their history.
  * @return (void)
  */
 static void save_all(void) {
@@ -709,8 +708,7 @@ void archive_clear(void) {
 }
 
 /**
- * Follow the setting for how long closed tabs are kept: the file goes or comes with it. What is
- * too old goes with the next look, so that a slip can be taken back.
+ * Follow the setting for how long closed tabs are kept: the file goes or comes with it.
  * @return (void)
  */
 void archive_kept_changed(void) {
@@ -814,8 +812,7 @@ Folder* folder_at(const Win* w, int space, const char* path) {
 }
 
 /**
- * Pin a tab that came back where it was pinned, in its folder if that is still there. One that was
- * kept until a time that is over gets one more day.
+ * Pin a tab that came back where it was pinned, in its folder if that is still there.
  * @param t (Tab*)
  * @param c (const ClosedTab*)
  * @return (void)

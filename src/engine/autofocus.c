@@ -14,8 +14,7 @@ static bool names_part(View* v) {
 }
 
 /**
- * Note an element that has come into the document and asks for the focus. One that comes back
- * queues up again.
+ * Note an element that has come into the document and asks for the focus.
  * @param v (View*)
  * @param e (Element*)
  * @return (void)
@@ -94,8 +93,7 @@ static void take(View* v, Element* t) {
 }
 
 /**
- * Before a frame: grant the oldest wish that can be granted. A document that still waits for its
- * style sheets keeps the others waiting.
+ * Before a frame: grant the oldest wish that can be granted.
  * @param top (Page*)
  * @return (void)
  */

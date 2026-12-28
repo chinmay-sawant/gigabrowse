@@ -67,7 +67,7 @@ static void push_edge(Raster* r, f64 x0, f64 y0, f64 x1, f64 y1, f32 dir) {
 }
 
 /**
- * Clip-relative coordinates. Left of the clip only the winding matters, right of it nothing does.
+ * Clip-relative coordinates.
  * @param r (Raster*)
  * @param x0 (f64)
  * @param y0 (f64)

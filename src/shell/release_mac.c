@@ -88,8 +88,7 @@ void release_load(void) {
 }
 
 /**
- * Return what a new version has to be signed by: the team that signed this one. NULL when nobody
- * did, as with an ad hoc signature; then the signed hash of the package has to do.
+ * Return what a new version has to be signed by: the team that signed this one.
  * @return (SecRequirementRef) for the caller to release
  */
 static SecRequirementRef same_team(void) {
@@ -189,8 +188,7 @@ int release_spawn(const char* program, char* const* argv) {
 }
 
 /**
- * Note a library when it is loaded. Of its path only the last part is kept: the rest can hold the
- * name of the user.
+ * Note a library when it is loaded.
  * @param head (const struct mach_header*)
  * @param slide (intptr_t)
  * @return (void)
@@ -232,7 +230,7 @@ void release_images(void) {
 }
 
 /**
- * Name the library that an address is in. Safe inside a signal.
+ * Name the library that an address is in.
  * @param at (uintptr_t)
  * @param offset (u64*) from its beginning, which is the same in every run
  * @return (const char*) or NULL

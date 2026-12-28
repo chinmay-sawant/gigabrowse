@@ -221,8 +221,7 @@ static bool move(Pipe* p, Buf* held, bool out) {
 }
 
 /**
- * Thread: connect to a relay of the page and stand between the two. What the page says first has to
- * be STUN, or the start of TLS.
+ * Thread: connect to a relay of the page and stand between the two.
  * @param ud (void*) Pipe
  * @return (void*)
  */
@@ -344,7 +343,6 @@ static bool read_addr(Str s, RtcAddr* a) {
 
 /**
  * Tell whether the certificates that a renderer got of a relay lead to a root that is trusted.
- * Dates and the name are checked there too, where the connection is.
  * @param host (const char*)
  * @param all (Str)
  * @return (bool)

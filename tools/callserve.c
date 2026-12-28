@@ -65,7 +65,7 @@ static Buf box[2];
 static f64 here[2];
 
 /**
- * Tell a side whether the other one is there as well. A side that comes anew ends the call before.
+ * Tell a side whether the other one is there as well.
  * @param b (bool) it is b that asks
  * @return (Str)
  */

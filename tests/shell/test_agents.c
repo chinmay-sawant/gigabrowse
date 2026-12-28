@@ -274,9 +274,7 @@ static void rights(Win* w, Agent* a) {
 }
 
 /**
- * Check that a right to open tabs in the space on show reads nothing there, that nobody is asked
- * again when a tab goes while something is done in it, and that a new question takes the place of
- * one that was given up.
+ * Check that a right to open tabs reads nothing, and that a new question replaces an abandoned one.
  * @param w (Win*)
  * @param a (Agent*)
  * @param c (Client*) of the agent

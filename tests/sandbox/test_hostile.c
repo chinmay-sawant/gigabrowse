@@ -296,10 +296,7 @@ static void test_spares(int none) {
 }
 
 /**
- * Decode in a program that was started without some of stdin, stdout and stderr, whose places are
- * then free for the channels: what it prints must not end up in one, and the channel must reach the
- * child whatever its number. The places are only taken away and given back while no thread starts a
- * child.
+ * Decode in a program that was started without some of stdin, stdout and stderr.
  * @param none (int)
  * @return (void)
  */
@@ -341,8 +338,7 @@ static const IpcProtocol heavy  = {"loads", loads, ARRAY_LEN(loads)};
 
 /**
  * Send much to a reader that stays some messages behind for ever: the queue must not keep what has
- * been read, and memory must arrive with the message it belongs to. What may only be read cannot be
- * mapped for writing.
+ * been read, and memory must arrive with the message it belongs to.
  * @return (void)
  */
 static void test_slow_reader(void) {

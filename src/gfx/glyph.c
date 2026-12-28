@@ -134,9 +134,8 @@ void gfx_drop_font(Font* f) {
 }
 
 /**
- * Weight text for a Mac screen: Core Graphics spreads the outlines by up to a third of a
- * device pixel, and the coverage of light text is raised. Fitted to screenshots of black, grey and
- * white text. LUM_RAW is `-webkit-font-smoothing: antialiased`: plain coverage.
+ * Weight text for a Mac screen: Core Graphics spreads the outlines by up to a third of a device
+ * pixel, and the coverage of light text is raised.
  * @param lum (int)
  * @return (const u8*)
  */
@@ -162,8 +161,7 @@ static const u8* contrast(int lum) {
 static f32 spread(f32 em) { return MIN(em * 0.0036f, 0.24f); }
 
 /**
- * Fonts wind outlines either way; stroking always winds positive. They must agree before both are
- * filled as one path.
+ * Fonts wind outlines either way; stroking always winds positive.
  * @param p (Path*)
  * @param width (f32)
  * @param scale (f32)
@@ -649,7 +647,7 @@ static void draw_run(Text* t, GKey k, const GlyphPos* g, int n) {
 }
 
 /**
- * Note text on a canvas that only takes notes. Its bounds are worked out once.
+ * Note text on a canvas that only takes notes.
  * @param t (Text*)
  * @param k (const GKey*)
  * @param g (const GlyphPos*)

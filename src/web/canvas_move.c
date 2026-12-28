@@ -54,8 +54,7 @@ void off_unlink(OffCanvas* o) {
 }
 
 /**
- * Make the link of a canvas that leaves the thread of its element. The old object stays with the
- * element and gets a context that shows what comes.
+ * Make the link of a canvas that leaves the thread of its element.
  * @param w (Web*)
  * @param o (OffCanvas*)
  * @return (CanvasLink*) with a reference for the canvas that goes
@@ -141,8 +140,7 @@ static Surface* copy_into(const Surface* s, Surface* into) {
 }
 
 /**
- * Take the picture of a context for its element. WebGL without preserveDrawingBuffer gives its
- * bitmap away and goes on in the one that is no longer shown; all others keep theirs.
+ * Take the picture of a context for its element.
  * @param c (CanvasCtx*)
  * @param into (Surface*) taken over; may be NULL
  * @return (Surface*) or NULL

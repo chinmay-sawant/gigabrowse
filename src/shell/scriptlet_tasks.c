@@ -483,8 +483,7 @@ static void links_clean(Page* p, const Scriptlet* s) {
 }
 
 /**
- * remove-node-text: empty the elements or texts that have a word in them. Scripts do not come here,
- * they are asked about before they run.
+ * remove-node-text: empty the elements or texts that have a word in them.
  * @param p (Page*)
  * @param s (Scriptlet*)
  * @return (void)

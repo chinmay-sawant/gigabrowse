@@ -331,7 +331,7 @@ static void fuzz(int rounds) {
 }
 
 /**
- * Large hostile inputs have to stay linear. 60 kB is just below the cap on non-ASCII domains.
+ * Large hostile inputs have to stay linear.
  * @return (void)
  */
 static void large(void) {

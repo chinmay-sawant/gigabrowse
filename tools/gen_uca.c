@@ -536,11 +536,11 @@ static Weights* level(Tailoring* t, const Ce* c, int lv, bool add) {
 }
 
 /**
- * Append the collation elements of s, longest match first. False when a character has none.
+ * Append the collation elements of s, longest match first.
  * @param t (const Tailoring*)
  * @param s (Str)
  * @param out (Ces*)
- * @return (bool)
+ * @return (bool) false when a character has none
  */
 static bool lookup(const Tailoring* t, Str s, Ces* out) {
     while (s.n) {
@@ -746,8 +746,7 @@ static void apply(Tailoring* t, Str rules) {
 }
 
 /**
- * Return the number a weight is stored as. The root's weights keep their distance (unit), and those
- * that a tailoring puts between two of them spread evenly.
+ * Return the number a weight is stored as.
  * @param l (const Weights*)
  * @param x (W)
  * @param unit (u64)
@@ -1136,8 +1135,7 @@ static size_t write_tailorings(void) {
 }
 
 /**
- * Rank of each ideograph U+3400..U+9FFF, 0: not listed. One that is listed twice counts where it
- * comes last.
+ * Rank of each ideograph U+3400..U+9FFF, 0: not listed.
  * @return (void)
  */
 static void write_han(void) {

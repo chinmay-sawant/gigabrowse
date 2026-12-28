@@ -220,10 +220,10 @@ const u16* encoding_symbol(bool dingbats) {
 }
 
 /**
- * Read the hexadecimal digits of names such as uni20AC. 0: something else is there.
+ * Read the hexadecimal digits of names such as uni20AC.
  * @param s (Str)
  * @param most (size_t)
- * @return (u32)
+ * @return (u32) 0: something else is there
  */
 static u32 hex_name(Str s, size_t most) {
     u32 v = 0;
@@ -324,8 +324,7 @@ u32 glyph_name_cp(Str name) {
 }
 
 /**
- * Return the usual name of the glyph for a code point; NULL when it has none. Valid until the
- * next call.
+ * Return the usual name of the glyph for a code point; NULL when it has none.
  * @param cp (u32)
  * @return (const char*)
  */

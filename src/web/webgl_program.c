@@ -674,8 +674,7 @@ WEB_OP(WebGLRenderingContextBase, getUniformLocation) {
 }
 
 /**
- * Return the uniform of the program in use that a location means, or NULL. Locations of null are
- * ignored, those of other programs are an error.
+ * Return the uniform of the program in use that a location means, or NULL.
  * @param w (WCall*)
  * @param gl (GL*)
  * @param out (GLLocation**)
@@ -798,14 +797,13 @@ static JSValue uniform_values(WCall* w, int size, u8 base) {
 
 /**
  * Read the array of a uniform call into the arena: the part from an offset on, if one is given.
- * NULL, with an error, when it has not a multiple of `size` numbers.
  * @param w (WCall*)
  * @param gl (GL*)
  * @param arg (int)
  * @param size (size_t)
  * @param base (u8)
  * @param count (size_t*)
- * @return (const u32*)
+ * @return (const u32*) NULL, with an error, when it has not a multiple of `size` numbers
  */
 static const u32* array_arg(WCall* w, GL* gl, int arg, size_t size, u8 base, size_t* count) {
     const u64 skip  = gl->webgl2 ? w->a[arg + 1].ul : 0;

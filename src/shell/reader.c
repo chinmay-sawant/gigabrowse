@@ -46,7 +46,6 @@ static bool build(void* ud, Page* pg, Document* d, Str url, Str err) {
 
 /**
  * PageHost.follow: keep where a link leads; reader_step goes there when no page is on the stack.
- * A part of the page that is not in the article is shown in the page.
  * @param ud (void*) Tab
  * @param url (Str)
  * @return (bool) false for a place in the reader page itself
@@ -150,8 +149,7 @@ void reader_close(Tab* t) {
 }
 
 /**
- * PageHost.block: refuse what the page of the tab may not load either. That was counted when the
- * page asked for it.
+ * PageHost.block: refuse what the page of the tab may not load either.
  * @param ud (void*) Tab
  * @param url (Str)
  * @param dest (Str)

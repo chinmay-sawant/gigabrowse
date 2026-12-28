@@ -128,8 +128,7 @@ static u64 round_product(u64 w, u64 t, u64 u, int e2) {
 }
 
 /**
- * The text's value lies between adjacent doubles a and a+1 (as bits). Decide against their
- * midpoint. p points at the first significant digit; exp10 is the exponent of that digit.
+ * The text's value lies between adjacent doubles a and a+1 (as bits).
  * @param p (const char*)
  * @param end (const char*)
  * @param exp10 (i64)
@@ -195,7 +194,7 @@ static const char* parse_exponent(const char* s, const char* end, i64* exp) {
 }
 
 /**
- * Parse the longest decimal literal prefix, correctly rounded. See num.h.
+ * Parse the longest decimal literal prefix, correctly rounded.
  * @param p (const char*)
  * @param n (size_t)
  * @param allow_inf (bool)

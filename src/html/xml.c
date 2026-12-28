@@ -808,7 +808,7 @@ static bool start_tag(XmlParser* p, bool* empty) {
 }
 
 /**
- * Pops the current element. May pause.
+ * Pops the current element.
  * @param p (XmlParser*)
  * @param pause (bool*)
  * @return (void)
@@ -1144,7 +1144,7 @@ XmlParser* xml_parser_new(Document* d, Str utf8, const HtmlParserHooks* h) {
 }
 
 /**
- * Free the parser; NULL is allowed. The document stays.
+ * Free the parser; NULL is allowed.
  * @param p (XmlParser*)
  * @return (void)
  */

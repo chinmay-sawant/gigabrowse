@@ -225,7 +225,6 @@ static JSValue method(JSCall* c) {
 
 /**
  * Implement keys, values, entries and @@iterator of Map and Set.
- * The iterator holds v = table (0 when exhausted), kind and position.
  * @param c (JSCall*)
  * @return (JSValue)
  */
@@ -377,7 +376,6 @@ enum { SO_UNION, SO_INTERSECTION, SO_DIFFERENCE, SO_SYMDIFF, SO_SUBSET, SO_SUPER
 
 /**
  * Run a set operation by asking `other` about each element of the set.
- * Returns true or false when that settles the operation, JS_EMPTY when all elements were seen.
  * @param cx (JSContext*)
  * @param self (JSMap*)
  * @param r (SetRec*)

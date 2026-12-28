@@ -154,7 +154,7 @@ static bool fse_default(Fse* t, const i8* d, int n, int log) {
 }
 
 /**
- * Reads a distribution header and builds the table. Returns bytes used, 0 on error.
+ * Reads a distribution header and builds the table.
  * @param t (Fse*)
  * @param p (const u8*)
  * @param n (size_t)
@@ -379,7 +379,7 @@ static bool huf_four(Zd* z, const u8* s, size_t left, size_t len) {
 }
 
 /**
- * Fills z->lits. Returns bytes of input used, 0 on error.
+ * Fills z->lits.
  * @param z (Zd*)
  * @param p (const u8*)
  * @param n (size_t)

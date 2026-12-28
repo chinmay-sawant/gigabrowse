@@ -189,11 +189,10 @@ static f64 line_height_px(const UnitEnv* u) {
 static f64 zoom_ratio(f64 z, f64 from) { return z > 0 && from > 0 ? z / from : 1; }
 
 /**
- * Give random() its number from 0 to 1, the same as long as the page and the element live. `px`
- * holds its key, odd when it is element-scoped. False without a page.
+ * Give random() its number from 0 to 1, the same as long as the page and the element live.
  * @param u (const UnitEnv*)
  * @param px (f64*)
- * @return (bool)
+ * @return (bool) false without a page
  */
 static bool random_base(const UnitEnv* u, f64* px) {
     const bool scoped = fmod(*px, 2) != 0;
@@ -389,7 +388,7 @@ static f64 ranged(f64 v, u16 range) {
 }
 
 /**
- * Number, or a dimension in its canonical unit. Percentages count as `basis`-relative.
+ * Number, or a dimension in its canonical unit.
  * @param c (Comp*)
  * @param v (const Val*)
  * @param basis (f64)
@@ -1006,12 +1005,11 @@ static Len pos_item(Comp* c, const Val* v, Arena* a) {
 static u8 parse_flags_of(const Winner* w) { return w->from ? w->from->flags : 0; }
 
 /**
- * Runs var() etc. for a longhand (VT_RAW) or a shorthand (VT_PENDING). NULL when invalid at
- * computed-value time.
+ * Runs var() etc. for a longhand (VT_RAW) or a shorthand (VT_PENDING).
  * @param c (Comp*)
  * @param prop (int)
  * @param w (const Winner*)
- * @return (const Val*)
+ * @return (const Val*) NULL when invalid at computed-value time
  */
 static const Val* substituted(Comp* c, int prop, const Winner* w) {
     const RawVal* raw = w->v->raw;
@@ -1905,8 +1903,7 @@ static f32 text_scale(const Comp* c) {
 }
 
 /**
- * Resolve a length that text is measured with. Only absolute units grow with the text: the others
- * refer to font sizes that have grown already, or to the window.
+ * Resolve a length that text is measured with.
  * @param c (Comp*)
  * @param v (const Val*)
  * @param basis (f32)
@@ -1931,8 +1928,7 @@ static bool relative_size(const Val* v) {
 }
 
 /**
- * Compute font-size. A keyword size stays one, as it depends on the generic family; one that is a
- * part of a keyword size changes too where text goes to monospace or back.
+ * Compute font-size.
  * @param c (Comp*)
  * @param pa (const ComputedStyle*)
  * @return (void)
@@ -2177,7 +2173,7 @@ static void add_feature(FontFeature* f, int* n, const char* tag, u32 v) {
 enum { MAX_ALTERNATES = 32 };
 
 /**
- * Start the features with those of font-variant-alternates. Inherited ones stay what they are.
+ * Start the features with those of font-variant-alternates.
  * @param c (Comp*)
  * @param f (FontFeature*) room for MAX_ALTERNATES
  * @return (int) how many
@@ -5087,8 +5083,7 @@ ComputedStyle* style_anonymous(const ComputedStyle* parent, Display d) {
 }
 
 /**
- * Take font-size-adjust into the description of a font. Its from-font leaves the first font alone
- * and is left out.
+ * Take font-size-adjust into the description of a font.
  * @param cs (const ComputedStyle*)
  * @param o (FontDesc*)
  * @return (void)
@@ -5136,12 +5131,11 @@ void font_desc_of(const ComputedStyle* cs, FontDesc* o) {
 }
 
 /**
- * Whether the layers are the same bit for bit. False may also mean "cannot tell": the caller then
- * compares texts.
+ * Whether the layers are the same bit for bit.
  * @param a (const BgLayer*)
  * @param b (const BgLayer*)
  * @param n (int) layers to look at
- * @return (bool)
+ * @return (bool) false may also mean "cannot tell": the caller then compares texts
  */
 static bool layers_same(const BgLayer* a, const BgLayer* b, int n) {
     if (!a || !b)
@@ -5458,11 +5452,11 @@ int style_diff(const ComputedStyle* a, const ComputedStyle* b, bool* inherited, 
 
 /**
  * Report whether a style can stand for a newer one, saying the same about everything and depending
- * on no less. False when that is not certain.
+ * on no less.
  * @param a (const ComputedStyle*)
  * @param b (const ComputedStyle*)
  * @param compared (bool): style_diff() has found no property that differs
- * @return (bool)
+ * @return (bool) false when that is not certain
  */
 bool style_same(const ComputedStyle* a, const ComputedStyle* b, bool compared) {
     const StylePriv *p = cs_priv(a), *q = cs_priv(b);
