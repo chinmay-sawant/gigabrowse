@@ -174,6 +174,12 @@ static void test_table(void) {
         {"@fragment fn f(@location(0) a: u32) {}",
          "1:29 whole numbers between stages need @interpolate(flat)"},
         {"fn f() { loop { } }", "1:10 this loop never ends"},
+        {"fn f() { loop { if true { continue; } let a = 1; continuing { _ = a; break if true; } } "
+         "}",
+         "1:67 a continue above skips 'a'"},
+        {"fn f() { loop { let a = 1; if a > 0 { continue; } continuing { _ = a; break if true; } } "
+         "}",
+         ""},
         {"/* a", "1:1 this comment does not end"},
         {"var<private> a: array<vec2<i32>, 4>; fn f() { if a[1].x < 3 && a[2].y > 4 { } }", ""}};
 

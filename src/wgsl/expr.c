@@ -984,6 +984,8 @@ static void check_name(WgslModule* m, Expr* e) {
     if (!d || e->templated || d->kind == D_FN || d->kind == D_STRUCT || d->kind == D_ALIAS)
         wgsl_fail(m, e->tok, "'" STR_FMT "' is %s", STR_ARG(str_cut(e->name, 60)),
                   d || bi_find(e->name) ? "no value" : "not declared");
+    if (d->skipped)
+        wgsl_fail(m, e->tok, "a continue above skips '" STR_FMT "'", STR_ARG(str_cut(d->name, 60)));
     e->t = d->t;
     e->v = d->v;
     if (d->kind == D_OVERRIDE) {

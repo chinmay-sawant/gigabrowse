@@ -171,6 +171,7 @@ struct Decl {
     u8 kind, state;
     u8 space, access;
     bool writable_seen;
+    bool skipped;
     Str name;
     u32 tok, id;
     Expr *type, *init;

@@ -303,6 +303,10 @@ void ck_resolve(WgslModule* m, Decl* d) {
 
 static void check_stmt(WgslModule* m, Stmt* s);
 
+enum { ENDS_NEXT = 1, ENDS_BREAK = 2, ENDS_CONTINUE = 4, ENDS_RETURN = 8 };
+
+static u32 behavior(WgslModule* m, const Stmt* s);
+
 /**
  * Let a name be seen from here to the end of the block.
  * @param m (WgslModule*)
@@ -494,6 +498,22 @@ static bool counts(const Stmt* s) {
 }
 
 /**
+ * Mark what the continuing block cannot use: declarations of the body below a continue.
+ * @param m (WgslModule*)
+ * @param body (const Stmt*)
+ * @return (void)
+ */
+static void note_skipped(WgslModule* m, const Stmt* body) {
+    bool past = false;
+    for (const Stmt* i = body->body; i; i = i->next) {
+        if (i->kind == ST_DECL)
+            i->d->skipped = past;
+        else
+            past |= (behavior(m, i) & ENDS_CONTINUE) != 0;
+    }
+}
+
+/**
  * Check a loop of any kind.
  * @param m (WgslModule*)
  * @param s (Stmt*)
@@ -519,6 +539,7 @@ static void check_loop(WgslModule* m, Stmt* s) {
         for (Stmt* i = s->body->body; i; i = i->next)
             check_stmt(m, i);
         if (s->step) {
+            note_skipped(m, s->body);
             m->continuing = 1;
             check_block(m, s->step);
         }
@@ -653,10 +674,6 @@ static void check_stmt(WgslModule* m, Stmt* s) {
         break;
     }
 }
-
-enum { ENDS_NEXT = 1, ENDS_BREAK = 2, ENDS_CONTINUE = 4, ENDS_RETURN = 8 };
-
-static u32 behavior(WgslModule* m, const Stmt* s);
 
 /**
  * Return in which ways the statements of a block can end.
