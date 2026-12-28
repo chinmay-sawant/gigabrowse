@@ -719,6 +719,13 @@ bool web_run_timers(Web* w, f64 now) {
 void web_present_canvases(Web* w) { UNUSED(w); }
 
 /**
+ * Nor any to wait for.
+ * @param w (Web*)
+ * @return (void)
+ */
+void web_settle_canvases(Web* w) { UNUSED(w); }
+
+/**
  * Tell whether an animation frame callback waits.
  * @param w (Web*)
  * @return (bool)
