@@ -17,6 +17,11 @@ static Route routes[] = {
      "p.coords.latitude), e => say('no ' + e.code)); onmessage = e => eval(e.data)</script>",
      0, 0, NULL, 0},
     {"/top", "text/html", top_page, 0, 0, NULL, 0},
+    {"/pay", "text/html",
+     "<body style=margin:0><input autocomplete=cc-number style='display:block;width:90px;"
+     "height:20px'><input autocomplete=cc-exp style='width:90px;height:20px'><script>onload = "
+     "() => parent.postMessage('ready', '*')</script>",
+     0, 0, NULL, 0},
     {.path = NULL}};
 
 static struct {
@@ -187,6 +192,34 @@ static void test_questions(Page* p) {
 }
 
 /**
+ * A card field in a frame of another site is one that the user is asked about, also when the frame
+ * has a process of its own.
+ * @param p (Page*)
+ * @return (void)
+ */
+static void test_card(Page* p) {
+    char code[200];
+    snprintf(code, sizeof code, "heard.length = 0; f.src = 'http://b.localhost:%d/pay'; 1",
+             srv_port);
+    Buf b = {0};
+    page_eval(p, str_c(code), &b);
+    buf_free(&b);
+    CHECK(gives(p, "'' + heard", "ready"));
+    page_focus(p, true);
+    page_settle(p);
+    const MouseInfo m = {.x = 40, .y = 10, .button = 0};
+    page_mouse_button(p, &m, true);
+    page_mouse_button(p, &m, false);
+    FillSpot s = {0};
+    bool found = false;
+    for (int i = 0; i < 300 && !found; i++) {
+        run_for(p, 10);
+        found = page_fill_at(p, &s);
+    }
+    CHECK(found && s.card && !s.barred && s.foreign);
+}
+
+/**
  * Two browsers, as those of private windows are, have no process in common.
  * @param p (const Page*) of the first
  * @return (void)
@@ -231,6 +264,7 @@ int main(int argc, char** argv) {
     test_pictures(p);
     test_questions(p);
     test_apart(p);
+    test_card(p);
     page_free(p);
     browser_free(b);
     sandbox_cool();
