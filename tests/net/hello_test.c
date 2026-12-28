@@ -794,6 +794,10 @@ static void test_encrypted(const Cert* cert, const char* groups, bool stale) {
         CHECK(str_find(buf_str(&seen[i].raw), S("localhost")) < 0);
         buf_free(&id);
     }
+    forget();
+    CHECK(shake(n, &g, &again) && nseen);
+    for (size_t i = 0; i < nseen; i++)
+        CHECK(str_find(buf_str(&seen[i].raw), S("localhost")) < 0);
     if (stale) {
         Conn c;
         g.ech_until = now_ms() - 1;
@@ -848,24 +852,32 @@ static void test_refused_twice(const Cert* cert) {
 }
 
 /**
- * Check that only a server with a certificate for the cover name can take back the keys.
+ * Check that only a server with a certificate for the cover name can take back the keys, whether
+ * it has other keys, none at all or an old TLS only, and that the name stays hidden until then.
  * @param ca (const Cert*)
  * @return (void)
  */
 static void test_cover(const Cert* ca) {
+    enum { OTHER_KEYS, NO_ECH, OLD_TLS, KINDS };
+
     char path[256];
     snprintf(path, sizeof path, "%s/ca.pem", temp_dir());
     FILE* f = fopen(path, "w");
     PEM_write_X509(f, ca->x);
     fclose(f);
     setenv("SSL_CERT_FILE", path, 1);
-    for (int right = 0; right < 2; right++) {
-        Cert cert = make_cert("s", right ? "DNS:cover.test" : "DNS:localhost", ca, -3600, 3600);
+    for (int i = 0; i < 2 * KINDS; i++) {
+        int right = i & 1, kind = i / 2;
+        Cert cert = make_cert("s", right ? "DNS:cover.test,DNS:localhost" : "DNS:localhost", ca,
+                              -3600, 3600);
         OSSL_ECHSTORE *half, *old;
         OSSL_ECHSTORE* keys = ech_keys("cover.test", &half);
         OSSL_ECHSTORE_free(ech_keys("cover.test", &old));
         SSL_CTX* ctx = watched_ctx(&cert);
-        SSL_CTX_set1_echstore(ctx, keys);
+        if (kind == OTHER_KEYS)
+            SSL_CTX_set1_echstore(ctx, keys);
+        if (kind == OLD_TLS)
+            SSL_CTX_set_max_proto_version(ctx, TLS1_2_VERSION);
         Srv s;
         bool again;
         srv_start(&s, serve, ctx);
@@ -877,6 +889,15 @@ static void test_cover(const Cert* ca) {
                    .ech       = old,
                    .ech_until = INFINITY};
         CHECK(!shake(n, &g, &again) && again == right && (g.ech == old) == !right);
+        CHECK(nseen == 1 && str_find(buf_str(&seen[0].raw), S("localhost")) < 0);
+        forget();
+        if (!right) {
+            CHECK(!shake(n, &g, &again) && !again && g.ech == old);
+            CHECK(nseen == 1 && str_find(buf_str(&seen[0].raw), S("localhost")) < 0);
+        } else if (kind != OTHER_KEYS) {
+            CHECK(shake(n, &g, &again));
+            CHECK(nseen == 1 && str_find(buf_str(&seen[0].raw), S("localhost")) >= 0);
+        }
         offer_forget(&g);
         net_free(n);
         srv_stop(&s);
@@ -1182,10 +1203,10 @@ static void collect(void* ud, Str data) {
  */
 static void test_messages(void) {
     Str m   = S("\1\2\x81\x80\0\1\0\3\0\0\0\0"
-                  "\1a\4test\0\0\x41\0\1"
-                  "\xc0\x0c\0\5\0\1\0\0\0\1\0\2\xc0\x0c"
-                  "\xc0\x0c\0\x41\0\1\0\0\0\1\0\3one"
-                  "\1b\0\0\x41\0\1\0\0\0\1\0\3two");
+                "\1a\4test\0\0\x41\0\1"
+                "\xc0\x0c\0\5\0\1\0\0\0\1\0\2\xc0\x0c"
+                "\xc0\x0c\0\x41\0\1\0\0\0\1\0\3one"
+                "\1b\0\0\x41\0\1\0\0\0\1\0\3two");
     Buf got = {0};
     https_rr_message(m, collect, &got);
     CHECK_STR(buf_str(&got), S("one|two|"));
