@@ -35,9 +35,13 @@ extern const SbLimits sandbox_limits[SB_KINDS];
 
 bool sb_sys_start(SbProcess* p, const char* program, IpcHandle child_end);
 void sb_sys_kept(const char* base, char* path, size_t cap);
+void sb_sys_again(size_t which, int file, char* path, size_t cap);
 bool sb_sys_policy(SbKind kind, Str store, Buf* out);
 bool sb_sys_enter(const SbEnter* e, u32* layers);
 u32 sb_sys_required(SbKind kind);
+u64 sb_sys_settings(void);
+extern const bool sb_sys_may_fail;
+extern const bool sb_sys_finds_less;
 void sb_sys_end(SbProcess* p);
 bool sb_sys_ended(SbProcess* p);
 u64 sb_sys_footprint(const SbProcess* p);

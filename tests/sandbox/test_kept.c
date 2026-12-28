@@ -1,5 +1,6 @@
 #include "children.h"
 #include "../test.h"
+#include <unistd.h>
 
 static const char* const suffixes[] = {"", "-jit", "-net"};
 static const SbKind kinds[]         = {SB_DECODER, SB_RENDERER_JIT, SB_NETWORK};
@@ -60,6 +61,7 @@ int main(int argc, char** argv) {
                                    {SB_NETWORK, &decoder_protocol, idle, NULL}};
     if (argc == 2 && !strncmp(argv[1], "--sandbox", 9))
         return sandbox_child_main(argc, argv, works, ARRAY_LEN(works));
+    close(3);
     CHECK(use_own_copy(argv[0]));
     CHECK(count_ready() == 3);
     replace(argv[0], true);

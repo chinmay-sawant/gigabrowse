@@ -20,7 +20,10 @@ static const struct {
     {SB_RENDERER, "system-fcntl"},
     {SB_MEDIA, "process-exec-update-label"},
     {SB_PDF, "process-exec-update-label"},
+    {SB_PHONE, "process-exec-update-label"},
     {SB_PDF, "system-fcntl"},
+    {SB_PAC, "process-exec-update-label"},
+    {SB_PAC, "system-fcntl"},
     {SB_NETWORK, "system-fcntl"},
     {SB_NETWORK, "necp-client-open"},
     {SB_NETWORK, "socket-ioctl"},
@@ -88,7 +91,8 @@ static int check_all(SbProcess* const* children, const char* strings, size_t n) 
  * @return (int)
  */
 int main(int argc, char** argv) {
-    static const SbKind kinds[] = {SB_DECODER, SB_RENDERER, SB_NETWORK, SB_MEDIA, SB_PDF, SB_VIDEO};
+    static const SbKind kinds[]   = {SB_DECODER, SB_RENDERER, SB_NETWORK, SB_MEDIA,
+                                     SB_PDF,     SB_VIDEO,    SB_PHONE,   SB_PAC};
     SbProcess* children[SB_KINDS] = {0};
     int known                     = 0;
     use_program(argv[0], "sandbox-probe-child");

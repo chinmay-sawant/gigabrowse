@@ -1,6 +1,7 @@
 #include "liar.h"
 #include "../../src/net/wire.h"
 #include "../net/http_server.h"
+#include <netdb.h>
 #include <signal.h>
 #include <unistd.h>
 
@@ -25,7 +26,7 @@ static const struct {
             {"an end without a head", false},
             {"a message of a WebSocket for a page", false},
             {"the end of a WebSocket for a page", false},
-            {"two questions about certificates", false},
+            {"questions about certificates at once", false},
             {"bytes that are no message", false},
             {"a frame longer than any", false},
             {"nothing, and goes", false},
@@ -58,7 +59,7 @@ static void send_head(IpcChannel* c, u64 id, u32 status, const char* name, Str v
     ipc_send(c, WM_HEAD, 0,
              &(WmHead){.id      = id,
                        .status  = status,
-                       .near    = near,
+                       .reach   = near,
                        .proto   = P_H1,
                        .until   = 1893456000000,
                        .reason  = S("Fine"),
@@ -166,8 +167,8 @@ static void lie_otherwise(IpcChannel* c, u64 id, Str lie) {
         ipc_send(c, WM_SOCKET_MESSAGE, 0, &(WmPart){.id = id, .bytes = S("x")});
     else if (str_eq(lie, S("the end of a WebSocket for a page")))
         ipc_send(c, WM_SOCKET_END, 0, &(WmEnd){.id = id, .code = 1000});
-    else if (str_eq(lie, S("two questions about certificates"))) {
-        for (int i = 0; i < 2; i++)
+    else if (str_eq(lie, S("questions about certificates at once"))) {
+        for (int i = 0; i < 64; i++)
             ipc_send(c, WM_TRUST, 0, &(WmTrust){S("bank.example"), S("\xff\xff\xff\xff no list")});
     } else if (str_eq(lie, S("bytes that are no message")))
         write_raw(c, junk, sizeof junk);
@@ -376,6 +377,36 @@ static void test_noise(void) {
     CHECK(true);
 }
 
+static atomic_int nearby_asked;
+
+/**
+ * Know one name that is only known nearby, in the place of the function of the system.
+ * @param host (const char*)
+ * @param service (const char*)
+ * @param hints (const struct addrinfo*)
+ * @param res (struct addrinfo**)
+ * @return (int)
+ */
+int getaddrinfo(const char* host, const char* service, const struct addrinfo* hints,
+                struct addrinfo** res) {
+    static struct sockaddr_in here = {.sin_family = AF_INET};
+    static struct addrinfo one     = {
+        .ai_family = AF_INET, .ai_addrlen = sizeof here, .ai_addr = (struct sockaddr*)&here};
+    atomic_fetch_add(&nearby_asked, 1);
+    if (strcmp(host, "printer.local"))
+        return EAI_NONAME;
+    here.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    *res                 = &one;
+    return 0;
+}
+
+/**
+ * Leave the answer above where it is.
+ * @param res (struct addrinfo*)
+ * @return (void)
+ */
+void freeaddrinfo(struct addrinfo* res) {}
+
 static _Atomic(SbProcess*) g_process;
 
 /**
@@ -420,7 +451,11 @@ static void end_known(void* p) {
     sandbox_end(p);
 }
 
-static const NetProcess known = {start_known, ready_known, channel_known, number_known, end_known};
+static const NetProcess known = {.start   = start_known,
+                                 .ready   = ready_known,
+                                 .channel = channel_known,
+                                 .number  = number_known,
+                                 .end     = end_known};
 
 /**
  * Send a signal to the process, if there is one now.
@@ -536,7 +571,7 @@ static void test_stored(Srv* s) {
     Net* n     = net_new(&(NetConfig){.insecure_test_mode = true, .cache_bytes = 1 << 20});
     NetFetch f = {.method = S("GET"),
                   .url    = U("http://localhost:%d/resp?h=Cache-Control:max-age%%3D3600"
-                                 "&h=Content-Encoding:br&body=%%0B%%02%%80hello%%03",
+                              "&h=Content-Encoding:br&body=%%0B%%02%%80hello%%03",
                               s->port),
                   .mode   = MODE_NAVIGATE,
                   .dest   = S("document")};
@@ -687,6 +722,91 @@ static void test_wide_requests(Srv* s) {
     net_free(n);
 }
 
+static atomic_uint settings_now;
+
+/**
+ * Return a number for the settings that the test pretends to have.
+ * @return (u64)
+ */
+static u64 settings_known(void) { return atomic_load(&settings_now); }
+
+/**
+ * Return a request that may reach this computer.
+ * @param url (Str)
+ * @return (NetFetch)
+ */
+static NetFetch near(Str url) {
+    NetFetch f = ask(url);
+    f.outside  = 0;
+    f.cache    = CACHE_NO_STORE;
+    return f;
+}
+
+/**
+ * Only a name that the process cannot find is looked up here, once, and it goes to that address.
+ * @param s (Srv*)
+ * @return (void)
+ */
+static void test_nearby(Srv* s) {
+    NetProcess less = known;
+    less.finds_less = true;
+    net_use_process(&less);
+    Net* n = net_new(&(NetConfig){.insecure_test_mode = true});
+    for (int i = 0; i < 3; i++) {
+        Res r = get(n, near(U("http://printer.local:%d/resp?body=paper", s->port)));
+        CHECK_STR(r.err[0] ? str_c(r.err) : buf_str(&r.body), S("paper"));
+        res_free(&r);
+    }
+    CHECK(atomic_load(&nearby_asked) == 1);
+    Res r = get(n, near(U("http://localhost:%d/resp?body=here", s->port)));
+    CHECK_STR(buf_str(&r.body), S("here"));
+    res_free(&r);
+    r = get(n, ask(S("http://nobody/")));
+    CHECK(str_starts(str_c(r.err), S("dns: ")));
+    res_free(&r);
+    CHECK(atomic_load(&nearby_asked) == 2);
+    net_free(n);
+    net_use_process(&known);
+}
+
+/**
+ * Other settings for names bring another process with the next question, which is no loss.
+ * @param s (Srv*)
+ * @return (void)
+ */
+static void test_settings(Srv* s) {
+    NetProcess told = known;
+    told.settings   = settings_known;
+    net_use_process(&told);
+    Net* n        = net_new(&(NetConfig){.insecure_test_mode = true});
+    NetFetch f    = near(U("http://localhost:%d/resp?body=here", s->port));
+    NetFetch slow = near(U("http://localhost:%d/resp?delay=6000&body=late", s->port));
+    slow.method   = S("POST");
+    slow.body     = S("once");
+    bool never    = false;
+    Res r         = get(n, f);
+    const i64 was = net_process_number(n);
+    CHECK_STR(buf_str(&r.body), S("here"));
+    res_free(&r);
+    res_spin(n, &never, 2100);
+    r = get(n, f);
+    CHECK(net_process_number(n) == was);
+    res_free(&r);
+    Res late = {0};
+    res_start(n, slow, &late);
+    atomic_fetch_add(&settings_now, 1);
+    res_spin(n, &never, 2100);
+    CHECK(net_process_number(n) == was);
+    r = get(n, f);
+    CHECK_STR(r.err[0] ? str_c(r.err) : buf_str(&r.body), S("here"));
+    CHECK(net_process_number(n) != was && net_process_number(n) && net_restarts(n) == 0);
+    CHECK(res_spin(n, &late.done, 1000) && str_starts(str_c(late.err), S("http: the settings")));
+    res_free(&r);
+    res_free(&late);
+    net_free(n);
+    net_use_process(&known);
+}
+
 /**
  * A program that is not there: requests fail at once and say why.
  * @return (void)
@@ -728,6 +848,8 @@ int main(int argc, char** argv) {
     test_short_lives(&s);
     test_wide_requests(&s);
     test_tiny_messages();
+    test_nearby(&s);
+    test_settings(&s);
     srv_stop(&s);
     test_no_program();
     SRV_CHECKS();

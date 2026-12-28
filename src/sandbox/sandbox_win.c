@@ -439,6 +439,15 @@ bool sb_sys_enter(const SbEnter* e, u32* layers) {
     return true;
 }
 
+const bool sb_sys_may_fail   = false;
+const bool sb_sys_finds_less = false;
+
+/**
+ * Tell that the system itself looks names up for a network process.
+ * @return (u64) always 0
+ */
+u64 sb_sys_settings(void) { return 0; }
+
 /**
  * Return the layers a child has to have.
  * @param kind (SbKind)

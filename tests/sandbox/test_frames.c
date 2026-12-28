@@ -1,5 +1,6 @@
 #include "children.h"
 #include "../../src/engine/far.h"
+#include "../../src/web/cachedisk.h"
 #include "liar.h"
 #include "../engine/server.h"
 #include "../test.h"
@@ -119,6 +120,20 @@ static Str at(char host, const char* path) {
 }
 
 /**
+ * Return an address of the site that the page is of: a, or the one of the other tab.
+ * @param path (const char*)
+ * @return (Str) until the next call
+ */
+static Str own_at(const char* path) {
+    const Str all = at('a', path);
+    static char plain[300];
+    if (strstr(me.url, "//a."))
+        return all;
+    snprintf(plain, sizeof plain, "http://" STR_FMT, STR_ARG(str_sub(all, 9, all.n)));
+    return str_c(plain);
+}
+
+/**
  * Ask for the document of a frame.
  * @param page (u32) that is said to have it
  * @param frame (u32)
@@ -128,12 +143,12 @@ static Str at(char host, const char* path) {
  */
 static void fetch_as(u32 page, u32 frame, Str url, u64 id) {
     Buf about  = {0};
-    FarBox box = {.w = 50, .h = 50, .zoom = 1, .shown = true};
+    FarBox box = {.w = 50, .h = 50, .zoom = 1, .shown = true, .src = at('b', "/?token")};
     far_pack_box(&(Pack){.out = &about}, &box);
     ipc_send(me.c, FM_FETCH, page,
              &(FmFetch){.id       = id,
                         .url      = url,
-                        .origin   = at('a', ""),
+                        .origin   = own_at(""),
                         .method   = S("GET"),
                         .dest     = S("iframe"),
                         .mode     = MODE_NAVIGATE,
@@ -141,7 +156,7 @@ static void fetch_as(u32 page, u32 frame, Str url, u64 id) {
                         .redirect = REDIR_WEB,
                         .priority = 1000,
                         .frame    = frame,
-                        .top      = at('a', ""),
+                        .top      = own_at(""),
                         .about    = buf_str(&about)});
     buf_free(&about);
 }
@@ -174,7 +189,12 @@ static bool steal(void) {
  */
 static void land(void) {
     Buf b      = {0};
-    FarBox box = {.w = 50, .h = 50, .zoom = 1, .shown = true, .seen = {0, 0, 50, 50}};
+    FarBox box = {.w     = 50,
+                  .h     = 50,
+                  .zoom  = 1,
+                  .shown = true,
+                  .seen  = {0, 0, 50, 50},
+                  .src   = at('b', "/?token")};
     far_pack_box(&(Pack){.out = &b}, &box);
     tell(FAR_BOX, FRAME, S(""), S(""), buf_str(&b));
     b.n          = 0;
@@ -219,6 +239,48 @@ static void post(FarAddress to, Str origin) {
 }
 
 /**
+ * Ask for something, and wait for no answer.
+ * @param what (u32) FarAsk
+ * @param a (Str)
+ * @return (void)
+ */
+static void ask(u32 what, Str a) {
+    ipc_send(me.c, FM_ASK, me.page, &(FmAsk){.what = what, .doc = me.doc, .a = a});
+}
+
+/**
+ * Keep a service worker of the frame's site as it is below the page of a, or in a tab of its own.
+ * @return (void)
+ */
+static void keep_worker(void) {
+    const u8 flags[8] = {0};
+    const f64 checked = 1;
+    const u32 n       = 1;
+    Buf key = {0}, b = {0};
+    buf_puts(&key, at('b', ""));
+    if (!strstr(me.url, "/fvkeepown"))
+        buf_printf(&key, "^" STR_FMT, STR_ARG(at('a', "")));
+    buf_put(&b,
+            "GBSERVW1"
+            "\0\0\0\0",
+            12);
+    buf_put(&b, flags, sizeof flags);
+    buf_put(&b, &checked, sizeof checked);
+    buf_put(&b, &n, sizeof n);
+    const Str parts[] = {buf_str(&key),  at('b', "/"), at('a', ""), S(""),
+                         at('b', "/sw"), S(""),        S("")};
+    for (size_t i = 0; i < ARRAY_LEN(parts); i++)
+        cache_put_str(&b, parts[i]);
+    const u32 head = (u32)b.n - 12;
+    memcpy(b.p + 8, &head, sizeof head);
+    cache_put_str(&b, at('b', "/sw"));
+    cache_put_str(&b, S("0"));
+    tell(FAR_SW_WRITE, 0, buf_str(&key), at('b', "/"), buf_str(&b));
+    buf_free(&key);
+    buf_free(&b);
+}
+
+/**
  * What the page around the frame does once it is there.
  * @return (void)
  */
@@ -239,6 +301,9 @@ static void page_attacks(void) {
         tell(FAR_KIN, 0, S(""), S(""), buf_str(&b));
         break;
     }
+    case 'y':
+        tell(FAR_FOCUS, FRAME, S(""), S(""), str_n("\0\0\0\0", 4));
+        break;
     case 'g':
         tell(FAR_LOST, FRAME, S(""), S(""), S(""));
         land();
@@ -255,12 +320,39 @@ static void page_attacks(void) {
 }
 
 /**
+ * Want all that a frame may have after a click, unless the page around it has said no.
+ * @return (void)
+ */
+static void want_powers(void) {
+    tell(FAR_FOCUS, 0, S(""), S(""), str_n("\0\0\0\0", 4));
+    ask(FAR_PADS, S(""));
+    ask(FAR_PRINTED, S(""));
+    tell(FAR_PIP, 1 << 16 | 1, S(""), S(""), str_n("\0\0\0\0", 4));
+    tell(FAR_OUTSIDE, 0, S("mailto:a@example.com"), S(""), S(""));
+    ipc_send(me.c, FM_SOCKET, 0,
+             &(FmSocket){.id     = 1,
+                         .what   = NET_SOCKET_OPEN,
+                         .url    = S("ws://ads.localhost:1/"),
+                         .origin = at('b', ""),
+                         .top    = at('a', "")});
+    ask(FAR_COOKIE_ACCESS, at('b', "/"));
+}
+
+/**
  * What the page in the frame does when it has been given.
  * @return (void)
  */
 static void frame_attacks(void) {
     report("in frame");
     switch (attack()) {
+    case 'q':
+        tell(FAR_FOCUS, 0, S(""), S(""), str_n("\0\0\0\0", 4));
+        break;
+    case 'v':
+        if (strstr(me.url, "keep"))
+            keep_worker();
+        ask(FAR_SW_LIST, S(""));
+        break;
     case 'o':
         for (u32 i = 0; i < 20; i++)
             post((FarAddress){i, 0}, at('a', ""));
@@ -278,6 +370,7 @@ static void frame_attacks(void) {
     case 'd':
         ipc_send(me.c, FM_ASK, me.page,
                  &(FmAsk){.what = FAR_DIALOG, .n = 1, .doc = me.doc, .a = S("your password?")});
+        tell(FAR_STATUS, 0, S("https://bank.example/"), S(""), S(""));
         break;
     case 't':
         for (u32 i = 0; i < 200; i++)
@@ -303,6 +396,40 @@ static void frame_attacks(void) {
 }
 
 /**
+ * Open a window, and send it to a site that has nothing to do with this renderer.
+ * @return (void)
+ */
+static void open_window(void) {
+    static u32 made;
+    char url[100];
+    const char* port = strrchr(me.url, ':');
+    snprintf(url, sizeof url, "http://localhost%.*s/alone", (int)strcspn(port, "/"), port);
+    ipc_send(me.c, FM_OPENED, me.page, &(FmOpened){FAR_MADE + ++made, S("_blank")});
+    ipc_send(me.c, FM_GO, FAR_MADE + made,
+             &(FmGo){.url = str_c(url), .how = HIST_PUSH, .steps = 1000, .held = true});
+}
+
+/**
+ * Write to all windows that somebody has opened, send them elsewhere and close them.
+ * @param own (bool) close only
+ * @return (void)
+ */
+static void meddle(bool own) {
+    for (u32 i = 1; i < 100; i++) {
+        if (!own) {
+            tell(FAR_TIE_POST, i, S(""), S("null"), str_n("\0\0\0\0\0\0\0\0\0\0\0\0", 13));
+            ipc_send(me.c, FM_GO, me.page,
+                     &(FmGo){.url   = at('a', "/stolen"),
+                             .how   = HIST_PUSH,
+                             .steps = 1000,
+                             .tie   = i,
+                             .doc   = me.doc});
+        }
+        tell(FAR_TIE_CLOSE, i, S(""), S(""), S(""));
+    }
+}
+
+/**
  * Look at a call of the browser.
  * @param q (const FmCall*)
  * @return (void)
@@ -315,13 +442,18 @@ static void called(const FmCall* q) {
         fetch_as(me.page, FRAME, at('b', "/secret"), STOLEN);
         fetch_as(me.page, 0, at('b', "/secret"), STOLEN + 1);
     }
-    if (q->what == FAR_POSTED && strstr(me.url, "/idle"))
+    if (q->what == FAR_TAB && me.frame && attack() == 'q')
+        tell(FAR_FOCUS, 0, S(""), S(""), str_n("\0\0\0\0", 4));
+    if (q->what == FAR_POSTED && (strstr(me.url, "/idle") || strstr(me.url, "/alone")))
         report("BAD a message for another window");
     if (q->what == FAR_FRAME && q->b == NEWS_GO &&
         (!str_starts(q->text, S(FAR_WAY)) || str_find(q->text, S("secret")) >= 0))
         report("BAD the address of a frame");
     if (q->what == FAR_KIN_IS) {
         far_pack_kins(&p, &k);
+        for (u32 i = 0; !p.bad && i < k.n; i++)
+            if (str_find(k.p[i].src, S("token")) >= 0)
+                report("BAD the whole address of a frame");
         for (u32 i = 0; !p.bad && i < k.n; i++)
             for (u32 j = 0; j < k.p[i].n; j++)
                 if (k.p[i].p[j].serial == 77 && !str_eq(k.p[i].p[j].origin, S("null")))
@@ -332,6 +464,48 @@ static void called(const FmCall* q) {
     ipc_send(me.c, FM_RESULT, me.page,
              &(FmResult){.number = q->number, .a = q->what == FAR_MAY_LEAVE});
     arena_free(&a);
+}
+
+/**
+ * Take a press of the mouse, and pass it on more often than there was one.
+ * @param m (const FmMouse*)
+ * @return (void)
+ */
+static void pressed(const FmMouse* m) {
+    if (m->what != FAR_DOWN)
+        return;
+    static bool opened;
+    report(me.frame ? "press" : "page press");
+    if (attack() == 'r' && (!me.frame || opened))
+        meddle(me.frame);
+    else if (me.frame && (attack() == 'r' || attack() == 'z'))
+        open_window();
+    opened = attack() == 'r';
+    if (me.frame && (attack() == 'h' || attack() == 'j'))
+        want_powers();
+    if (attack() == 'q')
+        tell(FAR_FOCUS, 0, S(""), S(""), str_n("\0\0\0\0", 4));
+    pass(m->number);
+    pass(m->number);
+    pass(m->number + 32);
+    pass(m->number - 32);
+}
+
+/**
+ * Tell the test of text that was typed and of the service workers that there are.
+ * @param in (const IpcIncoming*)
+ * @return (void)
+ */
+static void heard(const IpcIncoming* in) {
+    if (in->id == FM_TEXT) {
+        report(me.frame ? "frame text" : "page text");
+    } else if (in->id == FM_SW_MORE) {
+        report("more");
+        ask(FAR_SW_LIST, S(""));
+    } else if (in->id == FM_ANSWER && me.frame && attack() == 'v') {
+        const Str list = ((const FmAnswer*)in->body)->text;
+        report(str_find(list, S("//a.localhost")) >= 0 ? "listed" : "not listed");
+    }
 }
 
 /**
@@ -350,9 +524,9 @@ static void taken(const IpcIncoming* in) {
         ipc_send(me.c, FM_STATE, me.page, &(FmState){.doc = me.doc});
         if (me.frame) {
             frame_attacks();
-        } else if (attack() && !strstr(me.url, "/idle") && !steal()) {
+        } else if (attack() && !strstr(me.url, "/idle") && !strstr(me.url, "/alone") && !steal()) {
             char path[4] = {'/', 'f', attack(), 0};
-            fetch(at('b', path), 1);
+            fetch(at('b', strstr(me.url, "/pvkeep") ? "/fvkeep" : path), 1);
         }
     } else if (in->id == FM_DATA) {
         const Str text = ((const FmBlock*)in->body)->bytes;
@@ -369,18 +543,13 @@ static void taken(const IpcIncoming* in) {
             report("BAD an answer that it may not have");
         }
     } else if (in->id == FM_MOUSE) {
-        const FmMouse* m = in->body;
-        if (m->what != FAR_DOWN)
-            return;
-        report(me.frame ? "press" : "page press");
-        pass(m->number);
-        pass(m->number);
-        pass(m->number + 32);
-        pass(m->number - 32);
+        pressed(in->body);
     } else if (in->id == FM_SURFACE) {
         furnish(in->serial, in->body);
     } else if (in->id == FM_CALL) {
         called(in->body);
+    } else {
+        heard(in);
     }
 }
 
@@ -486,7 +655,9 @@ static void bend(FmAsk* m) {
     m->what = liar_rnd(90) ? FAR_KIN + liar_rnd(FAR_TELLS - FAR_KIN) : m->what;
     m->n    = liar_rnd(3) ? FRAME : m->n;
     m->what = m->what == FAR_LOST && liar_rnd(9) ? FAR_BOX : m->what;
-    m->b    = liar_rnd(60) ? fitting(m->what) : m->b;
+    if (m->what == FAR_TIE_POST || m->what == FAR_TIE_CLOSE)
+        m->n = 1 + liar_rnd(liar_rnd(9) ? 40 : 400);
+    m->b = liar_rnd(60) ? fitting(m->what) : m->b;
 }
 
 /**
@@ -555,15 +726,37 @@ static const Route routes[] = {
     {"/pl", "text/html", "page", 0, 0, NULL, 0},
     {"/px", "text/html", "page", 0, 0, "Content-Security-Policy: sandbox allow-scripts\r\n", 0},
     {"/fx", "text/html", "frame", 0, 0, NULL, 0},
+    {"/ph", "text/html", "page", 0, 0,
+     "Permissions-Policy: storage-access=(), picture-in-picture=()\r\n"
+     "Content-Security-Policy: sandbox allow-scripts allow-same-origin "
+     "allow-storage-access-by-user-activation\r\n",
+     0},
+    {"/fh", "text/html", "frame", 0, 0, NULL, 0},
+    {"/pj", "text/html", "page", 0, 0, NULL, 0},
+    {"/fj", "text/html", "frame", 0, 0, NULL, 0},
+    {"/pq", "text/html", "page", 0, 0, NULL, 0},
+    {"/fq", "text/html", "frame", 0, 0, NULL, 0},
+    {"/py", "text/html", "page", 0, 0, NULL, 0},
+    {"/fy", "text/html", "frame", 0, 0, NULL, 0},
+    {"/pv", "text/html", "page", 0, 0, NULL, 0},
+    {"/fv", "text/html", "frame", 0, 0, NULL, 0},
+    {"/pvkeep", "text/html", "page", 0, 0, NULL, 0},
+    {"/fvkeep", "text/html", "frame", 0, 0, NULL, 0},
+    {"/fvkeepown", "text/html", "tab", 0, 0, NULL, 0},
+    {"/pr", "text/html", "page", 0, 0, NULL, 0},
+    {"/fr", "text/html", "frame", 0, 0, NULL, 0},
+    {"/alone", "text/html", "alone", 0, 0, NULL, 0},
     {"/secret", "text/html", "secret", 0, 0, NULL, 0},
     {.path = NULL}};
 
 static Browser* B;
-static Page *tab, *other;
+static Page *tab, *other, *popup;
 static int bad;
 
 static struct {
     int landed, in_frame, press, page_press, null, dialogs, stolen, refused;
+    int frame_text, page_text, listed, not_listed, more;
+    int words, pads, prints, films, outside, sockets, cookies, closed;
 } got;
 
 /**
@@ -581,6 +774,11 @@ static void h_console(void* ud, int level, Str text, Str file, int line) {
     got.press += str_eq(text, S("press"));
     got.page_press += str_eq(text, S("page press"));
     got.null += str_eq(text, S("null"));
+    got.frame_text += str_eq(text, S("frame text"));
+    got.page_text += str_eq(text, S("page text"));
+    got.listed += str_eq(text, S("listed"));
+    got.not_listed += str_eq(text, S("not listed"));
+    got.more += str_eq(text, S("more"));
     got.refused += str_eq(text, S("refused"));
     if (str_starts(text, S("BAD"))) {
         bad++;
@@ -610,7 +808,118 @@ static int h_dialog(void* ud, int kind, Str msg, Str deflt, Buf* out) {
     return 0;
 }
 
-static const PageHost host = {.console = h_console, .url = h_url, .dialog = h_dialog};
+/**
+ * PageHost.status: words about a link count.
+ * @param ud (void*)
+ * @param text (Str)
+ * @return (void)
+ */
+static void h_status(void* ud, Str text) { got.words += text.n > 0; }
+
+/**
+ * PageHost.pads.
+ * @param ud (void*)
+ * @param out (PadState*)
+ * @return (u32)
+ */
+static u32 h_pads(void* ud, PadState* out) {
+    got.pads++;
+    return 0;
+}
+
+/**
+ * PageHost.print.
+ * @param ud (void*)
+ * @param p (Page*)
+ * @return (void)
+ */
+static void h_print(void* ud, Page* p) { got.prints++; }
+
+/**
+ * PageHost.pip.
+ * @param ud (void*)
+ * @param id (Element*)
+ * @param f (struct MediaFrame*)
+ * @return (void)
+ */
+static void h_pip(void* ud, Element* id, struct MediaFrame* f) { got.films += f != NULL; }
+
+/**
+ * PageHost.outside.
+ * @param ud (void*)
+ * @param by (Str)
+ * @param url (Str)
+ * @return (void)
+ */
+static void h_outside(void* ud, Str by, Str url) { got.outside++; }
+
+/**
+ * PageHost.block: the filter lists of the user hold for WebSockets of frames too.
+ * @param ud (void*)
+ * @param url (Str)
+ * @param dest (Str)
+ * @return (bool)
+ */
+static bool h_block(void* ud, Str url, Str dest) {
+    got.sockets += str_eq(dest, S("websocket"));
+    return str_eq(dest, S("websocket"));
+}
+
+/**
+ * PageHost.storage_access: the user says no.
+ * @param ud (void*)
+ * @param embedded (Str)
+ * @param top (Str)
+ * @return (bool)
+ */
+static bool h_storage_access(void* ud, Str embedded, Str top) {
+    got.cookies++;
+    return false;
+}
+
+/**
+ * PageHost.close of a window that was opened: it is counted, and stays.
+ * @param ud (void*)
+ * @return (void)
+ */
+static void h_close(void* ud) { got.closed++; }
+
+/**
+ * PageHost.open: one window at a time.
+ * @param ud (void*)
+ * @param url (Str)
+ * @param target (Str)
+ * @param foreground (bool)
+ * @return (Page*) or NULL
+ */
+static Page* h_open(void* ud, Str url, Str target, bool foreground) {
+    static const PageHost plain = {.console = h_console, .url = h_url, .close = h_close};
+    if (popup)
+        return NULL;
+    return popup = page_new(B, &plain, 100, 100, 1);
+}
+
+/**
+ * Close the window that was opened.
+ * @return (void)
+ */
+static void drop_popup(void) {
+    if (popup)
+        page_free(popup);
+    popup = NULL;
+}
+
+static const PageHost host = {.console        = h_console,
+                              .open           = h_open,
+                              .url            = h_url,
+                              .dialog         = h_dialog,
+                              .status         = h_status,
+                              .pads           = h_pads,
+                              .print          = h_print,
+                              .pip            = h_pip,
+                              .outside        = h_outside,
+                              .block          = h_block,
+                              .storage_access = h_storage_access};
 
 /**
  * Give both tabs some time, and look at them.
@@ -622,6 +931,8 @@ static void run_for(int ms) {
     for (const f64 end = now_ms() + ms; now_ms() < end;) {
         page_step(tab, 2);
         page_step(other, 2);
+        if (popup)
+            page_step(popup, 2);
         page_paint(tab, s);
         usleep(500);
     }
@@ -668,7 +979,7 @@ static void test_attacks(void) {
     load("/pf");
     CHECK(frames() == 0 && page_is_far(tab));
     load("/pd");
-    CHECK(frames() == 1 && !got.dialogs);
+    CHECK(frames() == 1 && !got.dialogs && !got.words);
     load("/pw");
     CHECK(frames() == 1 && page_is_far(tab) && bad == 0);
     load("/pk");
@@ -718,6 +1029,124 @@ static void test_presses(void) {
 }
 
 /**
+ * A frame gets after a click what the page around it has not taken away, and nothing else.
+ * @return (void)
+ */
+static void test_powers(void) {
+    static const char* const path[] = {"/ph", "/pj"};
+    page_focus(tab, true);
+    for (int free = 0; free < 2; free++) {
+        load(path[free]);
+        page_mouse_button(tab, &(MouseInfo){.x = 10, .y = 10, .detail = 1}, true);
+        run_for(200);
+        CHECK(got.press == 1 && frames() == 1 && bad == 0);
+        CHECK(got.sockets == 1 && !got.pads);
+        CHECK(got.prints == free && got.films == free);
+        CHECK(got.outside == free && got.cookies == free);
+    }
+}
+
+/**
+ * Press the mouse somewhere in the first tab.
+ * @param xy (f32) CSS px from the left and the top
+ * @return (void)
+ */
+static void press_at(f32 xy) {
+    page_mouse_button(tab, &(MouseInfo){.x = xy, .y = xy, .detail = 1}, true);
+    run_for(100);
+}
+
+/**
+ * Type into the first tab and tell who got it.
+ * @param frame (bool)
+ * @return (bool) it was the frame, or the page around it, and only that
+ */
+static bool types_into(bool frame) {
+    got.frame_text = got.page_text = 0;
+    page_insert_text(tab, S("password"), false);
+    run_for(100);
+    return got.frame_text == frame && got.page_text == !frame;
+}
+
+/**
+ * A frame takes the keys only after the user acted in it, and not from a page used since then; the
+ * page around it may give them.
+ * @return (void)
+ */
+static void test_keys(void) {
+    page_focus(tab, true);
+    load("/pq");
+    CHECK(frames() == 1 && types_into(false));
+    press_at(10);
+    CHECK(types_into(true));
+    press_at(80);
+    CHECK(types_into(false));
+    load("/py");
+    CHECK(frames() == 1 && types_into(true));
+}
+
+/**
+ * A frame hears of the service workers of its site below the pages that it is in, and of no other
+ * page that has some; when it comes into such a page it hears that there are more.
+ * @return (void)
+ */
+static void test_workers(void) {
+    char url[100];
+    memset(&got, 0, sizeof got);
+    snprintf(url, sizeof url, "http://b.localhost:%d/fvkeepown", srv_port);
+    page_navigate(other, str_c(url));
+    run_for(300);
+    CHECK(got.listed == 1 && !got.not_listed);
+    snprintf(url, sizeof url, "http://localhost:%d/idle", srv_port);
+    page_navigate(other, str_c(url));
+    run_for(300);
+    load("/pv");
+    CHECK(frames() == 1 && got.not_listed == 1 && !got.listed);
+    load("/pvkeep");
+    CHECK(frames() == 1 && got.listed == 1 && !got.not_listed);
+    snprintf(url, sizeof url, "http://a.localhost:%d/idle", srv_port);
+    page_navigate(tab, str_c(url));
+    run_for(300);
+    memset(&got, 0, sizeof got);
+    snprintf(url, sizeof url, "http://localhost:%d/pv", srv_port);
+    page_navigate(other, str_c(url));
+    run_for(500);
+    CHECK(got.not_listed == 1 && !got.listed && !got.more);
+    load("/pv");
+    CHECK(got.more >= 1 && got.listed >= 1);
+    snprintf(url, sizeof url, "http://localhost:%d/idle", srv_port);
+    page_navigate(other, str_c(url));
+    run_for(300);
+    CHECK(!bad);
+}
+
+/**
+ * A window that a frame opens and sends to another site is in the process of that site, and only
+ * the renderer that has opened it can do anything to it.
+ * @return (void)
+ */
+static void test_windows(void) {
+    i64 in = 0;
+    load("/pr");
+    press_at(10);
+    run_for(400);
+    CHECK(page_frame_processes(tab, &in, 1) == 1 && in);
+    CHECK(popup && page_is_far(popup));
+    CHECK(page_process(popup) != in && page_process(popup) != page_process(tab));
+    press_at(80);
+    run_for(300);
+    CHECK(!got.closed && !got.stolen && !bad);
+    CHECK(popup && str_find(page_url(popup)->href, S("/alone")) >= 0);
+    CHECK(str_find(page_url(tab)->href, S("/pr")) >= 0);
+    press_at(10);
+    run_for(200);
+    CHECK(got.closed == 1 && frames() == 1);
+    drop_popup();
+    run_for(50);
+    CHECK(frames() == 1 && page_is_far(tab));
+}
+
+/**
  * Both sides say anything for a while.
  * @param seconds (int)
  * @return (void)
@@ -731,6 +1160,8 @@ static void test_liars(int seconds) {
             page_free(tab);
             tab = page_new(B, &host, 100, 100, 1);
         }
+        if (rounds % 3)
+            drop_popup();
         page_navigate(tab, str_c(url));
         for (int i = 0; i < 20 && !frames(); i++)
             run_for(10);
@@ -777,7 +1208,12 @@ int main(int argc, char** argv) {
     test_attacks();
     test_thieves();
     test_presses();
+    test_powers();
+    test_keys();
+    test_workers();
+    test_windows();
     test_liars(argc > 1 ? atoi(argv[1]) : 6);
+    drop_popup();
     page_free(tab);
     page_free(other);
     browser_free(B);

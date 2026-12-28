@@ -40,9 +40,9 @@ static inline void lie(const IpcMessage* m, u8* body, Str junk) {
         else if (f->type == IPC_U64)
             *(u64*)(void*)(body + f->at) = MIN(v, f->max);
         else if (f->type == IPC_BYTES)
-            *(Str*)(void*)(body + f->at) = liar_rnd(12)
-                                               ? liar_block(f->name, n)
-                                               : str_n(junk.p, liar_rnd((u32)MIN(f->max, junk.n)));
+            *(Str*)(void*)(body + f->at) =
+                liar_rnd(12) ? liar_block ? liar_block(f->name, n) : str_n("0123456789", n)
+                             : str_n(junk.p, liar_rnd((u32)MIN(f->max, junk.n)));
         else if (f->type == IPC_TEXT)
             *(Str*)(void*)(body + f->at) = liar_text ? liar_text(f->name) : S("video/mp4");
         else
@@ -112,13 +112,15 @@ static inline bool is_liar(const char* self) {
  * @return (bool)
  */
 static inline bool use_liars(const char* test) {
-    char child[1100], liar[1100], pages[1110];
+    char child[1100], liar[1100], pages[1110], net[1110];
     snprintf(child, sizeof child, "%s.child", test);
     snprintf(liar, sizeof liar, "%s.child-lies", test);
     snprintf(pages, sizeof pages, "%s-jit", liar);
+    snprintf(net, sizeof net, "%s-net", liar);
     unlink(liar);
     unlink(pages);
-    const bool ok = !link(child, liar) && !link(child, pages);
+    unlink(net);
+    const bool ok = !link(child, liar) && !link(child, pages) && !link(child, net);
     sandbox_cool();
     sandbox_set_program(liar);
     return ok;

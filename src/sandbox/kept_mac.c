@@ -7,11 +7,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-static const char* const suffixes[] = {"", "-jit", "-gpu", "-net"};
+enum { PROGRAMS_MOST = 8 };
 
-static char g_base[1000];
-static int g_file[ARRAY_LEN(suffixes)];
-static bool g_copied[ARRAY_LEN(suffixes)];
+static bool g_copied[PROGRAMS_MOST];
 static char g_dir[1024];
 
 /**
@@ -26,35 +24,18 @@ static void drop_copies(void) {
 }
 
 /**
- * Open the programs that are there now.
- * @param base (const char*)
- * @return (void)
- */
-static void open_all(const char* base) {
-    char path[1024];
-    drop_copies();
-    for (size_t i = 0; i < ARRAY_LEN(suffixes); i++) {
-        if (g_base[0] && g_file[i] >= 0)
-            close(g_file[i]);
-        snprintf(path, sizeof path, "%s%s", base, suffixes[i]);
-        g_file[i] = open(path, O_RDONLY | O_CLOEXEC);
-    }
-    snprintf(g_base, sizeof g_base, "%s", base);
-}
-
-/**
  * Copy a program out of its open file, without the marks that files have besides what is in them.
- * @param i (size_t)
+ * @param file (int)
  * @param to (const char*)
  * @return (bool)
  */
-static bool copy(size_t i, const char* to) {
+static bool copy(int file, const char* to) {
     int out = open(to, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0700);
     if (out < 0)
         return false;
-    bool ok = lseek(g_file[i], 0, SEEK_SET) == 0 &&
-              !fcopyfile(g_file[i], out, NULL, COPYFILE_DATA) && !fchmod(out, 0700);
-    ok = !close(out) && ok;
+    bool ok = lseek(file, 0, SEEK_SET) == 0 && !fcopyfile(file, out, NULL, COPYFILE_DATA) &&
+              !fchmod(out, 0700);
+    ok      = !close(out) && ok;
     if (!ok)
         unlink(to);
     return ok;
@@ -79,31 +60,24 @@ static bool make_dir(void) {
 }
 
 /**
- * Change the path of a program to that of our copy, if another file lies there than when the first
- * one was asked for, or none. Under the lock of process.c.
- * @param base (const char*) path of the programs without the end that tells them apart
- * @param path (char*) one of them
+ * Change path to that of a copy of a program. Under the lock of process.c.
+ * @param which (size_t)
+ * @param file (int) the program, open; -1: delete the copies of earlier ones
+ * @param path (char*) stays as it is when there can be no copy
  * @param cap (size_t)
  * @return (void)
  */
-void sb_sys_kept(const char* base, char* path, size_t cap) {
-    struct stat now, ours;
-    size_t i = 0;
-    if (strcmp(base, g_base))
-        open_all(base);
-    while (i < ARRAY_LEN(suffixes) && strcmp(path + strlen(base), suffixes[i]))
-        i++;
-    if (i == ARRAY_LEN(suffixes) || g_file[i] < 0 || fstat(g_file[i], &ours) ||
-        (!stat(path, &now) && now.st_ino == ours.st_ino && now.st_dev == ours.st_dev))
-        return;
-    if (!g_dir[0] && !make_dir())
-        return;
+void sb_sys_again(size_t which, int file, char* path, size_t cap) {
     char mine[1100];
-    snprintf(mine, sizeof mine, "%s/browser-child%s", g_dir, suffixes[i]);
-    if (!g_copied[i])
-        LOGI("sandbox", "%s was replaced: going on with a copy of ours", path);
-    if (g_copied[i] || copy(i, mine)) {
-        g_copied[i] = true;
+    if (file < 0) {
+        drop_copies();
+        return;
+    }
+    if (which >= PROGRAMS_MOST || (!g_dir[0] && !make_dir()))
+        return;
+    snprintf(mine, sizeof mine, "%s%s", g_dir, strrchr(path, '/'));
+    if (g_copied[which] || copy(file, mine)) {
+        g_copied[which] = true;
         snprintf(path, cap, "%s", mine);
     }
 }

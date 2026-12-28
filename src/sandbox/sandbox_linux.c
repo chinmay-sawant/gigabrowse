@@ -57,7 +57,8 @@ static bool put_text(const char* path, const char* text) {
 }
 
 /**
- * Close every descriptor from one on; in the new process, as above.
+ * Close every descriptor from one on, at the latest when a program is started: that may be one of
+ * them, see kept_linux.c.
  * @param first (int)
  * @return (bool)
  */
@@ -76,7 +77,8 @@ static bool close_from(int first) {
         }
     return n == 0;
 #else
-    return !syscall(SYS_close_range, first, ~0u, 0);
+    return !syscall(SYS_close_range, first, ~0u, 1u << 2) ||
+           !syscall(SYS_close_range, first, ~0u, 0);
 #endif
 }
 
@@ -287,6 +289,8 @@ static const Call calls_threads[] = {
 #endif
 };
 
+static const Call calls_phone[] = {{SYS_getpid, ANY}};
+
 static const Call calls_network[] = {
     {SYS_socket, INTERNET},
     {SYS_connect, ANY},
@@ -362,6 +366,8 @@ static const CallList kind_calls[SB_KINDS][4] = {
     [SB_MEDIA]        = {LIST(calls_base), LIST(calls_no_code)},
     [SB_PDF]          = {LIST(calls_base), LIST(calls_no_code), LIST(calls_threads)},
     [SB_VIDEO]        = {LIST(calls_base), LIST(calls_no_code)},
+    [SB_PHONE]        = {LIST(calls_base), LIST(calls_no_code), LIST(calls_phone)},
+    [SB_PAC]          = {LIST(calls_base), LIST(calls_no_code), LIST(calls_threads)},
 };
 
 #if defined(__aarch64__)
@@ -576,7 +582,51 @@ static const char* const network_files[] = {"/etc/resolv.conf",
                                             "/etc/pki",
                                             "/etc/ca-certificates",
                                             "/run/systemd/resolve",
-                                            "/usr/share/ca-certificates"};
+                                            "/usr/share/ca-certificates",
+                                            "/var/lib/ca-certificates"};
+
+/**
+ * Add what a file says to a number, without its comments.
+ * @param path (const char*)
+ * @param sum (u64)
+ * @return (u64)
+ */
+static u64 add_lines(const char* path, u64 sum) {
+    Buf text = {0};
+    file_read(path, &text);
+    for (Str left = buf_str(&text), line; left.n;) {
+        const char* end = memchr(left.p, '\n', left.n);
+        line            = str_n(left.p, end ? (size_t)(end - left.p) : left.n);
+        left            = str_sub(left, MIN(line.n + 1, left.n), left.n);
+        if (line.n && line.p[0] != '#' && line.p[0] != ';')
+            sum = sum * 31 + str_hash(line);
+    }
+    buf_free(&text);
+    return sum;
+}
+
+const bool sb_sys_may_fail   = true;
+const bool sb_sys_finds_less = true;
+
+/**
+ * Return a number that changes with the files that say how names are looked up.
+ * @return (u64)
+ */
+u64 sb_sys_settings(void) {
+    static const char* const files[] = {"/etc/hosts", "/etc/nsswitch.conf", "/etc/host.conf",
+                                        "/etc/gai.conf"};
+    u64 sum                          = add_lines("/etc/resolv.conf", 1);
+    for (size_t i = 0; i < ARRAY_LEN(files); i++) {
+        struct stat st;
+        if (stat(files[i], &st))
+            memset(&st, 0, sizeof st);
+        const u64 parts[] = {(u64)st.st_ino, (u64)st.st_size, (u64)st.st_mtim.tv_sec,
+                             (u64)st.st_mtim.tv_nsec};
+        for (size_t k = 0; k < ARRAY_LEN(parts); k++)
+            sum = sum * 31 + parts[k];
+    }
+    return sum;
+}
 
 typedef struct LandlockRules {
     u64 files, ports, scopes;
@@ -696,8 +746,8 @@ static bool leave_files(SbKind kind, Str store) {
         if (!ok)
             return false;
     }
-    return !chdir(NEW_ROOT) && !syscall(SYS_pivot_root, ".", ".") && !umount2(".", MNT_DETACH) &&
-           !chdir("/") &&
+    return !chmod(NEW_ROOT, 0100) && !chdir(NEW_ROOT) && !syscall(SYS_pivot_root, ".", ".") &&
+           !umount2(".", MNT_DETACH) && !chdir("/") &&
            !mount(NULL, "/", NULL, MS_REMOUNT | MS_BIND | MS_RDONLY | MOUNT_FLAGS, NULL);
 }
 
@@ -789,34 +839,6 @@ bool sb_sys_enter(const SbEnter* e, u32* layers) {
  * @return (u32)
  */
 u32 sb_sys_required(SbKind kind) { return SB_LAYER_SYSCALLS | SB_LAYER_NO_PRIVILEGES; }
-
-/**
- * Tell whether a child has ended, and forget it then.
- * @param p (SbProcess*)
- * @return (bool)
- */
-bool sb_sys_ended(SbProcess* p) {
-    int status;
-    const pid_t r = waitpid((pid_t)p->pid, &status, WNOHANG);
-    if (r == p->pid)
-        LOGI("sandbox", "a %s ended by itself: signal %d, exit %d", sandbox_kind_names[p->kind],
-             WTERMSIG(status), WEXITSTATUS(status));
-    return r == p->pid || (r < 0 && errno == ECHILD);
-}
-
-/**
- * Kill a child and collect it.
- * @param p (SbProcess*)
- * @return (void)
- */
-void sb_sys_end(SbProcess* p) {
-    int status;
-    if (p->ended)
-        return;
-    kill((pid_t)p->pid, SIGKILL);
-    while (waitpid((pid_t)p->pid, &status, 0) < 0 && errno == EINTR)
-        ;
-}
 
 /**
  * Return the memory of a child that it does not share.

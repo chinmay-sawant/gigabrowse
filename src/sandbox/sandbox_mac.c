@@ -196,6 +196,8 @@ static const char* const kind_rules[SB_KINDS][4] = {
     [SB_PDF]          = {rules_end, rules_calls, rules_threads},
     [SB_GPU]          = {rules_refuse, rules_calls, rules_threads, rules_gpu},
     [SB_VIDEO]        = {rules_end, rules_calls},
+    [SB_PHONE]        = {rules_end, rules_calls},
+    [SB_PAC]          = {rules_end, rules_calls, rules_threads},
 };
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -352,6 +354,15 @@ bool sb_sys_enter(const SbEnter* e, u32* layers) {
     return true;
 }
 
+const bool sb_sys_may_fail   = false;
+const bool sb_sys_finds_less = false;
+
+/**
+ * Tell that the system itself looks names up for a network process.
+ * @return (u64) always 0
+ */
+u64 sb_sys_settings(void) { return 0; }
+
 /**
  * Return the layers a child has to have.
  * @param kind (SbKind)
@@ -363,34 +374,6 @@ u32 sb_sys_required(SbKind kind) {
 #else
     return SB_LAYER_PROFILE | SB_LAYER_SYSCALLS | SB_LAYER_NO_NEW_CODE;
 #endif
-}
-
-/**
- * Tell whether a child has ended, and forget it then.
- * @param p (SbProcess*)
- * @return (bool)
- */
-bool sb_sys_ended(SbProcess* p) {
-    int status;
-    const pid_t r = waitpid((pid_t)p->pid, &status, WNOHANG);
-    if (r == p->pid)
-        LOGI("sandbox", "a %s ended by itself: signal %d, exit %d", sandbox_kind_names[p->kind],
-             WTERMSIG(status), WEXITSTATUS(status));
-    return r == p->pid || (r < 0 && errno == ECHILD);
-}
-
-/**
- * Kill a child and collect it.
- * @param p (SbProcess*)
- * @return (void)
- */
-void sb_sys_end(SbProcess* p) {
-    int status;
-    if (p->ended)
-        return;
-    kill((pid_t)p->pid, SIGKILL);
-    while (waitpid((pid_t)p->pid, &status, 0) < 0 && errno == EINTR)
-        ;
 }
 
 /**

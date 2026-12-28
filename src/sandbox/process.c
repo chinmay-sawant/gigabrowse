@@ -5,8 +5,8 @@
 #include <stdio.h>
 
 const char* const sandbox_kind_names[SB_KINDS] = {
-    "decoder",      "renderer",   "renderer with JIT", "network",
-    "media reader", "PDF reader", "video decoder",     "gpu"};
+    "decoder",       "renderer", "renderer with JIT", "network",     "media reader", "PDF reader",
+    "video decoder", "gpu",      "phone link",        "proxy script"};
 
 const SbLimits sandbox_limits[SB_KINDS] = {
     [SB_DECODER]      = {.memory = 3ull << 30, .cpu_seconds = 60, .open_handles = 16},
@@ -17,6 +17,8 @@ const SbLimits sandbox_limits[SB_KINDS] = {
     [SB_PDF]          = {.memory = 3ull << 30, .open_handles = 64},
     [SB_GPU]          = {.memory = 6ull << 30, .open_handles = 256},
     [SB_VIDEO]        = {.memory = 3ull << 30, .open_handles = 16},
+    [SB_PHONE]        = {.memory = 256ull << 20, .open_handles = 16},
+    [SB_PAC]          = {.memory = 512ull << 20, .open_handles = 16},
 };
 
 static const IpcMessage control_messages[] = {
@@ -81,6 +83,7 @@ static bool find_program(SbKind kind, char* out, size_t cap) {
     const char* suffix = kind == SB_RENDERER_JIT ? "-jit"
                          : kind == SB_GPU        ? "-gpu"
                          : kind == SB_NETWORK    ? "-net"
+                         : kind == SB_PHONE      ? "-net"
                                                  : "";
     snprintf(out, cap, "%s%s", g_program, g_program[0] ? suffix : "");
     if (out[0])

@@ -4,6 +4,7 @@
 
 typedef struct Image Image;
 typedef struct NetResponse NetResponse;
+typedef struct PhoneMsg PhoneMsg;
 
 typedef enum SbKind {
     SB_DECODER,
@@ -14,6 +15,8 @@ typedef enum SbKind {
     SB_PDF,
     SB_VIDEO,
     SB_GPU,
+    SB_PHONE,
+    SB_PAC,
     SB_KINDS
 } SbKind;
 
@@ -97,6 +100,23 @@ void pdffile_run(IpcChannel* c);
 void pdffile_before(void);
 bool pdffile_install(void);
 void pdffile_uninstall(void);
+
+typedef struct PhoneBox PhoneBox;
+extern const IpcProtocol phones_protocol;
+void phones_run(IpcChannel* c);
+bool phones_install(void);
+PhoneBox* phonebox_open(void (*tell)(void* ud, const PhoneMsg* m), void* ud);
+void phonebox_do(PhoneBox* b, const PhoneMsg* m);
+bool phonebox_look(PhoneBox* b);
+IpcHandle phonebox_waits(const PhoneBox* b);
+size_t phonebox_unsent(const PhoneBox* b);
+void phonebox_close(PhoneBox* b);
+
+extern const IpcProtocol pac_protocol;
+void pac_run(IpcChannel* c);
+void pac_before(void);
+bool pac_install(void);
+const struct NetScripts* pac_scripts(void);
 
 typedef struct SbVideo SbVideo;
 SbVideo* decoder_video_open(int codec);
