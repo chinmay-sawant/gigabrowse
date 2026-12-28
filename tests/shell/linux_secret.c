@@ -2,6 +2,7 @@
 #include "../../src/shell/linux_bus.h"
 #include "../../src/shell/vault.h"
 #include "../test.h"
+#include "own_bus.h"
 #include <dlfcn.h>
 #include <signal.h>
 #include <sys/mman.h>
@@ -165,16 +166,8 @@ static bool serve(const char* call, DBusIter* in, DBusIter* out) {
  * @return (void)
  */
 static void play(void) {
-    typedef int RequestName(DBusConnection*, const char*, unsigned, DBusError*);
-    DBusError e;
-    void* lib            = dlopen("libdbus-1.so.3", RTLD_NOW);
-    RequestName* request = (RequestName*)dlsym(lib, "dbus_bus_request_name");
-    g_dbus.error_init(&e);
-    DBusConnection* c = g_dbus.bus_get_private(0, &e);
-    if (!c || !request || request(c, "org.freedesktop.secrets", 0, &e) != 1)
-        _exit(1);
-    g_dbus.connection_set_exit_on_disconnect(c, 0);
-    fake->up = true;
+    DBusConnection* c = own_bus_name("org.freedesktop.secrets");
+    fake->up          = true;
     while (g_dbus.connection_read_write(c, 1000))
         for (DBusMessage* m; (m = g_dbus.connection_pop_message(c)) != NULL;) {
             DBusIter in, out;
@@ -207,17 +200,6 @@ static void play(void) {
             g_dbus.message_unref(m);
         }
     _exit(0);
-}
-
-/**
- * Wait for a file or for the service.
- * @param path (const char*) or NULL
- * @return (bool)
- */
-static bool comes(const char* path) {
-    for (int i = 0; i < 500 && (path ? access(path, F_OK) != 0 : !fake->up); i++)
-        usleep(10000);
-    return path ? !access(path, F_OK) : fake->up;
 }
 
 /**
@@ -306,33 +288,12 @@ static void test_first(void) {
  * @return (int) the exit status
  */
 int main(void) {
-    char dir[] = "/tmp/cbsecretXXXXXX", conf[80], address[80], path[80];
+    OwnBus own;
     CHECK(secret_write("x", S("in memory")) == SECRET_OK);
     CHECK(read_is("x", S("in memory")) == SECRET_OK);
     CHECK(secret_owner("test"));
-    if (!mkdtemp(dir))
-        return 1;
-    snprintf(conf, sizeof conf, "%s/conf", dir);
-    snprintf(path, sizeof path, "%s/s", dir);
-    snprintf(address, sizeof address, "unix:path=%s", path);
-    FILE* f = fopen(conf, "w");
-    fprintf(f,
-            "<busconfig><type>session</type><listen>%s</listen><auth>EXTERNAL</auth>"
-            "<policy context=\"default\"><allow send_destination=\"*\" eavesdrop=\"true\"/><allow "
-            "eavesdrop=\"true\"/><allow own=\"*\"/>"
-            "</policy></busconfig>",
-            address);
-    fclose(f);
-    setenv("DBUS_SESSION_BUS_ADDRESS", address, 1);
-    fake      = mmap(NULL, sizeof *fake, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
-    pid_t bus = fork();
-    if (!bus) {
-        char config[100];
-        snprintf(config, sizeof config, "--config-file=%s", conf);
-        execlp("dbus-daemon", "dbus-daemon", config, "--nofork", "--nopidfile", (char*)NULL);
-        _exit(1);
-    }
-    if (comes(path) && bus_load()) {
+    fake = mmap(NULL, sizeof *fake, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (own_bus_start(&own) && bus_load()) {
         secrets_go_live();
         CHECK(read_is("one", S("")) == SECRET_NO_STORE);
         portal_start();
@@ -341,7 +302,7 @@ int main(void) {
         pid_t service = fork();
         if (!service)
             play();
-        CHECK(comes(NULL));
+        CHECK(own_bus_waits(&fake->up));
         test_items();
         test_locked();
         test_first();
@@ -353,10 +314,6 @@ int main(void) {
         portal_stop();
     } else
         fprintf(stderr, "no dbus-daemon or no libdbus: the service was not tested\n");
-    kill(bus, SIGKILL);
-    waitpid(bus, NULL, 0);
-    unlink(conf);
-    unlink(path);
-    rmdir(dir);
+    own_bus_end(&own);
     TEST_DONE();
 }

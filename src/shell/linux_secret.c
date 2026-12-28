@@ -11,7 +11,11 @@
 #define CALL_MS 60000
 #define PROMPT_MS 180000
 
-SecretStandIn secret_stand_in = {.owner = true};
+#ifdef __ANDROID__
+#define IN_FILE(name) (secret_kind(name, NULL) == SECRET_PHONES)
+#else
+#define IN_FILE(name) false
+#endif
 
 static struct {
     bool live, matched;
@@ -333,9 +337,9 @@ static SecretState take(const char* item, const char* session, Buf* out) {
  * @return (SecretState)
  */
 static SecretState create(const char* into, const char* session, const char* name, Str data) {
-    static const char* const labels[SECRET__N] = {APP_NAME " Passwords", APP_NAME " Payment Cards",
-                                                  APP_NAME " Passkeys", APP_NAME " Sync",
-                                                  APP_NAME " Locked Spaces"};
+    static const char* const labels[SECRET__N] = {
+        APP_NAME " Passwords", APP_NAME " Payment Cards", APP_NAME " Passkeys",
+        APP_NAME " Sync",      APP_NAME " Locked Spaces", APP_NAME " Phones"};
     DBusIter it, table, pair, v;
     u32 yes        = 1;
     DBusMessage* m = method(into, "Collection", "CreateItem", &it);
@@ -400,12 +404,10 @@ static void close_session(const char* session) {
  */
 SecretState secret_read(const char* name, Buf* out) {
     char session[PATH_CAP], item[PATH_CAP], into[PATH_CAP];
-    if (!on.live) {
-        if (secret_stand_in.state != SECRET_OK)
-            return secret_stand_in.state;
-        buf_puts(out, buf_str(secret_stand_for(name)));
-        return out->n ? SECRET_OK : SECRET_NONE;
-    }
+    if (!on.live)
+        return secret_stand_read(name, out);
+    if (IN_FILE(name))
+        return secret_file_read(name, out);
     if (!bus_clean(name))
         return SECRET_FAILED;
     if (!open_session(session))
@@ -426,13 +428,10 @@ SecretState secret_read(const char* name, Buf* out) {
 SecretState secret_write(const char* name, Str data) {
     char session[PATH_CAP], item[PATH_CAP], into[PATH_CAP];
     DBusIter it;
-    if (!on.live) {
-        if (secret_stand_in.state == SECRET_OK) {
-            secret_free(secret_stand_for(name));
-            buf_puts(secret_stand_for(name), data);
-        }
-        return secret_stand_in.state;
-    }
+    if (!on.live)
+        return secret_stand_write(name, data);
+    if (IN_FILE(name))
+        return secret_file_write(name, data);
     if (!bus_clean(name) || data.n > INT32_MAX)
         return SECRET_FAILED;
     if (!open_session(session))
@@ -558,11 +557,8 @@ f64 secret_pump(void) {
  * @return (bool)
  */
 bool secret_owner(const char* why) {
-    if (!on.live) {
-        secret_stand_in.asked++;
-        snprintf(secret_stand_in.why, sizeof secret_stand_in.why, "%s", why);
-        return secret_stand_in.owner;
-    }
+    if (!on.live)
+        return secret_stand_ask(why);
     Buf b = {0};
     buf_printf(&b, "Do you want to %s?", why);
     const bool yes =

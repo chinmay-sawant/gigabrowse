@@ -95,6 +95,16 @@ void proxies_apply(void) {
 }
 
 /**
+ * Connect without a proxy from now on, wherever nothing else was chosen.
+ * @return (void)
+ */
+void proxy_go_without(void) {
+    proxy_choose(&app.prof.set, 0, S(DIRECT));
+    proxies_apply();
+    profile_save_settings(&app.prof);
+}
+
+/**
  * A page of a tab could not be loaded: note whether the proxy wants to know who we are.
  * @param t (Tab*)
  * @param err (Str)
@@ -199,14 +209,12 @@ static bool get_login(Win* w, Str address, bool again, Buf* both) {
  * @return (void)
  */
 static void answer_tabs(bool go) {
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t         = app.wins.p[i]->tabs.p[k];
-            const bool did = waits(t);
-            t->proxy_asks  = false;
-            if (did && go)
-                tab_reload(t);
-        }
+    EACH_TAB(t) {
+        const bool did = waits(t);
+        t->proxy_asks  = false;
+        if (did && go)
+            tab_reload(t);
+    }
 }
 
 /**
@@ -270,14 +278,12 @@ static void offer(Win* w) {
  * @return (bool)
  */
 static bool got_through(bool* gone) {
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            const Tab* t = app.wins.p[i]->tabs.p[k];
-            if (t != given.by)
-                continue;
-            *gone = !t->loading && t->failed;
-            return !t->loading && !t->failed;
-        }
+    EACH_TAB(t) {
+        if (t != given.by)
+            continue;
+        *gone = !t->loading && t->failed;
+        return !t->loading && !t->failed;
+    }
     *gone = true;
     return false;
 }
@@ -406,19 +412,26 @@ static bool put_meaning(const char* how, Buf* b) {
         buf_printf(b, tr("Everything that the browser loads goes through %s."), how);
         return true;
     }
-    os_proxy(true, "", &tls);
-    os_proxy(false, "", &web);
+    net_system_proxy(true, "", &tls);
+    net_system_proxy(false, "", &web);
     const OsProxy* is = tls.kind ? &tls : &web;
-    if (is->kind)
+    if (tls.pending || web.pending)
+        buf_puts(b, tr_text(S("The browser is asking your system whether it has a proxy. Until it "
+                              "knows, it connects to no site.")));
+    else if (tls.url[0] && net_scripts_work())
+        buf_puts(b,
+                 tr_text(S("Your system finds its proxy with a script (PAC). The browser runs it "
+                           "in a process that can do nothing else, and asks it for each site.")));
+    else if (is->kind)
         buf_printf(b, tr("Your system has a proxy, and the browser uses it: %s."), is->host);
-    else if (tls.script)
-        buf_puts(b, tr_text(S("Your system finds its proxy with a script (PAC). The browser does "
-                              "not run such scripts and connects to sites itself. If you want it "
-                              "to use the proxy, choose \"Another\" and write its address.")));
+    else if (tls.script || web.script)
+        buf_puts(b, tr_text(S("Your system finds its proxy in a way that the browser cannot "
+                              "follow, so it connects to no site. Choose \"Another\" and write "
+                              "the address of the proxy, or \"No Proxy\" to go without it.")));
     else
         buf_puts(b, tr_text(S("Your system has no proxy, so the browser connects to sites "
                               "itself.")));
-    return is->kind != OS_PROXY_NONE;
+    return is->kind || tls.script || web.script;
 }
 
 /**

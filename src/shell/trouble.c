@@ -82,7 +82,7 @@ static void consider(Search* s, Str text) {
     buf_puts(&held, text);
     for (int i = 0; i < DEPTH_MAX && !s->is; i++) {
         const Str now = buf_str(&held);
-        if (str_starts(now, S("http://")) || str_starts(now, S("https://"))) {
+        if (url_of_web(now)) {
             s->is = url_parse(now, NULL, &s->found);
             break;
         }

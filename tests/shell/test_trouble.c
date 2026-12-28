@@ -234,6 +234,74 @@ static void pages(void) {
     CHECK(says(t, "fine") && !trouble_follow(t, S("about:trouble?check")));
 }
 
+#ifdef __APPLE__
+static atomic_int g_unknown;
+
+/**
+ * Answer in the place of the system.
+ * @param tls (bool)
+ * @param host (const char*)
+ * @param out (OsProxy*)
+ * @return (void)
+ */
+void os_proxy(bool tls, const char* host, OsProxy* out) {
+    const int how = atomic_load(&g_unknown);
+    *out          = (OsProxy){.script = how > 0, .pending = how == 2};
+}
+
+/**
+ * Tell of a change, in the same way.
+ * @return (u32)
+ */
+u32 os_proxy_round(void) { return (u32)atomic_load(&g_unknown); }
+
+/**
+ * Test that an unknown proxy stops everything until the user goes without.
+ * @return (void)
+ */
+static void unknown_proxy(void) {
+    Win* w = app.wins.p[0];
+    Tab* t = win_tab(w);
+    atomic_store(&g_unknown, true);
+    win_navigate(w, S("about:settings#proxy"));
+    CHECK(says(t, "so it connects to no site"));
+    CHECK(!trouble_follow(t, S("about:trouble?direct")) && !app.prof.set.proxy[0]);
+    win_navigate(w, S("http://nobody.invalid/"));
+    CHECK(says(t, "The proxy of your system is not known"));
+    CHECK(!app.prof.set.proxy[0]);
+    press(t, "Connect Without a Proxy");
+    CHECK(says(t, "Server not found"));
+    CHECK_STR(str_c(app.prof.set.proxy), S("direct"));
+    win_navigate(w, S("about:settings#proxy"));
+    CHECK(says(t, "whatever your system says"));
+    atomic_store(&g_unknown, 0);
+}
+
+/**
+ * Test that a page waits while the system is finding out its proxy.
+ * @return (void)
+ */
+static void pending_proxy(void) {
+    Win* w = app.wins.p[0];
+    Tab* t = win_tab(w);
+    proxy_choose(&app.prof.set, 0, S(""));
+    proxies_apply();
+    atomic_store(&g_unknown, 2);
+    page_reload(t->page, true);
+    CHECK(says(t, "asking your system whether it has a proxy"));
+    for (int known = 1; known >= 0; known--) {
+        atomic_store(&g_unknown, 2);
+        win_navigate(w, S("http://nobody.invalid/"));
+        const f64 end = now_ms() + 400;
+        while (now_ms() < end)
+            hid_run(20);
+        CHECK(t->loading);
+        atomic_store(&g_unknown, known);
+        CHECK(says(t, known ? "The proxy of your system is not known" : "Server not found"));
+    }
+}
+#endif
+
 /**
  * Run all checks.
  * @return (int)
@@ -248,6 +316,10 @@ int main(void) {
     ads();
     hid_start();
     pages();
+#ifdef __APPLE__
+    unknown_proxy();
+    pending_proxy();
+#endif
     hid_stop();
     app_free();
     scratch_free(dir);

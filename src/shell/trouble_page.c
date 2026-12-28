@@ -8,6 +8,9 @@
 #include <stdio.h>
 
 #define CHECK_LINK "about:trouble?check"
+#define DIRECT_LINK "about:trouble?direct"
+#define PROXY_LINK "about:settings#proxy"
+#define DNS_LINK "about:settings#dns"
 #define ASK_MS 15000.
 #define LOOK_MS 50.
 
@@ -229,7 +232,7 @@ static void put_step(Element* box, const char* label, bool done, bool good) {
     say(row, T_span, NULL, str_c(label));
     say(row, T_span, "sub",
         done    ? good ? S("Works") : S("Does not work")
-           : waits ? S("Checking\xE2\x80\xA6")
+        : waits ? S("Checking\xE2\x80\xA6")
                 : S("Not checked"));
 }
 
@@ -269,61 +272,61 @@ typedef struct Advice {
  */
 static const Advice* advice_of(Cause c) {
     static const Advice all[] = {
-        [CAUSE_OFFLINE]      = {"This computer is in no network",
-                                "Turn on Wi-Fi or plug in a cable, then try again."},
-        [CAUSE_PROXY]        = {"The proxy does not answer",
-                                "Your connections go through a proxy, and it cannot be reached or "
-                                       "does not work. Nothing was sent past it. Check the settings for the "
-                                       "proxy, or your connection."},
-        [CAUSE_PROXY_LOST]   = {"The proxy found no server",
-                                "Your connections go through a proxy, and it could not connect to "
-                                  "this site. Check the spelling, or try again in a moment."},
+        [CAUSE_OFFLINE]    = {"This computer is in no network",
+                              "Turn on Wi-Fi or plug in a cable, then try again."},
+        [CAUSE_PROXY]      = {"The proxy does not answer",
+                              "Your connections go through a proxy, and it cannot be reached or "
+                              "does not work. Nothing was sent past it. Check the settings for the "
+                              "proxy, or your connection."},
+        [CAUSE_PROXY_LOST] = {"The proxy found no server",
+                              "Your connections go through a proxy, and it could not connect to "
+                              "this site. Check the spelling, or try again in a moment."},
         [CAUSE_NAME_SERVER]  = {"The name server does not answer",
                                 "It finds the addresses of all sites, so probably no site opens. "
-                                 "The internet connection may be down: restarting the router helps "
-                                 "most often."},
+                                "The internet connection may be down: restarting the router helps "
+                                "most often."},
         [CAUSE_FILTER]       = {"A filter blocks this site",
                                 "Its name was given an address that leads nowhere. Filters against "
-                                      "ads do that, on this computer or in the network. Allow the name "
-                                      "there if you want the site."},
+                                "ads do that, on this computer or in the network. Allow the name "
+                                "there if you want the site."},
         [CAUSE_NO_NAME]      = {"There is no site with this name",
                                 "The network works, and the name server knows no such name. Check "
-                                     "the spelling. The site may also have been given up."},
+                                "the spelling. The site may also have been given up."},
         [CAUSE_FINE]         = {"The site answers now", "Try again."},
         [CAUSE_CLOCK]        = {"The clock of this computer is wrong",
                                 "Certificates count only for a time, so the right date is needed. "
-                                       "Have the date and time set automatically in the settings of the "
-                                       "system."},
+                                "Have the date and time set automatically in the settings of the "
+                                "system."},
         [CAUSE_AWAY]         = {"The address leads somewhere else",
                                 "Without encryption it leads to %s. That can be the new address of "
-                                        "the site, or the page on which this network wants you to sign in, "
-                                        "as in hotels and trains."},
+                                "the site, or the page on which this network wants you to sign in, "
+                                "as in hotels and trains."},
         [CAUSE_PLAIN_ONLY]   = {"The site works only without encryption",
                                 "Others in the network can read and change such pages. Enter "
-                                  "nothing there that is private."},
+                                "nothing there that is private."},
         [CAUSE_CERT_TIME]    = {"The certificate of the site is out of date",
                                 "The clock of this computer seems right. Only the operator of the "
-                                   "site can renew the certificate; until then, wait."},
+                                "site can renew the certificate; until then, wait."},
         [CAUSE_CERT_NAME]    = {"The certificate is for another site",
                                 "The server at this address belongs to a different name. Check the "
-                                   "spelling; otherwise the site is set up incorrectly."},
+                                "spelling; otherwise the site is set up incorrectly."},
         [CAUSE_CERT_UNKNOWN] = {"Nobody trusted vouches for the site",
                                 "The site may have made its certificate itself. If many sites fail "
                                 "like this, a program on this computer or somebody in the network "
                                 "reads along."},
-        [CAUSE_NO_CIPHER]    = {"The encryption of the site does not work",
-                                "The server answers, but not in a way that this browser accepts. It "
-                                   "may be out of date. Only its operator can change that."},
-        [CAUSE_REFUSED]      = {"No web server runs there",
-                                "The computer behind the address answers and refuses the connection. "
-                                     "Your network is fine. The site may be back later."},
-        [CAUSE_SILENT]       = {"The server does not answer",
-                                "Your network is there and the address is known. The site may be down, "
-                                      "or a firewall stands in the way. If other sites fail too, it is your "
-                                      "internet connection."},
-        [CAUSE_OTHER]        = {"No cause was found",
-                                "The server was reached and gave no proper answer. Trying again later "
-                                       "may help."},
+        [CAUSE_NO_CIPHER] = {"The encryption of the site does not work",
+                             "The server answers, but not in a way that this browser accepts. It "
+                             "may be out of date. Only its operator can change that."},
+        [CAUSE_REFUSED]   = {"No web server runs there",
+                             "The computer behind the address answers and refuses the connection. "
+                             "Your network is fine. The site may be back later."},
+        [CAUSE_SILENT] = {"The server does not answer",
+                          "Your network is there and the address is known. The site may be down, "
+                          "or a firewall stands in the way. If other sites fail too, it is your "
+                          "internet connection."},
+        [CAUSE_OTHER]  = {"No cause was found",
+                          "The server was reached and gave no proper answer. Trying again later "
+                          "may help."},
     };
     return &all[c];
 }
@@ -391,8 +394,8 @@ static void put_cause(Element* box) {
         put_way(buttons, "btn", "https", g_check.other);
     if (c == CAUSE_AWAY)
         put_way(buttons, "btn", "http", b.p);
-    if (c == CAUSE_NAME_SERVER && app.prof.set.dns[0])
-        link_to(buttons, "btn", S("about:settings#dns"), S("Encrypted DNS"));
+    if (c == CAUSE_NAME_SERVER && app.prof.set.dns[0] && !app.prof.incognito)
+        link_to(buttons, "btn", S(DNS_LINK), S("Encrypted DNS"));
     link_to(buttons, "btn alt", S(CHECK_LINK), S("Check Again"));
     buf_free(&b);
 }
@@ -595,6 +598,11 @@ void trouble_offers(Tab* t, Element* main, Element* buttons, Str url, Str err) {
         return;
     const Str hop = t->hop ? str_c(t->hop) : url;
     put_beyond(main, buttons, hop);
+    if (str_eq(err, S(NET_PROXY_UNKNOWN))) {
+        if (!app.prof.incognito)
+            link_to(buttons, "btn alt", S(PROXY_LINK), S("Proxy Settings"));
+        link_to(buttons, "btn alt", S(DIRECT_LINK), S("Connect Without a Proxy"));
+    }
     if (!can_check(err))
         return;
     Url a, b;
@@ -625,7 +633,18 @@ void trouble_offers(Tab* t, Element* main, Element* buttons, Str url, Str err) {
  */
 bool trouble_follow(Tab* t, Str url) {
     Page* p = tab_web_page(t);
-    if (!t->failed || !p || !str_eq(url, S(CHECK_LINK)))
+    if (!t->failed || !p)
+        return false;
+    if (str_eq(url, S(DIRECT_LINK))) {
+        proxy_go_without();
+        tab_reload(t);
+        return true;
+    }
+    if (str_eq(url, S(PROXY_LINK)) || str_eq(url, S(DNS_LINK))) {
+        page_navigate(p, url);
+        return true;
+    }
+    if (!str_eq(url, S(CHECK_LINK)))
         return false;
     Element* m      = page_main(p);
     Element* button = m ? part_of(m, "check") : NULL;

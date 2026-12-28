@@ -71,8 +71,11 @@ bool bus_load(void) {
     static const char* const names[] = {DBUS_FUNCTIONS(DBUS_NAME)};
     void* lib                        = dlopen("libdbus-1.so.3", RTLD_NOW | RTLD_LOCAL);
     void** to                        = (void**)&g_dbus;
+    static bool loaded;
+    if (loaded)
+        return true;
     for (size_t i = 0; lib && i < ARRAY_LEN(names); i++)
         if (!(to[i] = dlsym(lib, names[i])))
             return false;
-    return lib != NULL;
+    return loaded = lib != NULL;
 }

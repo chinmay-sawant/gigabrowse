@@ -184,6 +184,7 @@ void secret_news(void* message);
 void secret_replaced(void);
 f64 secret_pump(void);
 
+void desktop_proxy_start(void);
 void portal_start(void);
 void portal_stop(void);
 void* portal_bus(void);

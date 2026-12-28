@@ -3,20 +3,6 @@
 #include <stdatomic.h>
 #include <stdio.h>
 
-static _Atomic f64 ends_at;
-
-/**
- * End a run that has not ended by itself.
- * @param arg (void*)
- * @return (void*)
- */
-static void* watchdog(void* arg) {
-    for (f64 left; (left = atomic_load(&ends_at) - now_ms()) > 0;)
-        os_sleep(left);
-    fprintf(stderr, "browser: the script took too long\n");
-    _Exit(124);
-}
-
 /**
  * Call step every 4 ms; the process ends itself after some time.
  * @param step (void (*)(void))
@@ -26,7 +12,6 @@ static void* watchdog(void* arg) {
 void drv_start(void (*step)(void), int seconds) {
     drv_limit(seconds);
     app_script(step);
-    os_thread(watchdog, NULL, 0);
 }
 
 /**
@@ -34,7 +19,7 @@ void drv_start(void (*step)(void), int seconds) {
  * @param seconds (int)
  * @return (void)
  */
-void drv_limit(int seconds) { atomic_store(&ends_at, now_ms() + 1000. * seconds); }
+void drv_limit(int seconds) { drive_end_after(seconds); }
 
 /**
  * Stop calling step, or go on with it.
