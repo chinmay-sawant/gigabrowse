@@ -419,10 +419,14 @@ static void test_traps(void) {
           "a.localhost##+js(aopr, detector)\na.localhost##+js(aopw, adblockTest)\n"
           "a.localhost##+js(acs, document.createComment, marker)\n"
           "a.localhost##+js(rmnt, script, evil words)\na.localhost##+js(nostif, nag)\n"
-          "a.localhost##+js(nano-stb, count, 1000, 0.02)\na.localhost##+js(aeld, click, 'pop')\n");
+          "a.localhost##+js(nano-stb, count, 1000, 0.02)\na.localhost##+js(aeld, click, 'pop')\n"
+          "a.localhost##+js(nano-stb, both, 17000, 0.01)\n");
     visit(A, "/early");
     rest(300);
     EVAL("log.join()", "false,0,before,ReferenceError,inline,other,clicked,timer,count");
+    EVAL("setTimeout(function both(a, b) { window.got = a + b }, 17000, 'x', 'y') > 0", "true");
+    rest(600);
+    EVAL("window.got", "xy");
 }
 
 /**

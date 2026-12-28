@@ -368,8 +368,12 @@ static JSValue fast_fn(JSCall* c) {
     if (s->nargs > 2)
         number_read(s->args[2], &by);
     js_to_number(c->cx, c->argv[1], &wait);
-    const JSValue args[] = {c->argv[0], js_number(wait * CLAMP(by, .001, 50.))};
-    return js_call(c->cx, js_closure_get(c->callee, 1), c->this_val, 2, args);
+    JSValue* args = xcalloc((size_t)c->argc, sizeof *args);
+    memcpy(args, c->argv, (size_t)c->argc * sizeof *args);
+    args[1]           = js_number(wait * CLAMP(by, .001, 50.));
+    const JSValue got = js_call(c->cx, js_closure_get(c->callee, 1), c->this_val, c->argc, args);
+    free(args);
+    return got;
 }
 
 /**
