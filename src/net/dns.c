@@ -343,11 +343,13 @@ void dns_answered(Net* n, Str key, const DnsAnswer* r) {
     if (r->n)
         memcpy(e->a, r->a, r->n * sizeof *e->a);
     e->err     = r->err;
-    e->h3      = r->h3;
     e->expires = e->stale ? 0 : now_ms() + (r->n ? r->ttl_ms : DNS_NEG_TTL);
     e->stale   = false;
-    e->ech.n   = 0;
-    buf_puts(&e->ech, r->ech);
+    if (!r->rr_unknown) {
+        e->h3    = r->h3;
+        e->ech.n = 0;
+        buf_puts(&e->ech, r->ech);
+    }
     while (e->wait.n)
         deliver(vec_pop(&e->wait), e);
 }
@@ -359,20 +361,14 @@ void dns_answered(Net* n, Str key, const DnsAnswer* r) {
  * @return (void)
  */
 static void dns_finish(Net* n, Job* j) {
-    DnsJob* d       = (DnsJob*)j;
-    const DnsEnt* e = map_get(&n->dns, str_c(d->key));
-    Buf ech         = {0};
-    if (e)
-        buf_puts(&ech, buf_str(&e->ech));
+    DnsJob* d = (DnsJob*)j;
     dns_answered(n, str_c(d->key),
                  &(DnsAnswer){.a   = d->a,
                               .n   = d->n,
                               .err = d->err == OS_LOOKUP_AGAIN ? "dns: name server did not answer"
                                                                : "dns: host not found",
-                              .ttl_ms = DNS_TTL,
-                              .ech    = buf_str(&ech),
-                              .h3     = e && e->h3});
-    buf_free(&ech);
+                              .ttl_ms     = DNS_TTL,
+                              .rr_unknown = true});
     if (!d->rr) {
         dns_drop(j);
         return;
@@ -472,6 +468,8 @@ void dns_expire(Net* n) {
             DnsEnt* e  = n->dns.ents[i].val;
             e->expires = 0;
             e->stale   = e->pending;
+            e->h3      = false;
+            e->ech.n   = 0;
         }
     dns_prune(n);
 }

@@ -391,6 +391,7 @@ typedef struct DnsAnswer {
     f64 ttl_ms;
     Str ech;
     bool h3;
+    bool rr_unknown;
 } DnsAnswer;
 
 void dns_answered(Net* n, Str key, const DnsAnswer* r);

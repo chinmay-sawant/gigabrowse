@@ -13,7 +13,7 @@ static atomic_int asked[4];
 static atomic_int mode;
 static Buf ech_list;
 
-enum { WELL, BROKEN, SILENT, GARBAGE };
+enum { WELL, BROKEN, SILENT, GARBAGE, KEYS_SLOW, KEYS_LOST };
 
 /**
  * Find nothing, and count, in the place of the function of the system.
@@ -106,6 +106,7 @@ static int read_question(Str q, Buf* name) {
  * @return (void)
  */
 static void answer(Str q, Buf* o) {
+    int ttl  = atomic_load(&mode) == KEYS_SLOW ? 1 : 60;
     Buf name = {0}, rr = {0};
     int type  = read_question(q, &name);
     bool none = str_ends(buf_str(&name), S("missing.example"));
@@ -121,12 +122,12 @@ static void answer(Str q, Buf* o) {
     size_t end = 12 + name.n + 2 + 4;
     buf_puts(o, str_sub(q, 12, end));
     if (one && type == A)
-        put_record(o, A, 60, S("\x7f\0\0\1"));
+        put_record(o, A, ttl, S("\x7f\0\0\1"));
     else if (one) {
         buf_put(&rr, "\0\1\0\0\1\0\3\2h2\0\5", 12);
         put16(&rr, ech_list.n);
         buf_puts(&rr, buf_str(&ech_list));
-        put_record(o, HTTPS, 60, buf_str(&rr));
+        put_record(o, HTTPS, ttl, buf_str(&rr));
     }
     buf_free(&rr);
     buf_free(&name);
@@ -147,7 +148,17 @@ static void serve_names(Peer* p) {
         SCHECK(r.h.h.n == 5);
         SCHECK(!headers_get(&r.h.h, S("Cookie")).n && !headers_get(&r.h.h, S("User-Agent")).n);
         SCHECK(str_eq(headers_get(&r.h.h, S("Content-Type")), S("application/dns-message")));
-        if (how == WELL)
+        Buf name  = {0};
+        bool keys = (how == KEYS_SLOW || how == KEYS_LOST) &&
+                    read_question(buf_str(&r.body), &name) == HTTPS;
+        buf_free(&name);
+        if (keys && how == KEYS_LOST) {
+            atomic_fetch_add(&asked[2], 1);
+            how = BROKEN;
+        }
+        if (keys && how == KEYS_SLOW)
+            usleep(1200000);
+        if (how == WELL || how == KEYS_SLOW || how == KEYS_LOST)
             answer(buf_str(&r.body), &body);
         else if (how == GARBAGE)
             for (int i = 0; i < 300; i++)
@@ -401,7 +412,20 @@ static OSSL_ECHSTORE* make_keys(void) {
 }
 
 /**
- * Check that the very first connection to a site hides its name when the name server has its keys.
+ * Load from the hidden site, which only answers a hello that hides its name.
+ * @param n (Net*)
+ * @return (void)
+ */
+static void load_hidden(Net* n) {
+    Res r = load(n, S("https://www.hidden.example/resp?body=hidden&h=Connection:close"), S(""));
+    CHECK_STR(str_c(r.err), S(""));
+    CHECK_STR(buf_str(&r.body), S("hidden"));
+    res_free(&r);
+}
+
+/**
+ * Check that the very first connection to a site hides its name when the name server has its keys,
+ * also when that answer comes late, and that a later lookup without it forgets none.
  * @param n (Net*)
  * @param ca (const Cert*)
  * @return (void)
@@ -414,11 +438,17 @@ static void test_hidden(Net* n, const Cert* ca) {
     SSL_CTX_set1_echstore(ctx, keys);
     srv_start(&s, serve_hidden, ctx);
     atomic_store(&port_443, s.port);
-    Res r = load(n, S("https://www.hidden.example/resp?body=hidden&h=Connection:close"), S(""));
-    CHECK_STR(str_c(r.err), S(""));
-    CHECK_STR(buf_str(&r.body), S("hidden"));
-    res_free(&r);
+    load_hidden(n);
     check_asked(1);
+    net_clear_data(n, true, false);
+    atomic_store(&mode, KEYS_SLOW);
+    load_hidden(n);
+    check_asked(1);
+    os_sleep(10500);
+    atomic_store(&mode, KEYS_LOST);
+    load_hidden(n);
+    check_asked(1);
+    atomic_store(&mode, WELL);
     srv_stop(&s);
     SSL_CTX_free(ctx);
     OSSL_ECHSTORE_free(keys);

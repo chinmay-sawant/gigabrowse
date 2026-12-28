@@ -28,7 +28,7 @@ enum {
 enum { NO_NAME = 3, MAX_EACH = 8 };
 
 #define ASK_LIMIT_MS 10000.0
-#define KEYS_WAIT_MS 500.0
+#define KEYS_WAIT_MS 2000.0
 #define TTL_LEAST_S 10
 #define TTL_MOST_S 3600
 
@@ -403,7 +403,7 @@ static void on_record(void* ud, Str d) {
 static void conclude(Net* n, struct DohAsk* a) {
     Found f    = {.ask = a};
     u32 ttl    = TTL_MOST_S;
-    bool heard = false;
+    bool heard = false, rr_heard = false;
     OsAddr all[2 * MAX_EACH];
     size_t k = 0;
     for (size_t i = 0; i < ARRAY_LEN(a->part); i++) {
@@ -412,20 +412,23 @@ static void conclude(Net* n, struct DohAsk* a) {
         f.type     = p->type;
         if (!p->ok || !dns_message(buf_str(&p->body), p->type, &code, &ttl, on_record, &f))
             continue;
-        heard |= p->type != TYPE_HTTPS && (!code || code == NO_NAME);
+        bool said = !code || code == NO_NAME;
+        heard |= p->type != TYPE_HTTPS && said;
+        rr_heard |= p->type == TYPE_HTTPS && said;
     }
     for (size_t i = 0; i < MAX_EACH; i++)
         for (int v = 0; v < 2; v++)
             if (i < f.n[v])
                 all[k++] = f.a[v][i];
     dns_answered(n, a->key,
-                 &(DnsAnswer){.a      = all,
-                              .n      = k,
-                              .err    = heard ? "dns: host not found"
-                                              : "dns: the encrypted name server did not answer",
-                              .ttl_ms = MAX(ttl, (u32)TTL_LEAST_S) * 1000.0,
-                              .ech    = f.ech,
-                              .h3     = f.h3});
+                 &(DnsAnswer){.a          = all,
+                              .n          = k,
+                              .err        = heard ? "dns: host not found"
+                                                  : "dns: the encrypted name server did not answer",
+                              .ttl_ms     = MAX(ttl, (u32)TTL_LEAST_S) * 1000.0,
+                              .ech        = f.ech,
+                              .h3         = f.h3,
+                              .rr_unknown = !rr_heard});
 }
 
 /**
