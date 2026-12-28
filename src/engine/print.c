@@ -134,6 +134,17 @@ static f32 page_size(void* ud, int i, Atom name, bool blank, f32* w) {
 }
 
 /**
+ * Tell whether the lines of a document run down, so that its pages follow each other sideways.
+ * @param v (const View*)
+ * @return (bool)
+ */
+static bool vertical(const View* v) {
+    const Element* e = doc_element(v->doc);
+    const Box* b     = e ? box_of((Node*)&e->n) : NULL;
+    return b && b->cs->writing_mode;
+}
+
+/**
  * Lay the document out at a scale.
  * @param pr (struct Print*)
  * @param scale (f32)
@@ -160,7 +171,7 @@ static f32 lay(struct Print* pr, f32 scale) {
     f32 mx = 0, my = 0;
     if (r)
         box_overflow_range(r, &mx, &my);
-    return mx;
+    return vertical(v) ? my : mx;
 }
 
 /**
@@ -181,7 +192,8 @@ static void lay_out(struct Print* pr) {
     refit(v);
     const f32 more = lay(pr, k);
     if (pr->set.fit && more > 1 && live(v)) {
-        const f32 by = MIN((pr->w + more) / pr->w, MAX_SHRINK);
+        const f32 side = vertical(v) ? pr->h : pr->w;
+        const f32 by   = MIN((side + more) / side, MAX_SHRINK);
         print_sheets_free(pr);
         lay(pr, k / by);
     }
@@ -369,11 +381,11 @@ static Mat turn_of(const PrintSheet* s) {
  * @param pr (struct Print*)
  * @param c (Canvas*)
  * @param s (const PrintSheet*)
- * @param piece (Rect) of the document, where it lies in the strip of all pages
- * @param at (f32) how far below the top of the page area it goes, in the document's pixels
+ * @param piece (Rect) of the document
+ * @param at (Point) where it goes from the corner of the page area, in the document's pixels
  * @return (void)
  */
-static void paint_piece(struct Print* pr, Canvas* c, const PrintSheet* s, Rect piece, f32 at) {
+static void paint_piece(struct Print* pr, Canvas* c, const PrintSheet* s, Rect piece, Point at) {
     PaintHooks h;
     render_hooks(pr->v, NULL, &h);
     h.selection       = NULL;
@@ -387,7 +399,7 @@ static void paint_piece(struct Print* pr, Canvas* c, const PrintSheet* s, Rect p
                          .paged    = true,
                          .spare    = !pr->set.backgrounds};
     canvas_save(c);
-    canvas_concat(c, (Mat){1, 0, 0, 1, s->area.x + piece.x * k, s->area.y + at * k});
+    canvas_concat(c, (Mat){1, 0, 0, 1, s->area.x + at.x * k, s->area.y + at.y * k});
     canvas_clip_rect(c, (Rect){0, 0, piece.w * k, piece.h * k});
     paint_page(pr->v->l, c, &o);
     canvas_restore(c);
@@ -402,17 +414,19 @@ static void paint_piece(struct Print* pr, Canvas* c, const PrintSheet* s, Rect p
  * @return (void)
  */
 static void paint_sheet(struct Print* pr, int i, const PrintSheet* s, Canvas* c) {
-    const LayoutPage g = layout_page(pr->v->l, i);
+    const Rect g = layout_page_rect(pr->v->l, i);
     PageCopy copy[8];
     canvas_save(c);
     canvas_concat(c, turn_of(s));
     print_furniture(pr, i, c);
     if (!s->blank) {
-        const f32 h = MIN(g.h, s->area.h / pr->scale);
-        paint_piece(pr, c, s, (Rect){0, g.top, s->area.w / pr->scale, h}, 0);
+        const Rect page = {g.x, g.y, MIN(g.w, s->area.w / pr->scale),
+                           MIN(g.h, s->area.h / pr->scale)};
+        paint_piece(pr, c, s, page, (Point){0, 0});
         const int n = layout_page_copies(pr->v->l, i, copy, ARRAY_LEN(copy));
         for (int k = 0; k < n; k++)
-            paint_piece(pr, c, s, copy[k].from, copy[k].from.y + copy[k].down - g.top);
+            paint_piece(pr, c, s, copy[k].from,
+                        (Point){copy[k].from.x - g.x, copy[k].from.y + copy[k].down - g.y});
     }
     canvas_restore(c);
 }
@@ -512,9 +526,9 @@ static int page_at(const Layout* l, int n, f32 y) {
 static Rect on_sheet(const struct Print* pr, int i, Rect r) {
     const PrintSheet* s = &pr->sheets.p[i];
     const f32 k         = pr->scale;
-    return mat_rect(turn_of(s),
-                    (Rect){s->area.x + r.x * k,
-                           s->area.y + (r.y - layout_page(pr->v->l, i).top) * k, r.w * k, r.h * k});
+    const Rect g        = layout_page_rect(pr->v->l, i);
+    return mat_rect(turn_of(s), (Rect){s->area.x + (r.x - g.x) * k, s->area.y + (r.y - g.y) * k,
+                                       r.w * k, r.h * k});
 }
 
 /**
@@ -528,16 +542,17 @@ static void add_link(void* ud, Rect r) {
     const Layout* l = f->pr->v->l;
     if (rect_empty(r))
         return;
-    for (int i = page_at(l, f->n, r.y); i < f->n; i++) {
+    const f32 end = layout_block_end(l, r);
+    for (int i = page_at(l, f->n, layout_block_start(l, r)); i < f->n; i++) {
         const LayoutPage g = layout_page(l, i);
-        if (g.top >= r.y + r.h)
+        if (g.top >= end)
             break;
-        const f32 y0 = MAX(r.y, g.top), y1 = MIN(r.y + r.h, g.top + g.h);
-        if (g.blank || y1 <= y0 || f->number[i] < 0)
+        const Rect in = rect_intersect(r, layout_page_rect(l, i));
+        if (g.blank || rect_empty(in) || f->number[i] < 0)
             continue;
         Link k  = f->one;
         k.sheet = i;
-        k.r     = on_sheet(f->pr, i, (Rect){r.x, y0, r.w, y1 - y0});
+        k.r     = on_sheet(f->pr, i, in);
         vec_push(&f->links, k);
     }
 }
@@ -561,7 +576,7 @@ static bool link_place(Filing* f, Element* a) {
         if (!b)
             return false;
         const Rect r = box_page_rect(b, true);
-        const int i  = page_at(v->l, f->n, r.y);
+        const int i  = page_at(v->l, f->n, layout_block_start(v->l, r));
         f->one.to    = f->number[i];
         f->one.y     = MAX(on_sheet(f->pr, i, r).y, 0);
         return f->one.to >= 0;
@@ -635,7 +650,7 @@ static void add_outline(Filing* f, PdfDoc* d) {
         if (!b || b->cs->visibility)
             continue;
         const Rect r = box_page_rect(b, true);
-        const int i  = page_at(v->l, f->n, r.y);
+        const int i  = page_at(v->l, f->n, layout_block_start(v->l, r));
         Buf text     = {0};
         plain_text(n, &text);
         if (text.n && text.n < LONGEST * 4 && f->number[i] >= 0 && !rect_empty(r))

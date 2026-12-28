@@ -114,7 +114,7 @@ static void around(Browser* b) {
  */
 static void grounds(Browser* b) {
     Page* p        = show(b, S("<!DOCTYPE html><style>html{background:#123}body{color:#fff}"
-                                      "div{background:#c00;height:300px}</style><div></div>"));
+                               "div{background:#c00;height:300px}</style><div></div>"));
     PrintSetup set = paper();
     Surface* s     = surface_new(559, 794);
     CHECK(page_print_begin(p, &set));
@@ -140,10 +140,10 @@ static void script(Browser* b) {
     asked       = 0;
     begin_there = true;
     Page* p     = show(b, S("<!DOCTYPE html><title>a</title><script>var log=[];"
-                                "addEventListener('load',()=>log.push('load'));"
-                                "addEventListener('beforeprint',()=>log.push('before'));"
-                                "addEventListener('afterprint',()=>log.push('after'));"
-                                "print();log.push('ran')</script><p>x"));
+                            "addEventListener('load',()=>log.push('load'));"
+                            "addEventListener('beforeprint',()=>log.push('before'));"
+                            "addEventListener('afterprint',()=>log.push('after'));"
+                            "print();log.push('ran')</script><p>x"));
     page_run(p, 500);
     CHECK(asked == 1);
     eval(p, "log.join()", "ran,load,before,after");
@@ -153,7 +153,7 @@ static void script(Browser* b) {
 
     begin_there = false;
     p           = show(b, S("<!DOCTYPE html><iframe sandbox='allow-scripts' "
-                                      "srcdoc='<script>print()</script>'></iframe>"));
+                            "srcdoc='<script>print()</script>'></iframe>"));
     page_run(p, 500);
     CHECK(asked == 1);
     page_free(p);
@@ -166,7 +166,7 @@ static void script(Browser* b) {
  */
 static void frames(Browser* b) {
     Page* p              = show(b, S("<!DOCTYPE html><p>out<iframe srcdoc='<style>p{height:900px}"
-                                                  "</style><p>1<p>2'></iframe>"));
+                                     "</style><p>1<p>2'></iframe>"));
     const PrintSetup set = paper();
     Page* f              = page_frame(p, 0);
     CHECK(f && page_print_begin(f, &set) && page_print_layout(f, &set) >= 2);
@@ -193,6 +193,17 @@ static CGPDFDocumentRef read_pdf(Str s) {
     CGDataProviderRelease(from);
     CFRelease(data);
     return d;
+}
+
+/**
+ * CGPDFScanner callback: count an operator.
+ * @param s (CGPDFScannerRef)
+ * @param ud (void*) int
+ * @return (void)
+ */
+static void count_op(CGPDFScannerRef s, void* ud) {
+    UNUSED(s);
+    ++*(int*)ud;
 }
 
 /**
@@ -241,6 +252,84 @@ static void file(Browser* b) {
 }
 
 /**
+ * Tell whether a sheet has something dark on it.
+ * @param p (Page*)
+ * @param i (int)
+ * @param s (Surface*) as large as the sheet
+ * @return (bool)
+ */
+static bool inked(Page* p, int i, Surface* s) {
+    page_print_paint(p, i, s);
+    for (int y = 0; y < s->h; y++)
+        for (int x = 0; x < s->w; x++)
+            if ((s->px[y * s->stride + x] >> 8 & 0xff) < 0x80)
+                return true;
+    return false;
+}
+
+/**
+ * Count the characters of the text on a page of a file.
+ * @param d (CGPDFDocumentRef)
+ * @param page (size_t) from 1
+ * @return (int) operators that show text
+ */
+static int shows_text(CGPDFDocumentRef d, size_t page) {
+    CGPDFOperatorTableRef t = CGPDFOperatorTableCreate();
+    int n                   = 0;
+    CGPDFOperatorTableSetCallback(t, "Tj", count_op);
+    CGPDFOperatorTableSetCallback(t, "TJ", count_op);
+    CGPDFContentStreamRef c = CGPDFContentStreamCreateWithPage(CGPDFDocumentGetPage(d, page));
+    CGPDFScannerRef s       = CGPDFScannerCreate(c, t, &n);
+    CGPDFScannerScan(s);
+    CGPDFScannerRelease(s);
+    CGPDFContentStreamRelease(c);
+    CGPDFOperatorTableRelease(t);
+    return n;
+}
+
+/**
+ * Test that vertical text goes on from page to page, on the screen and in the file.
+ * @param b (Browser*)
+ * @return (void)
+ */
+static void vertical_text(Browser* b) {
+    static const char* const modes[] = {"vertical-rl", "vertical-lr"};
+    for (size_t m = 0; m < ARRAY_LEN(modes); m++) {
+        Buf html = {0};
+        buf_puts(&html, S("<!DOCTYPE html><style>html{writing-mode:"));
+        buf_puts(&html, str_c(modes[m]));
+        buf_puts(&html, S("}p{margin:0;font-size:20px;line-height:40px}</style>"));
+        for (int i = 0; i < 40; i++)
+            buf_printf(&html, "<p><a href='https://x.test/%d'>Line %d</a></p>", i, i);
+        Page* p        = show(b, buf_str(&html));
+        PrintSetup set = paper();
+        set.headers    = false;
+        Surface* s     = surface_new(559, 794);
+        Buf pdf        = {0};
+        CHECK(page_print_begin(p, &set));
+        const int n = page_print_layout(p, &set);
+        CHECK(n >= 3 && n < 6);
+        for (int i = 0; i < n; i++)
+            CHECK(inked(p, i, s));
+        CHECK(page_print_pdf(p, NULL, &pdf));
+        CGPDFDocumentRef d = read_pdf(buf_str(&pdf));
+        CHECK(d && (int)CGPDFDocumentGetNumberOfPages(d) == n);
+        size_t all = 0;
+        for (size_t i = 1; d && i <= (size_t)n; i++) {
+            CHECK(shows_text(d, i) > 0);
+            all += links(d, i);
+        }
+        CHECK(all == 40);
+        CGPDFDocumentRelease(d);
+        page_print_end(p);
+        surface_free(s);
+        buf_free(&pdf);
+        buf_free(&html);
+        page_free(p);
+    }
+}
+
+/**
  * Run the tests.
  * @return (int)
  */
@@ -251,6 +340,7 @@ int main(void) {
     script(b);
     frames(b);
     file(b);
+    vertical_text(b);
     browser_free(b);
     TEST_DONE();
 }
