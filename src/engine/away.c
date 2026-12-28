@@ -20,7 +20,7 @@ typedef struct Clan {
 static VEC(Clan*) g_clans;
 
 typedef struct Awaited {
-    u32 number, tie;
+    u32 number, tie, by;
 } Awaited;
 
 static VEC(Awaited) g_awaited;
@@ -239,6 +239,8 @@ static void attach(Clan* c, FarView* v) {
         vec_push(&up->frames, p);
         hang(up, p, n && n->named ? n->name : S(""));
     }
+    if (n && n->named)
+        el_set(p->frame_el, A_name, n->name);
     el_set(p->frame_el, ATOM("allow"), k->allow);
     el_set(p->frame_el, A_src, k->src);
     if (k->fills)
@@ -738,7 +740,7 @@ static Page* tied(u32 tie) {
 void away_tied(u32 number, const FmCall* q) {
     FarView* v = far_view_of(number);
     if (q->b == TIE_HERE) {
-        vec_push(&g_awaited, ((Awaited){number, q->a}));
+        vec_push(&g_awaited, ((Awaited){number, q->a, q->c}));
     } else if (q->b == TIE_AWAY) {
         if (v)
             v->tie = q->a;
@@ -779,7 +781,7 @@ static void give_opener(FarView* v) {
             continue;
         Page* by  = page_stand_in_new(far_child.b, NULL, S("null"));
         by->away  = xcalloc(1, sizeof *by->away);
-        *by->away = (Away){.tie = g_awaited.p[i].tie, .loaded = true};
+        *by->away = (Away){.at = {g_awaited.p[i].by, 0}, .tie = g_awaited.p[i].tie, .loaded = true};
         view_unobserve(by->v);
         v->p->opener = by;
         vec_remove(&g_awaited, i);
@@ -1010,6 +1012,26 @@ static void pass(const FarView* v, const Page* c, const Spot* s) {
     far_pack_pass(&(Pack){.out = &b}, &x);
     far_child_tell(v, FAR_PASS, c ? c->serial : 0, S(""), buf_str(&b));
     buf_free(&b);
+}
+
+/**
+ * Tell whether something dragged over a page is on a frame whose document is elsewhere.
+ * @param top (Page*)
+ * @param m (const MouseInfo*)
+ * @param frame (u32*) gets the frame then
+ * @param at (Buf*) gets FarPass: where in the frame
+ * @return (bool)
+ */
+bool away_drag(Page* top, const MouseInfo* m, u32* frame, Buf* at) {
+    if (top->parent && !top->root)
+        return false;
+    const Spot s = spot_at(top, m->x / top->zoom, m->y / top->zoom);
+    if (!s.away)
+        return false;
+    FarPass x = {.x = s.x * s.away->zoom, .y = s.y * s.away->zoom};
+    *frame    = s.away->serial;
+    far_pack_pass(&(Pack){.out = at}, &x);
+    return true;
 }
 
 /**

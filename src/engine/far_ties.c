@@ -12,10 +12,12 @@ static VEC(FarTie) g_ties;
  * @param f (Far*) its page
  * @param id (u32)
  * @param is (FarTieIs)
+ * @param by (u32) the number of the page that has opened it, when that is what comes to know, else
+ * 0
  * @return (void)
  */
-static void say(Far* f, u32 id, FarTieIs is) {
-    far_send(f, FM_CALL, &(FmCall){.what = FAR_TIED, .a = id, .b = is});
+static void say(Far* f, u32 id, FarTieIs is, u32 by) {
+    far_send(f, FM_CALL, &(FmCall){.what = FAR_TIED, .a = id, .b = is, .c = by});
 }
 
 /**
@@ -59,9 +61,9 @@ void far_tie_moves(Far* old, Far* now) {
         FarTie* t = &g_ties.p[i];
         if (t->at != old)
             continue;
-        say(old, t->id, is_wide(t) ? TIE_OVER : TIE_AWAY);
+        say(old, t->id, is_wide(t) ? TIE_OVER : TIE_AWAY, 0);
         t->at = now;
-        say(now, t->id, TIE_HERE);
+        say(now, t->id, TIE_HERE, t->by->number);
     }
 }
 
@@ -77,8 +79,8 @@ void far_ties_end(const Far* f) {
             continue;
         vec_remove(&g_ties, i);
         if (is_wide(&t)) {
-            say(t.by, t.id, TIE_OVER);
-            say(t.at, t.id, TIE_OVER);
+            say(t.by, t.id, TIE_OVER, 0);
+            say(t.at, t.id, TIE_OVER, 0);
         }
     }
 }

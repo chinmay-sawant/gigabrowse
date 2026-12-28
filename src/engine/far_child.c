@@ -788,7 +788,7 @@ static void call_more(FarView* v, const FmCall* q, Str all, Buf* text, FmResult*
         break;
     }
     case FAR_DRAG:
-        r->a = far_dragged(p, q, all);
+        r->a = far_dragged(p, q, all, &r->b, text);
         break;
     case FAR_LOGIN_AT ... FAR_FILL:
         r->a = far_fields_called(p, q, all, text);

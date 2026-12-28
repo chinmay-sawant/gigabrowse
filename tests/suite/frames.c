@@ -763,6 +763,160 @@ static void at_bad_times(void) {
     expect("document.title", "over");
 }
 
+/**
+ * A frame of another site that sends itself to an address of no site does not get into the process
+ * of the page with that.
+ * @return (void)
+ */
+static void stays_out(void) {
+    static const char* const ways[] = {
+        "location = 'data:text/html,<script>parent.postMessage(3 + 4, \"*\")</scr' + 'ipt>'",
+        "location = URL.createObjectURL(new Blob(['<script>parent.postMessage(3 + 4, \"*\")</scr' "
+        "+ 'ipt>'], {type: 'text/html'}))",
+    };
+    for (size_t i = 0; i < ARRAY_LEN(ways); i++) {
+        long p[4];
+        framed("inside", "");
+        js(text("window.said = []; onmessage = e => said.push(e.data); "
+                "f.contentWindow.postMessage(`%s`, '*')",
+                ways[i]));
+        if (i)
+            expect("said.includes(7)", "true");
+        else
+            rest(1000);
+        CHECK(frames_of(0, p, 4) == 1 && p[0] != process_of(0));
+    }
+    framed("inside", "");
+    js("f.contentWindow.postMessage(\"location = 'about:blank'\", '*')");
+    rest(500);
+    expect("try { f.contentWindow.document; 'reached' } catch (e) { e.name }", "SecurityError");
+}
+
+/**
+ * A process of a frame inside a frame ends: that frame alone is gone.
+ * @return (void)
+ */
+static void ends_inside(void) {
+    long p[4], one;
+    apart();
+    page("/deep", "deep" OBEYS);
+    page("/in", "<iframe src='~s~/deep'></iframe>" OBEYS);
+    page("/top", FRAMED);
+    go("~a~/top");
+    await_frames(p, 2);
+    one = p[0];
+    CHECK(p[1] > 1 && p[1] != one && !kill((pid_t)p[1], SIGKILL));
+    await_frames(p, 1);
+    CHECK(p[0] == one);
+    in_frame("f.contentWindow", "length + 1", "2");
+}
+
+/**
+ * A window of another site that comes back to the site of its opener reaches that with script.
+ * @return (void)
+ */
+static void comes_back(void) {
+    apart();
+    page("/back", "<title>back</title><script>opener.done(location.search); document.title = "
+                  "'called ' + opener.document.title</script>");
+    page("/pop", "<title>pop</title><script>location = '~a~/back?code=7'</script>");
+    page("/top", "<title>top</title><button id=b onclick=\"w = window.open('~b~/pop')\">b</button>"
+                 "<script>got = ''; done = c => got = c</script>");
+    go("~a~/top");
+    click("#b");
+    see("title=\"called top\"");
+    command(CMD_PREV_TAB);
+    see("tab 0*");
+    expect("got + w.document.title + (w.opener === window)", "?code=7called toptrue");
+}
+
+/**
+ * A window of another site finds the frames of its opener, as sign-in and payment windows do to
+ * talk to a frame of their own site there.
+ * @return (void)
+ */
+static void reaches_frames(void) {
+    apart();
+    page("/bridge", "<title>bridge</title><script>got = ''; hear = m => got = m; onmessage = e "
+                    "=> { if (e.data === 'got') e.source.postMessage(got, '*') }</script>");
+    page("/pop", "<title>pop</title><script>try { opener.frames[0].hear('direct'); "
+                 "opener.postMessage([opener.length, typeof opener.frames.bridge, "
+                 "opener.frames.bridge === opener[0]].join(), '*') } catch (e) { "
+                 "opener.postMessage(e.name + ' ' + e.message, '*') }</script>");
+    page("/top", "<title>top</title><iframe id=f name=bridge src='~b~/bridge'></iframe><button "
+                 "id=b onclick=\"w = window.open('~b~/pop')\">b</button><script>said = ''; "
+                 "onmessage = e => said = e.data</script>");
+    go("~a~/top");
+    click("#b");
+    see("title=\"pop\"");
+    command(CMD_PREV_TAB);
+    see("tab 0*");
+    expect("said", "1,object,true");
+    js("onmessage = e => said = e.data; f.contentWindow.postMessage('got', '*')");
+    expect("said", "direct");
+}
+
+/**
+ * Answer with what was posted, and say it to the page around.
+ * @param x (Exchange*)
+ * @return (void)
+ */
+static void echo(Exchange* x) {
+    const char* origin = "";
+    for (size_t i = 0; i < x->in.n; i++)
+        if (str_ieq(x->in.p[i].name, S("Origin")))
+            origin = text(STR_FMT, STR_ARG(x->in.p[i].value));
+    answer_text(x, "text/html",
+                "<title>echo</title><script>parent.postMessage('%s ' + "
+                "'" STR_FMT "' + ' %s', '*')</script>",
+                x->method, STR_ARG(buf_str(&x->body)), origin);
+}
+
+/**
+ * A form and a link go to a frame of another site by its name, and a form in it goes on.
+ * @return (void)
+ */
+static void sent_in(void) {
+    apart();
+    serve_with("/sent", echo);
+    page("/in", "<form method=post action='~a~/sent'><input name=back value=2></form>" OBEYS);
+    page("/link", "<title>link</title><script>parent.postMessage('linked', '*')</script>");
+    page("/top", "<title>top</title><iframe id=f name=pay src='~b~/in'></iframe><form id=o "
+                 "target=pay method=post action='~b~/sent'><input name=card value=1></form><a id=l "
+                 "target=pay href='~b~/link'>l</a><script>said = ''; onmessage = e => said = "
+                 "e.data</script>");
+    go("~a~/top");
+    js("o.submit()");
+    expect("said", text("POST card=1 %s", text("~a~")));
+    long p[4];
+    CHECK(frames_of(0, p, 4) == 1);
+    click("#l");
+    expect("said", "linked");
+    js("said = window.open('~b~/in', 'pay') === f.contentWindow");
+    expect("said", "true");
+    in_frame("f.contentWindow", "document.forms.length", "1");
+    js("onmessage = e => said = e.data; f.contentWindow.postMessage('document.forms[0].submit()', "
+       "'*')");
+    expect("said", text("POST back=2 %s", text("~b~")));
+    CHECK(hits("/sent") == 2 && !frames_of(0, p, 4));
+}
+
+/**
+ * Files dropped on a frame of another site are for that.
+ * @return (void)
+ */
+static void dropped(void) {
+    framed("<body style='margin:0;height:200px'><script>got = ''; ondragover = e => "
+           "e.preventDefault(); ondrop = async e => { e.preventDefault(); got = "
+           "e.dataTransfer.files[0].name + await e.dataTransfer.files[0].text() }</script>",
+           "<script>seen = 0; ondrop = () => seen++</script>");
+    file_write(text("~dir~/drop.txt"), S("bytes"));
+    const Rect at = place("#f");
+    ask("drop %g %g %s", (double)(at.x + 50), (double)(at.y + 50), text("~dir~/drop.txt"));
+    in_frame("f.contentWindow", "got", "drop.txtbytes");
+    expect("seen", "0");
+}
+
 static const Case cases[] = {
     RUN("a frame of another site has a process of its own", own_process),
     RUN("its picture is in that of the page", painted),
@@ -779,6 +933,7 @@ static const Case cases[] = {
     RUN("who has opened a window", openers),
     RUN("frames of many sites share no process", strangers),
     RUN("a frame whose process ends", ends),
+    RUN("a frame inside a frame whose process ends", ends_inside),
     RUN("headers, sandbox and allow", limits),
     RUN("files to be saved", saves),
     RUN("the policy of the page around it", policy),
@@ -789,5 +944,10 @@ static const Case cases[] = {
     RUN("bare frames", bare),
     RUN("Back wakes frames too", rested),
     RUN("all at once", at_bad_times),
+    RUN("an address of no site does not let a frame in", stays_out),
+    RUN("a window that comes back reaches its opener", comes_back),
+    RUN("a window reaches the frames of its opener", reaches_frames),
+    RUN("forms and links into a frame", sent_in),
+    RUN("files dropped on a frame", dropped),
 };
 SUITE_MAIN("frames", cases)

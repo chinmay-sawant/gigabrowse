@@ -672,7 +672,7 @@ typedef struct FarWay {
 } FarWay;
 
 typedef struct FarTab {
-    u32 focus, over;
+    u32 focus, over, dragged;
     bool clicked;
     int found;
     u32 last;
@@ -684,6 +684,8 @@ void far_tab_free(Far* f);
 bool far_on_path(const Far* f);
 bool far_passed(Far* f, u32 frame, Str bytes);
 bool far_focused(Far* f, u32 frame, Str bytes);
+Far* far_under(const Far* f, u32 frame, const MouseInfo* m);
+void far_drag_over(Far* top, Far* f);
 void far_post_all(Page* top, FmCall q);
 u32 far_ticket(const Far* f, u32 ticket);
 void far_answer(Page* top, u32 ticket, u32 granted);
@@ -982,5 +984,5 @@ void away_holes(const FarView* v, Buf* out);
 void far_files_put(const Str* paths, int n, bool whole, Buf* out);
 void far_files_get(Str bytes, Page* p, Element* input);
 bool far_drag(Page* p, const MouseInfo* m, int phase, const Str* paths, int n, Str text);
-bool far_dragged(Page* p, const FmCall* q, Str bytes);
+bool far_dragged(Page* p, const FmCall* q, Str bytes, u32* frame, Buf* at);
 #endif

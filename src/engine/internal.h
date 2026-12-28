@@ -873,6 +873,7 @@ bool away_commit(Nav* n);
 void away_end(Page* p);
 bool away_goes(Page* p, Str url, HistMode m);
 bool away_close(Page* p);
+bool away_drag(Page* top, const MouseInfo* m, u32* frame, Buf* at);
 bool away_left(const Nav* n);
 bool away_paint(Page* p, Canvas* c, Rect r);
 void away_size(Page* p, int w, int h);

@@ -139,6 +139,35 @@ static void moved_to(Far* f) {
 }
 
 /**
+ * Return the frame of another process that a page says the mouse is on, if the user sees it there.
+ * @param f (const Far*) the page around it
+ * @param frame (u32)
+ * @param m (const MouseInfo*) in points of f
+ * @return (Far*) or NULL
+ */
+Far* far_under(const Far* f, u32 frame, const MouseInfo* m) {
+    Far* c          = far_in(f, frame);
+    const FmMouse e = {.x = far_bits(m->x), .y = far_bits(m->y)};
+    return c && !c->leaving && is_seen_at(c, &e) ? c : NULL;
+}
+
+/**
+ * Note which page of a tab a drag is over now; the one that it was over hears that it has left.
+ * @param top (Far*)
+ * @param f (Far*) or NULL: none
+ * @return (void)
+ */
+void far_drag_over(Far* top, Far* f) {
+    FarTab* t = f || top->tab ? far_tab(top) : NULL;
+    if (!t)
+        return;
+    Far* was   = by_number(top->p, t->dragged);
+    t->dragged = f ? f->number : 0;
+    if (was && was != f && !was->pr->lost)
+        far_post(was, (FmCall){.what = FAR_DRAG, .a = 1, .text = S("0\n")});
+}
+
+/**
  * A page says which of its frames an event is for.
  * @param f (Far*)
  * @param frame (u32) 0: the mouse is on the page itself

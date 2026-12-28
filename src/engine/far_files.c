@@ -86,34 +86,95 @@ void far_files_get(Str bytes, Page* p, Element* input) {
 }
 
 /**
- * Pass on what is dragged over a page from outside: how long the files are, those, and the text.
- * @param p (Page*)
- * @param m (const MouseInfo*)
+ * Tell one page of what is dragged over it.
+ * @param f (Far*)
+ * @param m (const MouseInfo*) in points of that page
  * @param phase (int) as in page_drag; only at the end the page gets what is in the files
  * @param paths (const Str*)
  * @param n (int)
  * @param text (Str)
+ * @param frame (u32*) gets the frame of another process that it is over, or 0
+ * @param at (MouseInfo*) gets the place in that frame
  * @return (bool) the page takes it
  */
-bool far_drag(Page* p, const MouseInfo* m, int phase, const Str* paths, int n, Str text) {
-    Buf files = {0}, all = {0};
+static bool drag_one(Far* f, const MouseInfo* m, int phase, const Str* paths, int n, Str text,
+                     u32* frame, MouseInfo* at) {
+    Buf files = {0}, all = {0}, back = {0};
     FmResult r = {0};
-    if (phase == 2)
-        p->far->acted = now_ms();
     if (phase != 1)
         far_files_put(paths, n, phase == 2, &files);
     buf_printf(&all, "%zu\n", files.n);
     buf_puts(&all, buf_str(&files));
     buf_puts(&all, text);
-    const FmCall q = {.what = FAR_DRAG,
-                      .a    = (u32)phase,
-                      .b    = far_bits(m->x),
-                      .c    = far_bits(m->y),
-                      .text = buf_str(&all)};
-    const bool ok  = far_call(p, q, &r, NULL, 0) && r.a;
+    const FmCall q  = {.what = FAR_DRAG,
+                       .a    = (u32)phase,
+                       .b    = far_bits(m->x),
+                       .c    = far_bits(m->y),
+                       .text = buf_str(&all)};
+    const bool done = far_call(f->p, q, &r, &back, 0);
+    FarPass x       = {0};
+    Pack in         = {.in = buf_str(&back)};
+    *frame          = 0;
+    if (done && r.b) {
+        far_pack_pass(&in, &x);
+        *frame = in.bad ? 0 : r.b;
+        *at    = *m;
+        at->x  = x.x;
+        at->y  = x.y;
+    }
     buf_free(&files);
     buf_free(&all);
-    return ok;
+    buf_free(&back);
+    return done && r.a;
+}
+
+/**
+ * Pass on what is dragged over a page from outside to that page, or to the frame of another process
+ * that it is over. The pages around such a frame do not get what is in the files.
+ * @param p (Page*)
+ * @param m (const MouseInfo*)
+ * @param phase (int) as in page_drag
+ * @param paths (const Str*)
+ * @param n (int)
+ * @param text (Str)
+ * @return (bool) it is taken
+ */
+bool far_drag(Page* p, const MouseInfo* m, int phase, const Str* paths, int n, Str text) {
+    enum { DEEP = 12 };
+
+    if (phase == 1) {
+        far_drag_over(p->far, NULL);
+        u32 frame;
+        MouseInfo at;
+        return drag_one(p->far, m, phase, paths, n, text, &frame, &at);
+    }
+    Far* f         = p->far;
+    MouseInfo here = *m;
+    bool took      = false;
+    engine_enter(p->b);
+    for (int i = 0; i < DEEP && f && !p->dead; i++) {
+        const bool framed = far_has_frames(top_of(f->p));
+        u32 frame;
+        MouseInfo at;
+        if (phase == 2)
+            f->acted = now_ms();
+        took = drag_one(f, &here, framed && phase == 2 ? 0 : phase, paths, n, text, &frame, &at);
+        if (!p->far)
+            break;
+        Far* in = frame ? far_under(f, frame, &here) : NULL;
+        if (in) {
+            f    = in;
+            here = at;
+            continue;
+        }
+        if (framed && phase == 2)
+            took = drag_one(f, &here, phase, paths, n, text, &frame, &at);
+        break;
+    }
+    if (p->far)
+        far_drag_over(p->far, f);
+    engine_leave(p->b);
+    return took;
 }
 
 /**
@@ -121,18 +182,21 @@ bool far_drag(Page* p, const MouseInfo* m, int phase, const Str* paths, int n, S
  * @param p (Page*)
  * @param q (const FmCall*)
  * @param bytes (Str)
+ * @param frame (u32*) gets the frame elsewhere that it is over
+ * @param at (Buf*) FarPass then
  * @return (bool)
  */
-bool far_dragged(Page* p, const FmCall* q, Str bytes) {
+bool far_dragged(Page* p, const FmCall* q, Str bytes, u32* frame, Buf* at) {
     Files all            = {0};
     const ptrdiff_t line = str_find_ch(bytes, '\n');
     const size_t n       = line > 0 ? (size_t)strtoull(bytes.p, NULL, 10) : 0;
     take(&bytes, (size_t)MAX(line, 0) + 1);
     files_read(take(&bytes, n), &all);
     const MouseInfo m = {.x = far_real(q->b), .y = far_real(q->c)};
-    const bool ok     = page_drag_files(p, &m, (int)q->a, all.p, (int)all.n, bytes);
+    const bool away   = q->a != 1 && away_drag(p, &m, frame, at);
+    const bool ok     = page_drag_files(p, &m, away ? 1 : (int)q->a, all.p, (int)all.n, bytes);
     vec_free(&all);
-    return ok;
+    return ok && !away;
 }
 
 /**
