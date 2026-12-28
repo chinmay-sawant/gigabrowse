@@ -633,6 +633,24 @@ static int first_only(SSL* s, int* alert, void* hellos) {
 }
 
 /**
+ * Check that signing out of a site closes its socket, and signing out of another does not.
+ * @param s (Srv*)
+ * @param n (Net*)
+ * @return (void)
+ */
+static void signed_out(Srv* s, Net* n) {
+    Got* g = start(n, WS("/echo"), NULL, 0, S("http://web-platform.test"));
+    CHECK(res_spin(n, &g->first, 5000) && g->open);
+    net_forget_site(n, S("example.org"));
+    ws_send(g->w, S("kept"), false);
+    CHECK(wait_msgs(n, g, 1) && !g->over);
+    net_forget_site(n, S("web-platform.test"));
+    CHECK(res_spin(n, &g->over, 5000));
+    CHECK(g->code == 1006 && !g->clean);
+    finish(g);
+}
+
+/**
  * Check that a socket whose connection fails says so while another one to the same server is open.
  * @param n (Net*)
  * @return (void)
@@ -715,6 +733,7 @@ int main(void) {
     server_messages(&s, n);
     broken_servers(&s, n);
     closes_and_refusals(&s, n);
+    signed_out(&s, n);
     second_fails(n);
     slow_consumer(&s, n);
     freeing(&s, n);

@@ -1133,6 +1133,13 @@ static void connection_forgotten(void) {
         CHECK(atomic_load(&S1.conns) - before == (i == 2) || !i);
         before = atomic_load(&S1.conns);
     }
+    const int open = atomic_load(&S1.open);
+    net_forget_site(n, u.host);
+    for (int k = 0; k < 200 && atomic_load(&S1.open) >= open; k++) {
+        net_poll(n);
+        os_sleep(10);
+    }
+    CHECK(atomic_load(&S1.open) < open);
     url_free(&u);
     net_free(n);
 }

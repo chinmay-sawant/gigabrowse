@@ -1311,7 +1311,8 @@ bool conns_of_site(Str key, Str site) {
 }
 
 /**
- * The same for one site: a server may have tied who the user is to an open connection.
+ * The same for one site, closing its sockets too: a server may have tied who the user is to an
+ * open connection.
  * @param n (Net*)
  * @param site (Str) registrable domain, or a host without one
  * @return (void)
@@ -1326,9 +1327,14 @@ void conns_forget_site(Net* n, Str site) {
             offer_forget(n->groups.ents[i].val);
             alt_forget(n->groups.ents[i].val);
         }
-    for (Conn* c = n->conns; c; c = c->next)
-        if (c->proto != P_WS && conns_of_site(c->g->key, site))
+    for (Conn* c = n->conns; c; c = c->next) {
+        if (!conns_of_site(c->g->key, site))
+            continue;
+        if (c->proto == P_WS)
+            conn_fail(c, "signed out of the site");
+        else
             c->retired = true;
+    }
 }
 
 /**
