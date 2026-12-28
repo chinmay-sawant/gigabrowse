@@ -21,7 +21,7 @@ static void chain_of(Cx* cx, Element* e, Chain* c) {
             if (c->e[i] == e)
                 return;
         c->e[c->n++] = e;
-        Str h        = sv_href(e);
+        Str h        = svg_href(e);
         Element* next =
             h.n && h.p[0] != '#'
                 ? sv_ref(cx, e,

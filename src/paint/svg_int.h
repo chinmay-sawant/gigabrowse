@@ -95,7 +95,6 @@ bool sv_spend(Cx* cx);
 bool sv_active(const Cx* cx, const Element* e);
 const ComputedStyle* sv_style(Cx* cx, Element* e, const ComputedStyle* parent);
 Element* sv_ref(Cx* cx, const Element* from, Str url);
-Str sv_href(const Element* e);
 bool sv_num(const char** p, const char* e, f32* out);
 int sv_nums(Str s, f32* out, int max);
 

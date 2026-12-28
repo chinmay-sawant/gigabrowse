@@ -117,11 +117,11 @@ const ComputedStyle* sv_style(Cx* cx, Element* e, const ComputedStyle* parent) {
 }
 
 /**
- * Return the trimmed href or xlink:href of an element, empty without one.
+ * Return the trimmed href or xlink:href of an element, a null string without one.
  * @param e (const Element*)
  * @return (Str)
  */
-Str sv_href(const Element* e) {
+Str svg_href(const Element* e) {
     const Attr* a = el_attr(e, A_href);
     if (!a)
         a = el_attr_ns(e, atom(ns_uri(NS_XLINK)), A_href);
@@ -1085,7 +1085,7 @@ bool sv_viewport(const Cx* cx, const Element* e, const ComputedStyle* cs, const 
  */
 Element* sv_use_target(Cx* cx, Element* use, const ComputedStyle* cs, Cx* in, Active* slot,
                        const ComputedStyle** tcs, Mat* m) {
-    Str href = sv_href(use);
+    Str href = svg_href(use);
     if (!href.n)
         return NULL;
     *in            = *cx;

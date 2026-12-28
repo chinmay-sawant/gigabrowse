@@ -1,3 +1,4 @@
+#include "internal.h"
 #include "svg_int.h"
 
 /**
@@ -72,122 +73,6 @@ Element* sv_mask_ref(Cx* cx, Element* e, const ComputedStyle* cs, bool* layers) 
 }
 
 /**
- * Resolve the colour stops of a gradient along len, hints as extra stops, in the arena.
- * @param cx (Cx*)
- * @param im (const CssImage*)
- * @param len (f32)
- * @param n (int*)
- * @return (GradStop*)
- */
-static GradStop* stops_of(Cx* cx, const CssImage* im, f32 len, int* n) {
-    int k    = im->nstops;
-    f32 *pos = arena_array(&cx->sh->a, f32, (size_t)k + 1), at = -INFINITY;
-    for (int i = 0; i < k; i++) {
-        pos[i] = !im->stops[i].has_pos ? NAN
-                 : len > 0             ? len_resolve(im->stops[i].pos, len) / len
-                                       : 0;
-        if (isnan(pos[i]) && (i == 0 || i == k - 1))
-            pos[i] = i ? 1 : 0;
-        if (!isnan(pos[i]))
-            at = pos[i] = MAX(pos[i], at);
-    }
-    for (int i = 1; i < k; i++)
-        if (isnan(pos[i])) {
-            int j = i;
-            while (isnan(pos[j]))
-                j++;
-            f32 a = pos[i - 1], b = pos[j];
-            for (int m = i; m < j; m++)
-                pos[m] = a + (b - a) * (f32)(m - i + 1) / (f32)(j - i + 1);
-        }
-    GradStop* r = arena_array(&cx->sh->a, GradStop, (size_t)k * 8 + 1);
-    *n          = 0;
-    for (int i = 0; i < k; i++) {
-        if (!im->stops[i].is_hint || i == 0 || i == k - 1) {
-            r[(*n)++] = (GradStop){pos[i], im->stops[i].c};
-            continue;
-        }
-        f32 a = pos[i - 1], b = pos[i + 1],
-            h   = b > a ? CLAMP((pos[i] - a) / (b - a), 0.001f, 0.999f) : 0.5f;
-        Color p = im->stops[i - 1].c, q = im->stops[i + 1].c;
-        for (int m = 1; m < 8; m++) {
-            f32 t = (f32)m / 8, c = powf(t, logf(0.5f) / logf(h));
-            r[(*n)++] = (GradStop){a + (b - a) * t,
-                                   {p.r + (q.r - p.r) * c, p.g + (q.g - p.g) * c,
-                                    p.b + (q.b - p.b) * c, p.a + (q.a - p.a) * c}};
-        }
-    }
-    return r;
-}
-
-/**
- * Return the paint of a CSS gradient w by h at the origin, transparent when it has no stops.
- * @param cx (Cx*)
- * @param im (const CssImage*)
- * @param w (f32)
- * @param h (f32)
- * @return (Paint)
- */
-static Paint gradient(Cx* cx, const CssImage* im, f32 w, f32 h) {
-    Paint p = paint_color((Color){0});
-    f32 len = 1, x = len_resolve(im->px, w), y = len_resolve(im->py, h);
-    if (im->nstops < 1)
-        return p;
-    p.repeat = im->repeat;
-    if (im->kind == IMG_LINEAR) {
-        f32 a = im->angle * (f32)M_PI / 180, dx = sinf(a), dy = -cosf(a);
-        if (im->to_corner) {
-            dx    = (f32)im->cx * h;
-            dy    = (f32)im->cy * w;
-            f32 l = hypotf(dx, dy);
-            if (l > 0) {
-                dx /= l;
-                dy /= l;
-            }
-        }
-        len    = fabsf(w * dx) + fabsf(h * dy);
-        p.kind = PAINT_LINEAR;
-        p.p0   = (Point){w / 2 - dx * len / 2, h / 2 - dy * len / 2};
-        p.p1   = (Point){w / 2 + dx * len / 2, h / 2 + dy * len / 2};
-    } else if (im->kind == IMG_RADIAL) {
-        f32 l = fabsf(x), r = fabsf(w - x), t = fabsf(y), b = fabsf(h - y), rx, ry;
-        bool closest = im->extent == 1 || im->extent == 2;
-        if (im->extent == 4) {
-            rx = len_resolve(im->rx, w);
-            ry = len_resolve(im->ry, h);
-        } else {
-            rx          = closest ? MIN(l, r) : MAX(l, r);
-            ry          = closest ? MIN(t, b) : MAX(t, b);
-            bool corner = im->extent == 0 || im->extent == 2;
-            if (im->shape)
-                rx = ry = corner ? hypotf(rx, ry) : closest ? MIN(rx, ry) : MAX(rx, ry);
-            else if (corner) {
-                rx *= sqrtf(2);
-                ry *= sqrtf(2);
-            }
-        }
-        rx     = MAX(rx, 1e-3f);
-        ry     = MAX(ry, 1e-3f);
-        len    = rx;
-        p.kind = PAINT_RADIAL;
-        p.r1   = 1;
-        p.xf   = (Mat){rx, 0, 0, ry, x, y};
-    } else {
-        p.kind = PAINT_CONIC;
-        p.p0   = (Point){x, y};
-        p.r0   = im->angle * (f32)M_PI / 180;
-    }
-    int n;
-    p.stops  = stops_of(cx, im, len, &n);
-    p.nstops = n;
-    if (n == 1) {
-        p.kind  = PAINT_COLOR;
-        p.color = p.stops[0].c;
-    }
-    return p;
-}
-
-/**
  * Return the box a layer is placed in; the padding and content boxes are the fill box.
  * @param cx (Cx*)
  * @param e (Element*)
@@ -197,6 +82,25 @@ static Paint gradient(Cx* cx, const CssImage* im, f32 w, f32 h) {
  */
 static Rect layer_box(Cx* cx, Element* e, const ComputedStyle* cs, u8 box) {
     return sv_ref_box(cx, e, cs, box == 6 ? 6 : box == 0 || box == 5 ? 5 : 4);
+}
+
+/**
+ * Tell whether an image repeats along an axis, and spread the whole ones that fit for "space".
+ * @param how (int) BgLayer.repeat_x or repeat_y
+ * @param from (f32) where the box begins
+ * @param room (f32) its size
+ * @param size (f32) of the image
+ * @param at (f32*) where the first one begins
+ * @param step (f32*) from one to the next
+ * @return (bool)
+ */
+static bool repeats(int how, f32 from, f32 room, f32 size, f32* at, f32* step) {
+    const f32 k = floorf(room / size);
+    if (how != 2 || k < 2)
+        return how == 0 || how == 3;
+    *at   = from;
+    *step = size + (room - k * size) / (k - 1);
+    return true;
 }
 
 /**
@@ -237,25 +141,10 @@ static void image_layer(Cx* cx, Element* e, const ComputedStyle* cs, const BgLay
     if (l->repeat_y == 3)
         h = o.h / MAX(roundf(o.h / h), 1);
     f32 x = o.x + len_resolve(l->pos_x, o.w - w), y = o.y + len_resolve(l->pos_y, o.h - h), sx = w,
-        sy  = h;
-    bool tx = l->repeat_x == 0 || l->repeat_x == 3, ty = l->repeat_y == 0 || l->repeat_y == 3;
-    if (l->repeat_x == 2) {
-        f32 k = floorf(o.w / w);
-        if (k >= 2) {
-            tx = true;
-            x  = o.x;
-            sx = w + (o.w - k * w) / (k - 1);
-        }
-    }
-    if (l->repeat_y == 2) {
-        f32 k = floorf(o.h / h);
-        if (k >= 2) {
-            ty = true;
-            y  = o.y;
-            sy = h + (o.h - k * h) / (k - 1);
-        }
-    }
-    Mat dev = mat_mul(cx->base, cx->m);
+        sy        = h;
+    const bool tx = repeats(l->repeat_x, o.x, o.w, w, &x, &sx),
+               ty = repeats(l->repeat_y, o.y, o.h, h, &y, &sy);
+    Mat dev       = mat_mul(cx->base, cx->m);
     f32 kx = hypotf(dev.a, dev.b), ky = hypotf(dev.c, dev.d), pw = CLAMP(roundf(sx * kx), 1, 4096),
         ph     = CLAMP(roundf(sy * ky), 1, 4096);
     Rect cover = {tx ? clip.x : x, ty ? clip.y : y, tx ? clip.w : w, ty ? clip.h : h};
@@ -271,10 +160,8 @@ static void image_layer(Cx* cx, Element* e, const ComputedStyle* cs, const BgLay
         if (im)
             canvas_draw_image(tc, im, (Rect){0, 0, (f32)im->w, (f32)im->h}, (Rect){0, 0, w, h},
                               true);
-    } else {
-        p = gradient(cx, &l->img, w, h);
+    } else if (pt_gradient(&l->img, w, h, &cx->sh->a, &p))
         canvas_fill_rect(tc, (Rect){0, 0, w, h}, &p);
-    }
     canvas_free(tc);
     surface_freeze(s);
     p = (Paint){.kind   = PAINT_IMAGE,

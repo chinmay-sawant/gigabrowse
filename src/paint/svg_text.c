@@ -301,7 +301,7 @@ static void collect(Collect* c, Element* e, const ComputedStyle* cs, int up, Ele
             continue;
         Element* kp = path;
         if (tp) {
-            kp = sv_ref(c->cx, k, sv_href(k));
+            kp = sv_ref(c->cx, k, svg_href(k));
             if (!kp || !sv_is_shape(kp))
                 continue;
         }

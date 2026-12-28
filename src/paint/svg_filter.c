@@ -524,7 +524,7 @@ static Surface* fe_drop_shadow(FE* f, const Element* p, const ComputedStyle* cs,
         for (int x = 0; x < r->w; x++) {
             u32 a = q[x] >> 24;
             q[x]  = mul255(col >> 24, a) << 24 | mul255(col >> 16 & 255, a) << 16 |
-                   mul255(col >> 8 & 255, a) << 8 | mul255(col & 255, a);
+                    mul255(col >> 8 & 255, a) << 8 | mul255(col & 255, a);
         }
     }
     draw_on(r, in, BLEND_SRC_OVER);
@@ -1229,7 +1229,7 @@ static Surface* fe_tile(FE* f, const Surface* in, IR src, IR sub) {
  */
 static Surface* fe_image(FE* f, Element* p, const ComputedStyle* cs, IR sub) {
     Surface* r = fresh(f->cx, f->w, f->h);
-    Str href   = sv_href(p);
+    Str href   = svg_href(p);
     if (!r || !href.n)
         return r;
     Cx in       = *f->cx;

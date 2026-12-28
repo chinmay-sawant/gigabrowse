@@ -271,7 +271,7 @@ bool sv_image_rect(const Cx* cx, Element* e, const ComputedStyle* cs, Rect* out)
     if (e->tag == T_image && (isnan(r.w) || isnan(r.h))) {
         f32 w, h;
         Cx in = *cx;
-        if (!sv_image_size(&in, cs, sv_href(e), &w, &h))
+        if (!sv_image_size(&in, cs, svg_href(e), &w, &h))
             return false;
         if (isnan(r.w) && isnan(r.h)) {
             r.w = w;
@@ -295,14 +295,14 @@ bool sv_image_rect(const Cx* cx, Element* e, const ComputedStyle* cs, Rect* out)
 void sv_image_paint(Cx* cx, Element* e, const ComputedStyle* cs) {
     Rect r;
     f32 w, h;
-    if (!sv_image_rect(cx, e, cs, &r) || !sv_image_size(cx, cs, sv_href(e), &w, &h))
+    if (!sv_image_rect(cx, e, cs, &r) || !sv_image_size(cx, cs, svg_href(e), &w, &h))
         return;
     bool slice;
     const Str fit = el_get(e, A_preserveAspectRatio);
     Mat m   = mat_mul(mat_translate(r.x, r.y), sv_fit((Rect){0, 0, w, h}, fit, r.w, r.h, &slice)),
         dev = mat_mul(mat_mul(cx->base, cx->m), m);
     Surface* s =
-        sv_image(cx, cs, sv_href(e), w * hypotf(dev.a, dev.b), h * hypotf(dev.c, dev.d), &w, &h);
+        sv_image(cx, cs, svg_href(e), w * hypotf(dev.a, dev.b), h * hypotf(dev.c, dev.d), &w, &h);
     if (!s)
         return;
     canvas_save(cx->c);

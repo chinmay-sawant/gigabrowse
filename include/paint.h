@@ -94,6 +94,7 @@ void hit_test_all(Layout* l, f32 page_x, f32 page_y, void (*cb)(void*, Element*)
 bool paint_scrollbar(Box* b, int axis, Rect* track, Rect* thumb, bool* classic);
 void svg_paint(Element* svg, StyleEngine* se, FontSet* fs, Canvas* c, Rect viewport);
 bool svg_size(Element* svg, ReplacedInfo* out);
+Str svg_href(const Element* e);
 Surface* svg_render_image(Str source, f32 w, f32 h, f32 scale);
 bool svg_image_size(Str source, ReplacedInfo* out);
 
