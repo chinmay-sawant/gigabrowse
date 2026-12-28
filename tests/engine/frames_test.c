@@ -233,33 +233,39 @@ static void test_questions(Page* p) {
 }
 
 /**
- * A card field in a frame of another site is one that the user is asked about, also when the frame
- * has a process of its own.
+ * A saved card goes into the fields of a frame of another site, not to the page around it.
  * @param p (Page*)
  * @return (void)
  */
 static void test_card(Page* p) {
-    char code[200];
-    snprintf(code, sizeof code, "heard.length = 0; f.src = 'http://b.localhost:%d/pay'; 1",
-             srv_port);
-    Buf b = {0};
-    page_eval(p, str_c(code), &b);
-    buf_free(&b);
-    CHECK(gives(p, "'' + heard", "ready"));
-    page_focus(p, true);
+    static const Str card[FILL__N] = {[FILL_CARD_NUMBER] = S("4111111111111111")};
+    Buf b                          = {0};
+    FillSpot spot                  = {0};
+    page_eval(p,
+              S("heard.length = 0; f.contentWindow.postMessage(`document.body.innerHTML = '<input "
+                "id=cc autocomplete=cc-number style=\"position:absolute;left:0;top:0;width:90px;"
+                "height:90px\">'; say('made')`, '*')"),
+              &b);
+    CHECK(gives(p, "'' + heard", "made"));
+    Surface* seen = surface_new(400, 300);
     page_settle(p);
-    const MouseInfo m = {.x = 40, .y = 10, .button = 0};
-    FillSpot s        = {0};
+    page_paint(p, seen);
+    surface_free(seen);
+    const MouseInfo m = {.x = 60, .y = 60, .button = 0, .buttons = 1, .detail = 1};
     bool found        = false;
     for (int i = 0; i < 300 && !found; i++) {
         if (i % 50 == 0) {
             page_mouse_button(p, &m, true);
-            page_mouse_button(p, &m, false);
+            page_mouse_button(p, &(MouseInfo){.x = 60, .y = 60, .detail = 1}, false);
         }
         run_for(p, 10);
-        found = page_fill_at(p, &s);
+        found = page_fill_at(p, &spot);
     }
-    CHECK(found && s.card && !s.barred && s.foreign);
+    CHECK(found && !spot.barred && spot.card && spot.foreign);
+    CHECK(page_fill(p, &spot, card) == 1);
+    page_eval(p, S("heard.length = 0; f.contentWindow.postMessage('say(cc.value)', '*')"), &b);
+    CHECK(gives(p, "'' + heard", "4111111111111111"));
+    buf_free(&b);
 }
 
 /**
@@ -306,6 +312,7 @@ int main(int argc, char** argv) {
     Page* p = open_top(b);
     test_pictures(p);
     test_questions(p);
+    test_card(p);
     test_apart(p);
     test_card(p);
     page_free(p);

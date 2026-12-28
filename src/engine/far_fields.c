@@ -182,6 +182,9 @@ bool far_code_paste(Page* p, const LoginSpot* s, Str code, Str whole) {
 int far_fill(Page* p, const FillSpot* s, const Str values[FILL__N]) {
     Buf b      = {0};
     FmResult r = {0};
+    p          = far_typing(p);
+    if (!memchr(s->origin, 0, sizeof s->origin) || !far_speaks_for(p->far->pr, str_c(s->origin)))
+        return 0;
     put_all(&(Str){(const char*)s, sizeof *s}, 1, &b);
     put_all(values, FILL__N, &b);
     far_call(p, (FmCall){.what = FAR_FILL, .text = buf_str(&b)}, &r, NULL, 0);
