@@ -45,17 +45,30 @@ App* dev_context_of(DevCall* c) {
  * @return (void)
  */
 static void create(DevCall* c) {
-    if (json_text(c->p, "proxyServer").n) {
-        dev_fail(c, "Proxies are not supported");
+    const Str proxy = json_text(c->p, "proxyServer");
+    if (proxy.n && (proxy.n >= sizeof app.prof.set.proxy || !net_proxy_ok(proxy))) {
+        dev_fail(c, "The proxy must be http://host:port or socks5://host:port");
         return;
     }
-    const App* a = context_new();
+    App* a = context_new();
     if (!a) {
         dev_fail(c, "Too many browser contexts");
         return;
     }
+    if (proxy.n && !net_set_proxy_past(browser_net(a->b), json_text(c->p, "proxyBypassList"))) {
+        context_end(a);
+        dev_fail(c,
+                 "proxyBypassList can have <local> and names with *, http://, https:// and a port");
+        return;
+    }
     if (json_true(c->p, "disposeOnDetach"))
         vec_push(&g_bound, (Bound){c->s->client->serial, a->context});
+    if (c->s->client->own_certs)
+        net_own_certs(browser_net(a->b), true);
+    if (proxy.n) {
+        proxy_choose(&a->prof.set, 0, proxy);
+        net_set_proxy(browser_net(a->b), proxy);
+    }
     Buf id = {0};
     dev_context_id(a->context, &id);
     dev_put(&c->out, "{'browserContextId':%s}", buf_str(&id));

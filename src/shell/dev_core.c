@@ -431,8 +431,9 @@ static void run_call(DevCall* c, Str method) {
     const DevMethod* m = method_of(method);
     const int serial   = c->s->serial;
     bool to_browser    = str_starts(method, S("Target.")) || str_starts(method, S("Browser.")) ||
-                      str_starts(method, S("Storage.")) ||
-                      str_eq(method, S("Runtime.runIfWaitingForDebugger"));
+                         str_starts(method, S("Storage.")) ||
+                         str_eq(method, S("Security.setIgnoreCertificateErrors")) ||
+                         str_eq(method, S("Runtime.runIfWaitingForDebugger"));
     if (c->s->kind != DEV_BROWSER)
         c->t = dev_tab(c->s->tab);
     if (c->t)

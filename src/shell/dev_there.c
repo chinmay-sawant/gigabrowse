@@ -120,10 +120,7 @@ void dev_pack_lit(Pack* p, DevLit* l) {
         DevMark* m = &l->marks[i];
         PACK_NUM(p, m->kind, MARK_STOP);
         PACK_NUM(p, m->n, INT32_MAX);
-        m->r.x = pack_f32(p, m->r.x);
-        m->r.y = pack_f32(p, m->r.y);
-        m->r.w = pack_f32(p, m->r.w);
-        m->r.h = pack_f32(p, m->r.h);
+        pack_rect(p, &m->r);
     }
 }
 

@@ -5,7 +5,7 @@
 
 enum { TEXT_MAX = 20000, PROPS_MAX = 100000, PREVIEW_MAX = 5, PREVIEW_LIST = 100, STACK_MAX = 10 };
 
-enum { VALUES_MAX = 200000 };
+enum { ARGS_MAX = 20000, VALUES_MAX = 200000 };
 
 #define ANSWER_MAX ((size_t)64 << 20)
 
@@ -824,7 +824,7 @@ static void call_in(Web* w, JSContext* cx, void* ud) {
     const Job* j = ud;
     Buf b        = {0};
     dev_put(&b, "(%r\n)", json_text(j->c->p, "functionDeclaration"));
-    JSValue f = js_eval(cx, buf_str(&b), S(""), 1, JS_EVAL_SCRIPT), argv[64];
+    JSValue f = js_eval(cx, buf_str(&b), S(""), 1, JS_EVAL_SCRIPT);
     buf_free(&b);
     int argc         = 0;
     const Json* list = json_get(j->c->p, "arguments");
@@ -832,7 +832,15 @@ static void call_in(Web* w, JSContext* cx, void* ud) {
         dev_fail(j->c, "Given expression does not evaluate to a function");
         return;
     }
-    for (const Json* a = list ? list->child : NULL; a && argc < 64; a = a->next) {
+    int most = 0;
+    for (const Json* a = list ? list->child : NULL; a; a = a->next)
+        most++;
+    if (most > ARGS_MAX) {
+        dev_fail(j->c, "Too many arguments");
+        return;
+    }
+    JSValue argv[most + 1];
+    for (const Json* a = list ? list->child : NULL; a; a = a->next) {
         argv[argc] = dev_argument(cx, j->ctx.tab, a);
         if (js_is_exception(argv[argc])) {
             Arena ar    = {0};

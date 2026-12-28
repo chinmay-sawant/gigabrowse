@@ -37,6 +37,18 @@ static void move_to(Page* p, const MouseInfo* m, bool anyway) {
 }
 
 /**
+ * Tell whether a tool leads the drags of a tab: one that begins waits for what the tool says.
+ * @param tab (int)
+ * @return (bool)
+ */
+static bool drags_held(int tab) {
+    EACH_SESSION(s)
+    if (s->tab == tab && s->drags)
+        return true;
+    return false;
+}
+
+/**
  * Input.dispatchMouseEvent.
  * @param c (DevCall*)
  * @return (void)
@@ -61,6 +73,7 @@ static void mouse(DevCall* c) {
         if (str_eq(button, str_c(names[i])))
             m.button = i;
     if (str_eq(type, S("mouseMoved"))) {
+        m.detail = drags_held(c->t->id) ? MOUSE_DRAG_HELD : 0;
         move_to(p, &m, true);
         if (!page_is_far(p))
             dev_drags_look(c->t);
@@ -142,6 +155,7 @@ static void drag(DevCall* c) {
         PG(page_key(c->t->page, &k, true); page_edit_command(c->t->page, "cancelOperation"));
         return;
     }
+    m.detail = str_eq(type, S("dragEnter")) ? MOUSE_DRAG_ENTERS : 0;
     move_to(c->t->page, &m, true);
     if (str_eq(type, S("drop"))) {
         m.buttons = 0;

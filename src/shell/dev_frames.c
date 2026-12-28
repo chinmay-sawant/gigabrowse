@@ -260,11 +260,13 @@ static void navigated(Tab* t, Page* p) {
 
 /**
  * DocumentHooks.frame: tell tools of a frame that came or goes.
+ * @param ud (void*) Browser
  * @param p (Page*)
  * @param what (FrameChange)
  * @return (void)
  */
-void dev_frame_is(Page* p, FrameChange what) {
+void dev_frame_is(void* ud, Page* p, FrameChange what) {
+    UNUSED(ud);
     Tab* t = dev.on ? dev_tab_of(p) : NULL;
     Buf b = {0}, id = {0}, up = {0};
     if (!t)

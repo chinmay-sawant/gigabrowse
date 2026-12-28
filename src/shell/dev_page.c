@@ -440,14 +440,15 @@ static void log_enable(DevCall* c) { c->s->on |= DEV_LOG; }
 static void log_disable(DevCall* c) { c->s->on &= ~(u32)DEV_LOG; }
 
 /**
- * Security.setIgnoreCertificateErrors: for servers on this computer, and only in a context that a
- * tool has made.
+ * Security.setIgnoreCertificateErrors: only for contexts that a tool has made.
  * @param c (DevCall*)
  * @return (void)
  */
 static void any_certificate(DevCall* c) {
     const bool on = json_true(c->p, "ignore");
-    if (c->t->win->owner->context)
+    if (!c->t)
+        c->s->client->own_certs = on;
+    else if (c->t->win->owner->context)
         net_own_certs(browser_net(tab_browser(c->t)), on);
     else if (on)
         dev_fail(c, "Certificates are always checked outside of browser contexts");

@@ -315,6 +315,14 @@ static void put_node(AxWalk* w, Node* n, const Node* up) {
         dev_put(w->out, ",'parentId':'%d'", dev_node_id((Node*)up));
     if (!passed) {
         put_value(w->out, "name", "computedString", buf_str(&name));
+        if (n->type == NODE_DOCUMENT) {
+            int k = 0;
+            buf_puts(w->out, S(",\"properties\":["));
+            put_flag(w->out, &k, "focusable", true);
+            if (!page_focused(w->p))
+                put_flag(w->out, &k, "focused", true);
+            buf_putc(w->out, ']');
+        }
         if (is_el(n)) {
             name.n = 0;
             aria_description(as_el(n), &name);

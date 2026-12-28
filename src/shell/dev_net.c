@@ -32,6 +32,8 @@ typedef struct Asked {
     Headers head;
     bool auth;
     char* logs;
+    char* proxy;
+    bool offline;
     bool held;
     int session;
 } Asked;
@@ -62,7 +64,7 @@ static Net* net_of(int tab) {
  * @return (void)
  */
 static void let_go(Asked* a) {
-    NetTap q = {.stage = TAP_SEND};
+    NetTap q = {.stage = TAP_SEND, .cancel = a->offline};
     Net* n   = a->held ? net_of(a->tab) : NULL;
     a->held  = false;
     if (n)
@@ -99,6 +101,7 @@ static void drop(size_t i) {
     free(a->who);
     free(a->method);
     free(a->logs);
+    free(a->proxy);
     headers_free(&a->head);
     first_free(a);
     vec_remove(&asked, i);
@@ -357,10 +360,7 @@ static bool is_blocked(const DevSession* s, Str url) {
  */
 static void add_headers(Asked* a, const Tab* t, NetTap* q) {
     Str agent, languages;
-    if (dev_acts_send(t->id, &agent, &languages)) {
-        q->cancel = true;
-        a->why    = "net::ERR_INTERNET_DISCONNECTED";
-    }
+    a->offline = dev_acts_send(t->id, &agent, &languages);
     if (agent.n)
         header_edit(&q->send, HEADER_SET, S("User-Agent"), agent);
     if (languages.n)
@@ -651,7 +651,7 @@ static void asks_tool(Asked* a, Page* p, NetTap* q) {
  */
 static void asks_password(Asked* a, Page* p, NetTap* q) {
     Str how = q->headers ? headers_get(q->headers, S("WWW-Authenticate")) : S("");
-    if (q->status != 401 || !how.n)
+    if (!q->proxy && (q->status != 401 || !how.n))
         return;
     EACH_SESSION(s) {
         if (s->tab != a->tab || !s->auths || a->held)
@@ -662,17 +662,23 @@ static void asks_password(Asked* a, Page* p, NetTap* q) {
             const Str rest = str_sub(how, (size_t)at + 7, how.n);
             buf_puts(&realm, str_sub(rest, 0, (size_t)MAX(str_find_ch(rest, '"'), 0)));
         }
-        url_origin(q->url, &origin);
+        if (q->proxy)
+            buf_puts(&origin, str_c(q->proxy));
+        else
+            url_origin(q->url, &origin);
         put_frame(a, p, &frame);
         dev_put(&b, "{'requestId':'i%f','request':{'url':%s,'method':%z,'headers':{}},", (f64)a->id,
                 q->url->href, a->method ? a->method : "GET");
         dev_put(&b,
-                "'frameId':%s,'resourceType':%z,'authChallenge':{'source':'Server','origin':%s,"
+                "'frameId':%s,'resourceType':%z,'authChallenge':{'source':%z,'origin':%s,"
                 "'scheme':%z,'realm':%s}}",
-                buf_str(&frame), a->type, buf_str(&origin),
-                str_ieq(str_cut(how, 5), S("basic")) ? "basic" : "digest", buf_str(&realm));
+                buf_str(&frame), a->type, q->proxy ? "Proxy" : "Server", buf_str(&origin),
+                q->proxy || str_ieq(str_cut(how, 5), S("basic")) ? "basic" : "digest",
+                buf_str(&realm));
         a->held = a->auth = q->hold = true;
         a->session                  = s->serial;
+        free(a->proxy);
+        a->proxy = q->proxy ? str_dupz(str_c(q->proxy)) : NULL;
         dev_emit_to(s, "Fetch.authRequired", buf_str(&b));
         buf_free(&b);
         buf_free(&frame);
@@ -694,6 +700,19 @@ void dev_net_leave(DevSession* s) {
     for (size_t i = 0; i < asked.n; i++)
         if (asked.p[i].held && asked.p[i].session == s->serial)
             let_go(&asked.p[i]);
+}
+
+/**
+ * Stop a request where there is no network, unless a tool may still answer it.
+ * @param a (Asked*)
+ * @param q (NetTap*)
+ * @return (void)
+ */
+static void stop_offline(Asked* a, NetTap* q) {
+    if (!a->offline || q->hold)
+        return;
+    q->cancel = true;
+    a->why    = "net::ERR_INTERNET_DISCONNECTED";
 }
 
 /**
@@ -788,7 +807,7 @@ static bool watched(int tab) {
 void dev_net_tap(Tab* t, Page* p, NetTap* q) {
     const bool waits = q->stage == TAP_SEND && q->mode == MODE_NAVIGATE && dev_waiting(t->id) &&
                        !page_asking_frame();
-    const bool page = q->mode == MODE_NAVIGATE && watched(t->id);
+    const bool page  = q->mode == MODE_NAVIGATE && watched(t->id);
     if (!waits && !page && !dev_wants(t->id, DEV_NETWORK) && !decided(t->id))
         return;
     size_t i = asked.n;
@@ -806,7 +825,9 @@ void dev_net_tap(Tab* t, Page* p, NetTap* q) {
     }
     if (q->stage == TAP_SEND && a->logs) {
         add_headers(a, t, q);
-        header_edit(&q->send, HEADER_SET, S("Authorization"), str_c(a->logs));
+        stop_offline(a, q);
+        if (*a->logs)
+            header_edit(&q->send, HEADER_SET, S("Authorization"), str_c(a->logs));
         q->ask_done = q->ask_body = true;
         set_z(&a->logs, S(""));
         free(a->logs);
@@ -814,6 +835,7 @@ void dev_net_tap(Tab* t, Page* p, NetTap* q) {
     } else if (q->stage == TAP_SEND) {
         sends(a, t, p, q);
         asks_tool(a, p, q);
+        stop_offline(a, q);
     } else {
         came(a, p, q);
     }
@@ -855,6 +877,7 @@ void dev_net_release(int tab) {
         if (t && t->page && (dev_wants(tab, DEV_NETWORK) || decided(tab))) {
             sends(a, t, t->page, &q);
             asks_tool(a, t->page, &q);
+            stop_offline(a, &q);
         }
         Net* n = net_of(tab);
         if (n && !q.hold)
@@ -1268,7 +1291,9 @@ static void store_cookie(DevCall* c, const Json* k, bool gone) {
         buf_puts(&at, str_c(c->t->url));
     Url u;
     bool ok = url_parse(buf_str(&at), NULL, &u);
-    if (ok && header_value_ok(value) && header_name_ok(name)) {
+    if (ok && !str_starts(u.scheme, S("http")))
+        dev_fail(c, "At least one of the url and domain needs to be specified");
+    else if (ok && header_value_ok(value) && header_name_ok(name)) {
         buf_printf(&line, STR_FMT "=" STR_FMT "; Path=" STR_FMT, STR_ARG(name), STR_ARG(value),
                    STR_ARG(path.n ? path : S("/")));
         put_attributes(k, gone, u.scheme, &line);
@@ -1430,6 +1455,9 @@ static void go_on(DevCall* c) {
     q.body = buf_str(&body);
     buf_puts(&q.to, json_text(c->p, "url"));
     change_headers(c, h, &q);
+    Asked* a = held_by(c);
+    if (a)
+        stop_offline(a, &q);
     decide(c, &q, NULL);
     buf_free(&body);
 }
@@ -1449,8 +1477,11 @@ static void with_auth(DevCall* c) {
         buf_puts(&coded, S("Basic "));
         base64_put(buf_str(&b), &coded);
         Asked* a = held_by(c);
+        if (a && a->auth && a->proxy)
+            net_proxy_login(browser_net(tab_browser(c->t)), str_c(a->proxy),
+                            json_text(r, "username"), json_text(r, "password"));
         if (a && a->auth)
-            set_z(&a->logs, buf_str(&coded));
+            set_z(&a->logs, a->proxy ? S("") : buf_str(&coded));
         q.again = true;
     }
     decide(c, &q, NULL);
@@ -1506,10 +1537,16 @@ static void fulfill(DevCall* c) {
             headers_add(&h, json_text(e, "name"), json_text(e, "value"));
     if (status < 200 || status > 599)
         dev_fail(c, "Invalid http status code");
+    else if (!header_value_ok(json_text(c->p, "responsePhrase")))
+        dev_fail(c, "Invalid http status phrase");
     else if (!base64_decode_forgiving(json_text(c->p, "body"), &body))
         dev_fail(c, "The body is not base64");
     else
-        decide(c, &q, &(NetFill){.status = status, .headers = &h, .body = buf_str(&body)});
+        decide(c, &q,
+               &(NetFill){.status  = status,
+                          .reason  = json_text(c->p, "responsePhrase"),
+                          .headers = &h,
+                          .body    = buf_str(&body)});
     headers_free(&h);
     buf_free(&body);
 }

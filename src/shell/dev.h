@@ -8,7 +8,7 @@
 
 void dev_watch(Browser* b, Page* p, DocPhase phase, u32 doc, Str url);
 void dev_tap(Browser* b, NetTap* q);
-void dev_frame_is(Page* p, FrameChange what);
+void dev_frame_is(void* ud, Page* p, FrameChange what);
 void dev_nav_over(Page* p, bool saved);
 bool dev_choose(Page* p, Element* input);
 void dev_drags_look(const Tab* t);
@@ -140,6 +140,7 @@ struct DevClient {
     void (*send)(void* ud, Str json);
     void* ud;
     bool ours;
+    bool own_certs;
     VEC(DevSession*) sessions;
     bool gone;
 };
@@ -488,6 +489,4 @@ bool dev_debug_busy(void);
 void dev_break_unstick(DevSession* s, Str id);
 void dev_debug_forget(const JSRuntime* rt);
 void dev_debug_leave(void);
-int dev_script_frame(JSValue fn);
-bool dev_paused_eval(DevCall* c);
 #endif
