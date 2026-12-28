@@ -336,7 +336,10 @@ static void test_button(Ext* e) {
     visit(A, "/p");
     CHECK(!rect_empty(w->g.exts[0]));
     CHECK_STR(ext_title(e, front()->id), S("Press"));
+    win_command(w, CMD_FIND);
+    CHECK(w->find_open);
     ext_button_run(w, e);
+    CHECK(!w->find_open);
     CHECK(w->peek && !strcmp(w->peek->popup, e->id));
     EVAL("document.title + document.body.dataset.ran", "Pop1");
     const f64 end = now_ms() + 4000;

@@ -238,6 +238,7 @@ void ext_button_run(Win* w, Ext* e) {
         for (int i = 0; ext_nth(i); i++)
             if (ext_nth(i) == e)
                 p->popup_at = rect_empty(w->g.exts[i]) ? EXT_BUTTONS : i;
+        find_close(w);
         peek_show(w, p);
     }
     buf_free(&url);
