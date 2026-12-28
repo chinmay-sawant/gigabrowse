@@ -2,6 +2,7 @@
 #include "js.h"
 #include "net.h"
 #include "../test.h"
+#include <limits.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <pthread.h>
@@ -256,7 +257,7 @@ static void* serve(void* arg) {
         const char* had = strstr(in, "a=1") ? "again" : "first";
         const int len   = snprintf(out, sizeof out,
                                    "HTTP/1.1 200 OK\r\nSet-Cookie: a=1; Max-Age=1000\r\n"
-                                     "Content-Length: 5\r\nConnection: close\r\n\r\n%s",
+                                   "Content-Length: 5\r\nConnection: close\r\n\r\n%s",
                                    had);
         if (write(s, out, (size_t)len) != len)
             break;
@@ -327,7 +328,7 @@ int main(int argc, char** argv) {
                                    {SB_NETWORK, &protocol, run_network, NULL}};
     if (argc == 2 && !strncmp(argv[1], "--sandbox", 9))
         return sandbox_child_main(argc, argv, works, ARRAY_LEN(works));
-    char line[2100], folder[] = "/tmp/test_work.XXXXXX", store[1024];
+    char line[2100], folder[] = "/tmp/test_work.XXXXXX", store[PATH_MAX];
     CHECK(use_own_copy(argv[0]));
     CHECK(mkdtemp(folder) && realpath(folder, store));
     if (argc > 1)
