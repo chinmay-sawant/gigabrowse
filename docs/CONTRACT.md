@@ -1,12 +1,12 @@
-# Contributing
+# Code rules
 
-Rules for anyone who changes the code.
+Rules for anyone who changes the code. How to send a change is in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Ground rules
 
 - C17 (C++ is tolerated). The only third-party library is OpenSSL. System C frameworks only in `src/shell`. Never copy code from other engines; write from the specs.
 - **LANGUAGE RULE: everything is C or C++.** No `.js .mjs .ts .css .html .svg .xml .py .sh .inc` files (`third_party/` and `build/` excepted), and nothing of the browser written in a web language inside C strings: built-in styles and pages are C data and calls. The build stops otherwise.
-- Besides code there are only the Makefile, `LICENSE`, `NOTICE`, `README.md`, `docs/*.md` and the pictures in `assets/`.
+- Besides code there are only the Makefile, `LICENSE`, `NOTICE`, `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/*.md`, the pictures in `assets/` and the files that GitHub reads from `.github/`.
 - Tests give web content to the browser from C string literals or DOM calls, not fixture files. Generators are C programs in `tools/`.
 
 ## Layout
