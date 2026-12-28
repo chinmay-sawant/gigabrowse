@@ -1047,6 +1047,7 @@ struct Win {
     f32 wheel_zoom;
     Focus focus;
     Omnibox omni;
+    int searching;
     bool find_open;
     TextField find;
     int find_n, find_i;

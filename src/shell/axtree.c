@@ -451,10 +451,10 @@ static const char* site_role(int item) {
  * @return (const char*)
  */
 static const char* group_role(int i) {
-    static const char* const groups[G__N] = {
-        [G_BAR] = "AXToolbar",   [G_PINS] = "AXTabGroup",     [G_TABS] = "AXTabGroup",
-        [G_FAVS] = "AXTabGroup", [G_SPACES] = "AXRadioGroup", [G_ROWS] = "AXList",
-        [G_SWITCH] = "AXList"};
+    static const char* const groups[G__N] = {[G_BAR] = "AXToolbar",       [G_PINS] = "AXTabGroup",
+                                             [G_TABS] = "AXTabGroup",     [G_FAVS] = "AXTabGroup",
+                                             [G_SPACES] = "AXRadioGroup", [G_ROWS] = "AXList",
+                                             [G_SWITCH] = "AXList"};
     return groups[i] ? groups[i] : "AXGroup";
 }
 
@@ -590,7 +590,7 @@ static void name_row(Win* w, int i, Buf* b) {
         buf_puts(b, tr_text(S(", command")));
         break;
     case SUG_SITE:
-        buf_printf(b, tr(", search %s"), searches_at(s->tab) ? searches_at(s->tab)->name : "");
+        buf_printf(b, tr(", search %s"), engine_name(s->tab));
         break;
     case SUG_FOLDER:
         buf_puts(b, s->tab > 0 ? tr_text(S(", folder")) : S(""));

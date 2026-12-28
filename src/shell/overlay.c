@@ -1,4 +1,5 @@
 #include "kit.h"
+#include "window_priv.h"
 #include "palette.h"
 
 #define CARD_W 640.f
@@ -24,6 +25,7 @@ static void layout_card(Win* w, Geom* g) {
     g->addr      = (Rect){g->card.x, y, cw, CARD_FIELD};
     g->addr_text = (Rect){g->card.x + 50, y, cw - 50 - 18, CARD_FIELD};
     g->sug_row   = CARD_ROW;
+    bar_search_place(w, g);
     if (w->omni.open)
         g->sug = (Rect){g->card.x, y + CARD_FIELD, cw, rows};
 }
@@ -164,8 +166,10 @@ void paint_command_card(Win* w, Canvas* c, const Theme* t, f64 now) {
                : f && f->text.n && kind == SUG_CMD ? IC_COMMAND
                                                    : IC_SEARCH;
     ui_icon(c, ic, g->card.x + 27, g->addr.y + CARD_FIELD / 2, 18, t->dim);
-    if (f)
-        paint_text_field(w, c, t, f, g->addr_text, true, hints[w->bar], now);
+    if (f) {
+        bar_search_paint(w, c, t);
+        paint_text_field(w, c, t, f, g->addr_text, true, w->searching ? NULL : hints[w->bar], now);
+    }
     if (rect_empty(g->sug))
         return;
     Paint p = paint_color(t->card_edge);

@@ -244,7 +244,7 @@ static bool is_bare_scheme(Str s) {
 static bool source_url(Str address, int engine, Buf* url) {
     Buf inner = {0};
     bool ok   = omni_classify(address, engine, &inner) == OMNI_URL &&
-              !str_starts(buf_str(&inner), S("view-source:"));
+                !str_starts(buf_str(&inner), S("view-source:"));
     if (ok) {
         buf_puts(url, S("view-source:"));
         buf_puts(url, buf_str(&inner));
@@ -618,7 +618,7 @@ static void suggest_typed(Omnibox* o, Profile* p, Str q) {
     const int site = searches_typed(q, &words);
     if (site >= 0) {
         add(o, 0, SUG_SITE, words, buf_str(&url), 0);
-        o->s[0].tab = site;
+        o->s[0].tab = nsearch_engines + site;
     } else if (k == OMNI_URL)
         add(o, 0, SUG_URL, S(""), buf_str(&url), 0);
     else if (k == OMNI_SEARCH) {
@@ -675,18 +675,36 @@ static void suggest_seen(Omnibox* o, Profile* p, Str q, f64 now) {
 }
 
 /**
+ * Tell which site or engine somebody has begun to type the key or the name of.
+ * @param q (Str)
+ * @return (int) number of the engine, or -1
+ */
+static int begun_engine(Str q) {
+    const int site = searches_begun(q);
+    if (site >= 0)
+        return nsearch_engines + site;
+    for (int i = 0; q.n >= 2 && i < nsearch_engines; i++)
+        if (istarts(str_c(search_engines[i].name), q))
+            return i;
+    return -1;
+}
+
+/**
  * Offer to search a site, second in the list, when its key or name has been begun.
  * @param o (Omnibox*)
  * @param q (Str)
  * @return (void)
  */
 static void suggest_site(Omnibox* o, Str q) {
-    const int i         = str_find_ch(q, ' ') < 0 ? searches_begun(q) : -1;
-    const SiteSearch* s = searches_at(i);
-    if (!s || !o->n)
+    const int i = str_find_ch(q, ' ') < 0 ? begun_engine(q) : -1;
+    if (i < 0 || !o->n)
         return;
-    Buf typed = {0};
-    buf_printf(&typed, "%s ", s->key);
+    const SiteSearch* s = searches_at(i - nsearch_engines);
+    Buf typed           = {0};
+    if (s)
+        buf_printf(&typed, "%s ", s->key);
+    else
+        buf_puts(&typed, str_c(engine_name(i)));
     if (o->n == SUG_MAX)
         sug_free(&o->s[--o->n]);
     memmove(&o->s[2], &o->s[1], sizeof(Suggest) * (size_t)(o->n - 1));

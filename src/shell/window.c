@@ -1470,6 +1470,10 @@ void win_select(Win* w, int i) {
     if (changed && !within)
         thumb_shown(w);
     if (changed) {
+        if (w->searching) {
+            bar_search_drop(w);
+            addr_sync(old);
+        }
         leave_tab(w, old);
         i = tabs_find(w, t);
         if (i < 0 || w->closing)
@@ -2123,6 +2127,8 @@ void win_focus(Win* w, Focus f) {
     if (f != FOCUS_ADDR && palette_on(w))
         palette_drop(w);
     if (f != FOCUS_ADDR)
+        bar_search_drop(w);
+    if (f != FOCUS_ADDR)
         w->bar = BAR_EDIT;
     else
         phone_drawer(w, false);
@@ -2183,6 +2189,10 @@ void addr_edited(Win* w, bool complete) {
     Buf comp     = {0};
     t->addr_dirty |= w->bar == BAR_EDIT;
     w->dl_open = false;
+    if (w->searching) {
+        bar_search_edited(w);
+        return;
+    }
     complete = complete && f->caret == f->text.n && f->anchor == f->caret && f->mark_a == f->mark_b;
     complete = complete && w->bar != BAR_FOLDER;
     omni_update(&w->omni, &app.prof, buf_str(&f->text), complete, &comp);
@@ -2568,6 +2578,8 @@ static void addr_cancel(Win* w, Tab* t) {
 static bool addr_special(Win* w, Tab* t, Str cmd) {
     if (palette_on(w))
         return palette_edit(w, cmd);
+    if (bar_search_key(w, cmd))
+        return true;
     bool down = str_eq(cmd, S("moveDown"));
     if (str_eq(cmd, S("insertNewline")))
         addr_enter(w, false);

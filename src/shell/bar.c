@@ -168,6 +168,7 @@ const CommandRow* command_row(int i) {
  */
 void bar_open(Win* w, BarMode mode) {
     win_close_popups(w);
+    bar_search_drop(w);
     w->bar = (u8)mode;
     field_set(&w->cmd, S(""), false);
     win_focus(w, FOCUS_ADDR);
@@ -298,35 +299,123 @@ static Tab* tab_by_id(const Win* w, int id) {
 }
 
 /**
- * Put the key of a site search into the address field, ready for the words.
- * @param w (Win*)
- * @param i (int) number of the search
+ * Offer the one search there is while the address field searches a site.
+ * @param w (Win*) whose field searches one
  * @return (void)
  */
-static void take_search(Win* w, int i) {
-    const SiteSearch* s = searches_at(i);
-    Buf b               = {0};
-    if (!s)
-        return;
-    buf_printf(&b, "%s ", s->key);
-    field_set(addr_field(w), buf_str(&b), false);
-    buf_free(&b);
-    addr_edited(w, false);
-    access_say(w, tr("Search %s"), s->name);
+void bar_search_edited(Win* w) {
+    const int engine = w->searching - 1;
+    Str words        = str_trim(buf_str(&addr_field(w)->text));
+    Buf url          = {0};
+    omni_clear(&w->omni);
+    if (words.n) {
+        engine_url(engine, words, &url);
+        omni_offer(&w->omni, SUG_SITE, words, buf_str(&url), engine, OMNI_FIRST);
+        w->omni.open = true;
+    }
+    buf_free(&url);
+    win_dirty(w, DIRTY_UI);
 }
 
 /**
- * Complete what was typed to the key of the site search that is offered for it.
+ * Make the address field search the site that was named in it.
+ * @param w (Win*)
+ * @param engine (int)
+ * @return (void)
+ */
+static void take_search(Win* w, int engine) {
+    w->searching = engine + 1;
+    field_set(addr_field(w), S(""), false);
+    addr_edited(w, false);
+    access_say(w, tr("Search %s"), engine_name(engine));
+}
+
+/**
+ * Search the site that is offered for what was typed.
  * @param w (Win*)
  * @return (bool) false when none is
  */
 bool bar_complete_search(Win* w) {
-    for (int i = 0; w->omni.open && i < w->omni.n; i++)
+    for (int i = 0; w->bar != BAR_FOLDER && w->omni.open && i < w->omni.n; i++)
         if (w->omni.s[i].kind == SUG_SITE && !*w->omni.s[i].url) {
             take_search(w, w->omni.s[i].tab);
             return true;
         }
     return false;
+}
+
+/**
+ * Forget that the address field searches a site, so that its words are not taken for an address.
+ * @param w (Win*)
+ * @return (void)
+ */
+void bar_search_drop(Win* w) {
+    if (!w->searching)
+        return;
+    w->searching = 0;
+    if (w->bar == BAR_EDIT && win_tab(w))
+        win_tab(w)->addr_dirty = false;
+}
+
+/**
+ * Leave the search of a site: by Escape, or by deleting when no words are left.
+ * @param w (Win*)
+ * @param cmd (Str) an editing command
+ * @return (bool)
+ */
+bool bar_search_key(Win* w, Str cmd) {
+    const bool escape = str_eq(cmd, S("cancelOperation")) || str_eq(cmd, S("cancel"));
+    if (!w->searching || !(escape || (str_starts(cmd, S("delete")) && !addr_field(w)->text.n)))
+        return false;
+    w->searching = 0;
+    addr_edited(w, false);
+    return true;
+}
+
+/**
+ * Return how wide the name of the searched site is before the field.
+ * @param w (const Win*) whose field searches one
+ * @param label (Buf*) gets the text
+ * @return (f32)
+ */
+static f32 search_chip(const Win* w, Buf* label) {
+    buf_printf(label, tr("Search %s"), engine_name(w->searching - 1));
+    return MIN(200, ui_text_w(buf_str(label), T_SMALL)) + 16;
+}
+
+/**
+ * Give the name of the searched site its room at the start of the address field.
+ * @param w (const Win*)
+ * @param g (Geom*) with the field placed
+ * @return (void)
+ */
+void bar_search_place(const Win* w, Geom* g) {
+    Buf label = {0};
+    if (w->searching) {
+        const f32 taken = search_chip(w, &label) + 6;
+        g->addr_text.x += taken;
+        g->addr_text.w = MAX(10, g->addr_text.w - taken);
+    }
+    buf_free(&label);
+}
+
+/**
+ * Draw the name of the searched site before the field.
+ * @param w (const Win*)
+ * @param c (Canvas*)
+ * @param t (const Theme*)
+ * @return (void)
+ */
+void bar_search_paint(const Win* w, Canvas* c, const Theme* t) {
+    Buf label = {0};
+    if (w->searching) {
+        const Rect a   = w->g.addr_text;
+        const f32 wide = search_chip(w, &label);
+        const Rect r   = {a.x - wide - 6, a.y + a.h / 2 - 12, wide, 24};
+        ui_rrect(c, r, 6, t->hover);
+        ui_text(c, (Rect){r.x + 8, r.y, r.w - 15, r.h}, buf_str(&label), T_SMALL, t->text, TX_FADE);
+    }
+    buf_free(&label);
 }
 
 /**
@@ -367,7 +456,7 @@ void bar_run(Win* w, int row, bool new_tab) {
             take_search(w, id);
             return;
         }
-    } else if (mode != BAR_FOLDER)
+    } else if (mode != BAR_FOLDER && !w->searching)
         omni_classify(buf_str(&addr_field(w)->text), app.prof.set.engine, &url);
     if (!url.n)
         return;

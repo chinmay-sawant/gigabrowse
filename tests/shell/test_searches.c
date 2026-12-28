@@ -207,6 +207,32 @@ static void visit(const char* path) {
 }
 
 /**
+ * Check how the search of a site is left, and that an engine can be named like a site.
+ * @param w (Win*) searching one, with words typed
+ * @return (void)
+ */
+static void left_by(Win* w) {
+    win_edit(w, "cancelOperation");
+    CHECK(!w->searching && w->focus == FOCUS_ADDR);
+    CHECK_STR(buf_str(&addr_field(w)->text), S("otters"));
+    field_set(addr_field(w), S(""), false);
+    win_insert_text(w, S("Goog"));
+    win_edit(w, "insertTab");
+    CHECK(w->searching == 2);
+    win_insert_text(w, S("a"));
+    win_edit(w, "deleteBackward");
+    CHECK(w->searching == 2 && !addr_field(w)->text.n);
+    win_edit(w, "insertNewline");
+    CHECK(w->searching == 2 && w->focus == FOCUS_ADDR);
+    win_edit(w, "deleteBackward");
+    CHECK(!w->searching);
+    win_insert_text(w, S("Goog"));
+    win_edit(w, "insertTab");
+    win_focus(w, FOCUS_PAGE);
+    CHECK(!w->searching && str_find(buf_str(&addr_field(w)->text), S("127.0.0.1")) >= 0);
+}
+
+/**
  * Check that a description is fetched when it is asked for and not before, and that Tab after a key
  * goes on to the words.
  * @return (void)
@@ -234,10 +260,13 @@ static void of_a_page(void) {
     win_insert_text(w, S("wiki"));
     CHECK(w->omni.n > 1 && w->omni.s[1].kind == SUG_SITE);
     win_edit(w, "insertTab");
+    CHECK(w->searching == nsearch_engines + searches_find(S("wiki")) + 1);
+    CHECK(!addr_field(w)->text.n && !w->omni.n);
     win_insert_text(w, S("otters"));
-    CHECK_STR(buf_str(&addr_field(w)->text), S("wiki otters"));
-    CHECK(w->omni.n && w->omni.s[0].kind == SUG_SITE);
-    win_edit(w, "cancelOperation");
+    CHECK_STR(buf_str(&addr_field(w)->text), S("otters"));
+    CHECK(w->omni.n == 1 && w->omni.s[0].kind == SUG_SITE);
+    CHECK(str_find(str_c(w->omni.s[0].url), S("wikipedia.org")) >= 0);
+    left_by(w);
 }
 
 /**

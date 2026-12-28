@@ -192,6 +192,7 @@ static void layout_bar(Win* w, Geom* g) {
     end -= permit_icon_layout(w, g, end, y + 3);
     f32 tx       = g->addr.x + 32;
     g->addr_text = (Rect){tx, y, MAX(10, end - tx - 2), 30};
+    bar_search_place(w, g);
 }
 
 /**
@@ -1770,9 +1771,11 @@ void paint_addr(Win* w, Canvas* c, const Theme* t, f64 now) {
                 t->dim);
     } else
         paint_security(w, c, t, tab, url);
-    if (focused)
-        paint_text_field(w, c, t, &tab->addr, g->addr_text, true, "Search or enter address", now);
-    else if (blank)
+    if (focused) {
+        bar_search_paint(w, c, t);
+        paint_text_field(w, c, t, &tab->addr, g->addr_text, true,
+                         w->searching ? NULL : "Search or enter address", now);
+    } else if (blank)
         ui_text(c, g->addr_text, S("Search or enter address"), ADDR_STYLE, t->faint, TX_FADE);
     else
         paint_url(c, t, tab, url, g->addr_text);
@@ -1987,11 +1990,10 @@ void suggestion_text(const Suggest* s, Str* title, Buf* note) {
         return;
     }
     if (s->kind == SUG_SITE) {
-        const SiteSearch* site = searches_at(s->tab);
         if (url.n)
-            buf_printf(note, tr("Search %s"), site ? site->name : "");
+            buf_printf(note, tr("Search %s"), engine_name(s->tab));
         else {
-            *title = str_c(site ? site->name : "");
+            *title = str_c(engine_name(s->tab));
             buf_puts(note, tr_text(S("Search this site")));
         }
         return;
