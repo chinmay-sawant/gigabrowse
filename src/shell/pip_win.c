@@ -335,13 +335,15 @@ void plat_pip_open(Rect r, bool at_place) {
         if (!registered)
             return;
     }
-    const f32 k    = scale_of(NULL);
-    const Rect fit = fitted(NULL, r.w, r.w / MAX(r.h, 1));
+    PWin* front    = w32_front();
+    HWND on        = front ? front->hwnd : NULL;
+    const f32 k    = scale_of(on);
+    const Rect fit = fitted(on, r.w, r.w / MAX(r.h, 1));
     win.ratio      = fit.w / MAX(fit.h, 1);
     RECT want      = {0, 0, (LONG)(fit.w * k), (LONG)(fit.h * k)};
     AdjustWindowRectExForDpi(&want, WS_POPUP | WS_THICKFRAME, FALSE,
                              WS_EX_TOPMOST | WS_EX_TOOLWINDOW, (UINT)(k * 96));
-    const RECT all = work_of(NULL);
+    const RECT all = work_of(on);
     const int edge = (int)(EDGE * k);
     const int x =
         at_place ? (int)(r.x * k) + want.left : all.right - (int)(fit.w * k) - edge + want.left;
