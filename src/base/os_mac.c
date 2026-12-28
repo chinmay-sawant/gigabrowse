@@ -19,6 +19,11 @@
 #include <pwd.h>
 #include <signal.h>
 #include <stdio.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <net/if_dl.h>
+#include <net/route.h>
+#include <netinet/in.h>
 #include <sys/clonefile.h>
 #include <sys/event.h>
 #include <sys/mman.h>
@@ -691,6 +696,133 @@ const OsFonts os_fonts = {
 bool os_can_leave_holes(int fd) {
     struct statfs s;
     return fstatfs(fd, &s) == 0 && !strcmp(s.f_fstypename, "apfs");
+}
+
+/**
+ * Read a list of routes from the kernel.
+ * @param flag (int) RTF_GATEWAY, or RTF_LLINFO for the hardware addresses of neighbours
+ * @param out (Buf*)
+ * @return (bool)
+ */
+static bool routes_read(int flag, Buf* out) {
+    int mib[6] = {CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, flag};
+    size_t n   = 0;
+    if (sysctl(mib, 6, NULL, &n, NULL, 0))
+        return false;
+    n += 4096;
+    buf_reserve(out, n);
+    if (sysctl(mib, 6, out->p, &n, NULL, 0))
+        return false;
+    out->n = n;
+    return true;
+}
+
+/**
+ * Take a route apart.
+ * @param list (const Buf*)
+ * @param at (size_t*) goes on to the next one
+ * @param m (struct rt_msghdr*)
+ * @param to (u32*) the address it leads to
+ * @param by (struct sockaddr_storage*) its second address, the router or the hardware
+ * @return (bool) false at the end
+ */
+static bool route_next(const Buf* list, size_t* at, struct rt_msghdr* m, u32* to,
+                       struct sockaddr_storage* by) {
+    struct sockaddr_in a = {0};
+    memset(by, 0, sizeof *by);
+    if (list->n - *at < sizeof *m)
+        return false;
+    memcpy(m, list->p + *at, sizeof *m);
+    const size_t len = m->rtm_msglen;
+    if (len < sizeof *m || len > list->n - *at)
+        return false;
+    const u8* p    = (const u8*)list->p + *at + sizeof *m;
+    const size_t n = len - sizeof *m;
+    *at += len;
+    if ((m->rtm_addrs & (RTA_DST | RTA_GATEWAY)) != (RTA_DST | RTA_GATEWAY) || !n)
+        return true;
+    const size_t first = MAX((size_t)(p[0] + 3) & ~(size_t)3, (size_t)4);
+    memcpy(&a, p, MIN(MIN((size_t)p[0], n), sizeof a));
+    *to = a.sin_addr.s_addr;
+    if (first < n)
+        memcpy(by, p + first, MIN(MIN((size_t)p[first], n - first), sizeof *by));
+    return true;
+}
+
+/**
+ * Find the address that this computer has on an interface which reaches others by broadcast.
+ * @param index (u32) of the interface
+ * @param out (OsNear*) gets me, all and bits
+ * @return (bool)
+ */
+static bool own_address(u32 index, OsNear* out) {
+    struct ifaddrs* all = NULL;
+    bool found          = false;
+    if (getifaddrs(&all))
+        return false;
+    for (const struct ifaddrs* a = all; a && !found; a = a->ifa_next) {
+        const u32 want = IFF_UP | IFF_RUNNING | IFF_BROADCAST;
+        if (!a->ifa_addr || a->ifa_addr->sa_family != AF_INET || !a->ifa_broadaddr ||
+            !a->ifa_netmask || (a->ifa_flags & want) != want ||
+            if_nametoindex(a->ifa_name) != index)
+            continue;
+        memcpy(out->me.ip, &((const struct sockaddr_in*)(const void*)a->ifa_addr)->sin_addr, 4);
+        memcpy(out->all.ip, &((const struct sockaddr_in*)(const void*)a->ifa_broadaddr)->sin_addr,
+               4);
+        const u32 mask =
+            ntohl(((const struct sockaddr_in*)(const void*)a->ifa_netmask)->sin_addr.s_addr);
+        out->bits = __builtin_popcount(mask);
+        found     = true;
+    }
+    freeifaddrs(all);
+    return found;
+}
+
+/**
+ * Look up the hardware address of a router among the neighbours that the system knows.
+ * @param out (OsNear*) with router; gets mac
+ * @return (bool)
+ */
+static bool router_mac(OsNear* out) {
+    Buf list = {0};
+    struct rt_msghdr m;
+    struct sockaddr_storage by;
+    bool found = false;
+    u32 to     = 0;
+    if (routes_read(RTF_LLINFO, &list))
+        for (size_t at = 0; !found && route_next(&list, &at, &m, &to, &by);) {
+            const struct sockaddr_dl* l = (const struct sockaddr_dl*)&by;
+            if (by.ss_family != AF_LINK || memcmp(&to, out->router.ip, 4) || l->sdl_alen != 6 ||
+                l->sdl_nlen > 16)
+                continue;
+            memcpy(out->mac, LLADDR(l), 6);
+            found = true;
+        }
+    buf_free(&list);
+    return found;
+}
+
+/**
+ * Tell which local network this computer is in, passing over a VPN.
+ * @param out (OsNear*)
+ * @return (bool)
+ */
+bool os_near(OsNear* out) {
+    Buf list = {0};
+    struct rt_msghdr m;
+    struct sockaddr_storage by;
+    bool found = false;
+    u32 to     = 1;
+    *out       = (OsNear){0};
+    if (routes_read(RTF_GATEWAY, &list))
+        for (size_t at = 0; !found && route_next(&list, &at, &m, &to, &by); to = 1) {
+            if (to || by.ss_family != AF_INET || !own_address(m.rtm_index, out))
+                continue;
+            memcpy(out->router.ip, &((const struct sockaddr_in*)&by)->sin_addr, 4);
+            found = router_mac(out);
+        }
+    buf_free(&list);
+    return found;
 }
 
 const int os_wheel_step = 40;

@@ -116,8 +116,13 @@ void os_proxy(bool tls, const char* host, OsProxy* out) {
             !proxy_exception(set, host))
             out->kind = i ? OS_PROXY_SOCKS5 : OS_PROXY_HTTP;
     }
-    out->script = set && !out->kind &&
-                  (proxy_flag(set, kSCPropNetProxiesProxyAutoConfigEnable) ||
-                   proxy_flag(set, kSCPropNetProxiesProxyAutoDiscoveryEnable));
+    const bool by_script = set && proxy_flag(set, kSCPropNetProxiesProxyAutoConfigEnable);
+    CFStringRef url =
+        by_script ? CFDictionaryGetValue(set, kSCPropNetProxiesProxyAutoConfigURLString) : NULL;
+    out->script = by_script ||
+                  (set && !out->kind && proxy_flag(set, kSCPropNetProxiesProxyAutoDiscoveryEnable));
+    if (!out->script || !url ||
+        !CFStringGetCString(url, out->url, sizeof out->url, kCFStringEncodingUTF8))
+        out->url[0] = 0;
     pthread_mutex_unlock(&proxies.lock);
 }

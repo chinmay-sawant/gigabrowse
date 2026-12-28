@@ -127,6 +127,42 @@ bool str_ieq(Str a, Str b) {
 }
 
 /**
+ * Tell whether s begins with prefix, in any case.
+ * @param s (Str)
+ * @param prefix (Str)
+ * @return (bool)
+ */
+bool str_istarts(Str s, Str prefix) { return str_ieq(str_sub(s, 0, prefix.n), prefix); }
+
+/**
+ * Tell whether a text is as a pattern says.
+ * @param s (Str)
+ * @param like (Str) with * for any text and ? for any character
+ * @param any_case (bool)
+ * @return (bool)
+ */
+bool str_fits(Str s, Str like, bool any_case) {
+    size_t i = 0, k = 0, star = SIZE_MAX, from = 0;
+    while (k < s.n) {
+        if (i < like.n && like.p[i] == '*') {
+            star = i++;
+            from = k;
+        } else if (i < like.n && (like.p[i] == '?' || like.p[i] == s.p[k] ||
+                                  (any_case && ch_lower(like.p[i]) == ch_lower(s.p[k])))) {
+            i++;
+            k++;
+        } else if (star != SIZE_MAX) {
+            i = star + 1;
+            k = ++from;
+        } else
+            return false;
+    }
+    while (i < like.n && like.p[i] == '*')
+        i++;
+    return i == like.n;
+}
+
+/**
  * Tell whether one of the words in a text is a word, ignoring ASCII case.
  * @param s (Str)
  * @param word (Str)
@@ -490,6 +526,37 @@ void buf_printf(Buf* b, const char* fmt, ...) {
     vsnprintf(b->p + b->n, (size_t)n + 1, fmt, aq);
     va_end(aq);
     b->n += (size_t)n;
+}
+
+/**
+ * Append bytes as hexadecimal digits.
+ * @param b (Buf*)
+ * @param p (const u8*)
+ * @param n (size_t)
+ * @return (void)
+ */
+void hex_put(Buf* b, const u8* p, size_t n) {
+    for (size_t i = 0; i < n; i++)
+        buf_printf(b, "%02x", p[i]);
+}
+
+/**
+ * Read exactly n bytes written as hexadecimal digits.
+ * @param s (Str)
+ * @param out (u8*)
+ * @param n (size_t)
+ * @return (bool)
+ */
+bool hex_read(Str s, u8* out, size_t n) {
+    if (s.n != n * 2)
+        return false;
+    for (size_t i = 0; i < n; i++) {
+        int a = ch_hex(s.p[2 * i]), b = ch_hex(s.p[2 * i + 1]);
+        if (a < 0 || b < 0)
+            return false;
+        out[i] = (u8)(a << 4 | b);
+    }
+    return true;
 }
 
 /**
@@ -1197,4 +1264,24 @@ void sort_stable(void* p, size_t n, size_t size, int (*cmp)(const void*, const v
     char* tmp = xreallocarray(NULL, n, size);
     merge_sort(p, n, size, cmp, tmp);
     free(tmp);
+}
+
+/**
+ * Start a thread that nobody waits for; false when the system refuses.
+ * @param run (void* (*)(void*))
+ * @param arg (void*)
+ * @param stack (size_t) bytes, or 0 for the usual size
+ * @return (bool)
+ */
+bool os_thread(void* (*run)(void*), void* arg, size_t stack) {
+    pthread_attr_t at;
+    pthread_t t;
+    if (pthread_attr_init(&at))
+        return false;
+    if (stack)
+        pthread_attr_setstacksize(&at, stack);
+    pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+    bool ok = !pthread_create(&t, &at, run, arg);
+    pthread_attr_destroy(&at);
+    return ok;
 }

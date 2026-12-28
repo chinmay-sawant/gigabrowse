@@ -69,6 +69,8 @@ static inline bool str_eq(Str a, Str b) {
 }
 
 bool str_ieq(Str a, Str b);
+bool str_istarts(Str s, Str prefix);
+bool str_fits(Str s, Str like, bool any_case);
 bool str_has_word(Str s, Str word);
 int str_cmp(Str a, Str b);
 bool str_starts(Str s, Str prefix);
@@ -150,6 +152,8 @@ void buf_putc(Buf* b, char c);
 void buf_puts(Buf* b, Str s);
 void buf_printf(Buf* b, const char* fmt, ...) PRINTF_LIKE(2, 3);
 void buf_put_cp(Buf* b, u32 cp);
+void hex_put(Buf* b, const u8* p, size_t n);
+bool hex_read(Str s, u8* out, size_t n);
 void buf_free(Buf* b);
 
 /**

@@ -14,6 +14,8 @@
 #include <pwd.h>
 #include <signal.h>
 #include <stdio.h>
+#include <net/if.h>
+#include <netinet/in.h>
 #include <sys/epoll.h>
 #include <sys/eventfd.h>
 #include <sys/ioctl.h>
@@ -684,7 +686,7 @@ static int port_of(Str s) {
  * @param out (OsProxy*)
  * @return (void)
  */
-static void proxy_parse(Str s, OsProxy* out) {
+void os_proxy_parse(Str s, OsProxy* out) {
     bool socks       = str_starts(s, S("socks"));
     ptrdiff_t scheme = str_find(s, S("://"));
     if (scheme >= 0)
@@ -701,16 +703,37 @@ static void proxy_parse(Str s, OsProxy* out) {
     Str name  = port ? str_sub(s, 0, colon - 1) : s;
     if (name.n > 2 && name.p[0] == '[')
         name = str_sub(name, 1, name.n - 1);
+    out->script = true;
     if (!name.n || name.n >= sizeof out->host)
         return;
     memcpy(out->host, name.p, name.n);
     out->port = port ? port_of(str_sub(s, colon, s.n)) : socks ? 1080 : 8080;
     if (out->port)
         out->kind = socks ? OS_PROXY_SOCKS5 : OS_PROXY_HTTP;
+    out->script = !out->kind;
+}
+
+static const OsDesktop* desktop;
+
+/**
+ * Say who asks the desktop.
+ * @param d (const OsDesktop*) or NULL
+ * @return (void)
+ */
+void os_proxy_desktop(const OsDesktop* d) { desktop = d; }
+
+/**
+ * Tell whether the environment names a proxy for anything, so that the desktop is not asked.
+ * @return (bool)
+ */
+static bool env_proxies(void) {
+    const char* http = getenv("http_proxy");
+    return (http && *http) || *env_any("https_proxy") || *env_any("all_proxy");
 }
 
 /**
- * Find the proxy that the environment names for a host, as curl and other programs do.
+ * Find the proxy that the environment names for a host, as curl and other programs do, or the
+ * desktop.
  * @param tls (bool)
  * @param host (const char*)
  * @param out (OsProxy*)
@@ -718,19 +741,22 @@ static void proxy_parse(Str s, OsProxy* out) {
  */
 void os_proxy(bool tls, const char* host, OsProxy* out) {
     *out = (OsProxy){0};
-
+    if (desktop && !env_proxies()) {
+        desktop->find(tls, host, out);
+        return;
+    }
     const char* http = getenv("http_proxy");
     const char* v    = tls ? env_any("https_proxy") : http ? http : "";
     Str s            = str_trim(str_c(*v ? v : env_any("all_proxy")));
     if (s.n && !os_proxy_except(str_c(env_any("no_proxy")), str_c(host)))
-        proxy_parse(s, out);
+        os_proxy_parse(s, out);
 }
 
 /**
  * Return a number that changes with the settings for proxies: the environment stays as it is.
  * @return (u32)
  */
-u32 os_proxy_round(void) { return 0; }
+u32 os_proxy_round(void) { return desktop && !env_proxies() ? desktop->round() : 0; }
 
 /**
  * Tell of the files with root certificates: the bundle of the distribution, or each of Android's.
@@ -750,11 +776,14 @@ void os_roots(void (*file)(void* ud, const char* path), bool (*der)(void* ud, St
     static const char* const dirs[]    = {"/apex/com.android.conscrypt/cacerts",
                                           "/system/etc/security/cacerts"};
     UNUSED(der);
-    for (size_t i = 0; !ANDROID && i < ARRAY_LEN(bundles); i++)
-        if (os_readable(bundles[i])) {
-            file(ud, bundles[i]);
-            return;
-        }
+    for (size_t i = 0; !ANDROID && i < ARRAY_LEN(bundles); i++) {
+        const int fd = os_open(bundles[i], OS_READ);
+        if (fd < 0)
+            continue;
+        close(fd);
+        file(ud, bundles[i]);
+        return;
+    }
     int found = 0;
     for (size_t i = 0; ANDROID && i < ARRAY_LEN(dirs) && !found; i++) {
         OsDir* d = os_dir_open(dirs[i]);
@@ -996,6 +1025,94 @@ bool os_can_leave_holes(int fd) {
         if ((u32)s.f_type == can[i])
             return true;
     return false;
+}
+
+/**
+ * Ask for one of the IPv4 addresses of an interface.
+ * @param s (int) any socket
+ * @param name (const char*)
+ * @param what (unsigned long) SIOCGIFADDR or SIOCGIFBRDADDR
+ * @param out (OsAddr*)
+ * @return (bool)
+ */
+static bool interface_address(int s, const char* name, unsigned long what, OsAddr* out) {
+    struct ifreq r = {0};
+    struct sockaddr_in a;
+    snprintf(r.ifr_name, sizeof r.ifr_name, "%s", name);
+    if (ioctl(s, what, &r))
+        return false;
+    memcpy(&a, &r.ifr_addr, sizeof a);
+    memcpy(out->ip, &a.sin_addr, 4);
+    return a.sin_family == AF_INET;
+}
+
+/**
+ * Tell whether an interface is up and reaches others by broadcast, as those of a VPN do not.
+ * @param s (int) any socket
+ * @param name (const char*)
+ * @return (bool)
+ */
+static bool interface_shared(int s, const char* name) {
+    const short want = IFF_UP | IFF_RUNNING | IFF_BROADCAST;
+    struct ifreq r   = {0};
+    snprintf(r.ifr_name, sizeof r.ifr_name, "%s", name);
+    return !ioctl(s, SIOCGIFFLAGS, &r) && (r.ifr_flags & want) == want;
+}
+
+/**
+ * Look up the hardware address of a router among the neighbours that the system knows.
+ * @param name (const char*) of the interface
+ * @param out (OsNear*) with router; gets mac
+ * @return (bool)
+ */
+static bool router_mac(const char* name, OsNear* out) {
+    char line[256], ip[64], mac[64], on[32];
+    FILE* f    = fopen("/proc/net/arp", "re");
+    bool found = false;
+    while (f && !found && fgets(line, sizeof line, f)) {
+        OsAddr a;
+        unsigned flags, b[6];
+        if (sscanf(line, "%63s %*s %x %63s %*s %31s", ip, &flags, mac, on) != 4 || !(flags & 2) ||
+            strcmp(on, name) || !os_addr_parse(ip, &a) || memcmp(a.ip, out->router.ip, 4) ||
+            sscanf(mac, "%x:%x:%x:%x:%x:%x", &b[0], &b[1], &b[2], &b[3], &b[4], &b[5]) != 6)
+            continue;
+        for (int i = 0; i < 6; i++)
+            out->mac[i] = (u8)b[i];
+        found = true;
+    }
+    if (f)
+        fclose(f);
+    return found;
+}
+
+/**
+ * Tell which local network this computer is in, passing over a VPN; on Android see java_near.
+ * @param out (OsNear*)
+ * @return (bool)
+ */
+bool os_near(OsNear* out) {
+    char line[256], name[IFNAMSIZ];
+    FILE* f     = fopen("/proc/net/route", "re");
+    const int s = f ? socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0) : -1;
+    bool found  = false;
+    while (s >= 0 && !found && fgets(line, sizeof line, f)) {
+        unsigned to, router, flags;
+        *out = (OsNear){0};
+        if (sscanf(line, "%15s %x %x %x", name, &to, &router, &flags) != 4 || to || !(flags & 2))
+            continue;
+        memcpy(out->router.ip, &router, 4);
+        OsAddr mask = {0};
+        found = interface_shared(s, name) && interface_address(s, name, SIOCGIFNETMASK, &mask) &&
+                interface_address(s, name, SIOCGIFADDR, &out->me) &&
+                interface_address(s, name, SIOCGIFBRDADDR, &out->all) && router_mac(name, out);
+        for (int i = 0; i < 4; i++)
+            out->bits += __builtin_popcount(mask.ip[i]);
+    }
+    if (s >= 0)
+        close(s);
+    if (f)
+        fclose(f);
+    return found;
 }
 
 const int os_wheel_step = 100;

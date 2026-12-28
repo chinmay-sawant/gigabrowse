@@ -69,7 +69,7 @@ static void test_numbers(void) {
     bool high = true, minus = true, most = true, rgb = true;
     for (int round = 0; round < 4000; round++) {
         u16 a[8], b[8];
-        u8 parts[3][16], bytes[16];
+        u8 parts[3][16], bytes[16], signs[16];
         u32 px[17];
         for (int i = 0; i < 8; i++) {
             a[i] = (u16)(round & 1 ? next_random() : next_random() % 520);
@@ -80,10 +80,15 @@ static void test_numbers(void) {
         const U16x8 x = (U16x8)simd_load(a), y = (U16x8)simd_load(b);
         const U16x8 up = simd_mul_high(x, b[0]), less = simd_minus(x, y);
         simd_store(bytes, simd_narrow_most(x & 32767, y >> 4));
+        const I16x8 down = simd_mul_high_signed((I16x8)x, (i16)b[1]);
+        simd_store(signs, simd_narrow_clamp((I16x8)x, (I16x8)y));
         simd_store_rgb(px + 1, simd_load(parts[0]), simd_load(parts[1]), simd_load(parts[2]));
         for (int i = 0; i < 8; i++) {
             high &= up[i] == (u16)((u32)a[i] * b[0] >> 16);
             minus &= less[i] == (a[i] > b[i] ? a[i] - b[i] : 0);
+            most &=
+                signs[i] == CLAMP((i16)a[i], 0, 255) && signs[i + 8] == CLAMP((i16)b[i], 0, 255);
+            high &= down[i] == (i16)(((i32)(i16)a[i] * (i16)b[1]) >> 16);
             most &= bytes[i] == MIN(a[i] & 32767, 255) && bytes[i + 8] == MIN(b[i] >> 4, 255);
         }
         for (int i = 0; i < 16; i++)

@@ -1,5 +1,5 @@
 #define __APPLE_USE_RFC_3542
-#include "os.h"
+#include "os_addr.h"
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <errno.h>
@@ -519,26 +519,6 @@ void* os_mem_reserve(size_t n) {
 bool os_mem_commit(void* p, size_t n) { return mprotect(p, n, PROT_READ | PROT_WRITE) == 0; }
 
 /**
- * Start a thread that nobody waits for; false when the system refuses.
- * @param run (void* (*)(void*))
- * @param arg (void*)
- * @param stack (size_t) bytes, or 0 for the usual size
- * @return (bool)
- */
-bool os_thread(void* (*run)(void*), void* arg, size_t stack) {
-    pthread_attr_t at;
-    pthread_t t;
-    if (pthread_attr_init(&at))
-        return false;
-    if (stack)
-        pthread_attr_setstacksize(&at, stack);
-    pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
-    bool ok = !pthread_create(&t, &at, run, arg);
-    pthread_attr_destroy(&at);
-    return ok;
-}
-
-/**
  * Have a function called in every process that this one makes by fork().
  * @param in_child (void (*)(void))
  * @return (void)
@@ -578,57 +558,6 @@ int os_cpus(void) {
  */
 bool os_local_time(time_t t, struct tm* out) { return localtime_r(&t, out) != NULL; }
 
-typedef union SockAddr {
-    struct sockaddr any;
-    struct sockaddr_in v4;
-    struct sockaddr_in6 v6;
-    struct sockaddr_storage room;
-} SockAddr;
-
-/**
- * Make the address the system wants; returns its length.
- * @param a (const OsAddr*)
- * @param out (SockAddr*)
- * @return (socklen_t)
- */
-static socklen_t addr_in(const OsAddr* a, SockAddr* out) {
-    memset(out, 0, sizeof *out);
-    if (a->v6) {
-        out->v6.sin6_family   = AF_INET6;
-        out->v6.sin6_port     = htons(a->port);
-        out->v6.sin6_scope_id = a->scope;
-        memcpy(&out->v6.sin6_addr, a->ip, 16);
-        return sizeof out->v6;
-    }
-    out->v4.sin_family = AF_INET;
-    out->v4.sin_port   = htons(a->port);
-    memcpy(&out->v4.sin_addr, a->ip, 4);
-    return sizeof out->v4;
-}
-
-/**
- * Translate an address of the system; false when it is neither IPv4 nor IPv6.
- * @param sa (const struct sockaddr*)
- * @param out (OsAddr*)
- * @return (bool)
- */
-static bool addr_out(const struct sockaddr* sa, OsAddr* out) {
-    SockAddr s;
-    *out = (OsAddr){.v6 = sa->sa_family == AF_INET6};
-    if (!out->v6 && sa->sa_family != AF_INET)
-        return false;
-    memcpy(&s, sa, out->v6 ? sizeof s.v6 : sizeof s.v4);
-    if (out->v6) {
-        memcpy(out->ip, &s.v6.sin6_addr, 16);
-        out->port  = ntohs(s.v6.sin6_port);
-        out->scope = s.v6.sin6_scope_id;
-    } else {
-        memcpy(out->ip, &s.v4.sin_addr, 4);
-        out->port = ntohs(s.v4.sin_port);
-    }
-    return true;
-}
-
 /**
  * Ask the resolver of the system for the addresses of a host, in its order; may block for long.
  * @param host (const char*)
@@ -642,24 +571,10 @@ OsLookup os_lookup(const char* host, OsAddr* out, size_t max, size_t* n) {
     int e = getaddrinfo(host, NULL, &hints, &res);
     *n    = 0;
     for (struct addrinfo* a = e ? NULL : res; a && *n < max; a = a->ai_next)
-        *n += addr_out(a->ai_addr, &out[*n]);
+        *n += os_addr_out(a->ai_addr, &out[*n]);
     if (res)
         freeaddrinfo(res);
     return !e ? OS_LOOKUP_OK : e == EAI_AGAIN ? OS_LOOKUP_AGAIN : OS_LOOKUP_NONE;
-}
-
-/**
- * Read an IPv4 or IPv6 address in its usual notation.
- * @param text (const char*)
- * @param out (OsAddr*)
- * @return (bool)
- */
-bool os_addr_parse(const char* text, OsAddr* out) {
-    *out = (OsAddr){0};
-    if (inet_pton(AF_INET, text, out->ip) == 1)
-        return true;
-    out->v6 = true;
-    return inet_pton(AF_INET6, text, out->ip) == 1;
 }
 
 /**
@@ -677,6 +592,21 @@ static void sock_setup(int s) {
 }
 
 /**
+ * Have the system look now and then whether the other side of a connection is still there.
+ * @param s (int)
+ * @return (void)
+ */
+void os_sock_keep(int s) {
+    int one = 1, idle = 45;
+    setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof one);
+#ifdef TCP_KEEPALIVE
+    setsockopt(s, IPPROTO_TCP, TCP_KEEPALIVE, &idle, sizeof idle);
+#else
+    setsockopt(s, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof idle);
+#endif
+}
+
+/**
  * Begin a connection that is told of by a loop; -1 with an errno value in *error.
  * @param a (const OsAddr*)
  * @param error (int*)
@@ -684,20 +614,15 @@ static void sock_setup(int s) {
  */
 int os_connect(const OsAddr* a, int* error) {
     SockAddr sa;
-    socklen_t len = addr_in(a, &sa);
-    int s = socket(sa.any.sa_family, SOCK_STREAM, 0), one = 1, idle = 45;
+    socklen_t len = os_addr_in(a, &sa);
+    int s         = socket(sa.any.sa_family, SOCK_STREAM, 0);
     if (s < 0) {
         *error = errno;
         return -1;
     }
     sock_setup(s);
     fcntl(s, F_SETFL, O_NONBLOCK);
-    setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof one);
-#ifdef TCP_KEEPALIVE
-    setsockopt(s, IPPROTO_TCP, TCP_KEEPALIVE, &idle, sizeof idle);
-#else
-    setsockopt(s, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof idle);
-#endif
+    os_sock_keep(s);
     if (connect(s, &sa.any, len) < 0 && errno != EINPROGRESS) {
         *error = errno;
         close(s);
@@ -715,7 +640,7 @@ int os_connect(const OsAddr* a, int* error) {
  */
 int os_connect_udp(const OsAddr* a, int* error) {
     SockAddr sa;
-    socklen_t len = addr_in(a, &sa);
+    socklen_t len = os_addr_in(a, &sa);
     int s = socket(sa.any.sa_family, SOCK_DGRAM, 0), whole = 1, room = 2 << 20;
     if (s < 0) {
         *error = errno;
@@ -741,6 +666,90 @@ int os_connect_udp(const OsAddr* a, int* error) {
 }
 
 /**
+ * Open a socket for datagrams of anybody; -1 when that fails.
+ * @param a (const OsAddr*)
+ * @return (int)
+ */
+int os_open_udp(const OsAddr* a) {
+    SockAddr sa;
+    socklen_t len = os_addr_in(a, &sa);
+    int s = socket(sa.any.sa_family, SOCK_DGRAM, 0), one = 1;
+    if (s < 0)
+        return -1;
+    fcntl(s, F_SETFD, FD_CLOEXEC);
+    fcntl(s, F_SETFL, O_NONBLOCK);
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+#ifdef __APPLE__
+    setsockopt(s, SOL_SOCKET, SO_REUSEPORT, &one, sizeof one);
+#endif
+    setsockopt(s, SOL_SOCKET, SO_BROADCAST, &one, sizeof one);
+    if (bind(s, &sa.any, len)) {
+        close(s);
+        return -1;
+    }
+    return s;
+}
+
+/**
+ * Receive a datagram and learn who sent it.
+ * @param s (int)
+ * @param p (void*)
+ * @param n (size_t) of a longer one the rest is lost
+ * @param from (OsAddr*)
+ * @return (ptrdiff_t) -1: see os_net_error
+ */
+ptrdiff_t os_recv_from(int s, void* p, size_t n, OsAddr* from) {
+    SockAddr sa;
+    ssize_t k;
+    socklen_t len;
+    do {
+        len = sizeof sa;
+        k   = recvfrom(s, p, n, 0, &sa.any, &len);
+    } while (k < 0 && errno == EINTR);
+    if (k >= 0 && !os_addr_out(&sa.any, from))
+        *from = (OsAddr){0};
+    return k;
+}
+
+/**
+ * Send a datagram to an address.
+ * @param s (int)
+ * @param p (const void*)
+ * @param n (size_t)
+ * @param to (const OsAddr*)
+ * @return (ptrdiff_t) -1: see os_net_error
+ */
+ptrdiff_t os_send_to(int s, const void* p, size_t n, const OsAddr* to) {
+    SockAddr sa;
+    socklen_t len = os_addr_in(to, &sa);
+    return sendto(s, p, n, 0, &sa.any, len);
+}
+
+/**
+ * Tell which address of this computer a socket has.
+ * @param s (int)
+ * @param out (OsAddr*)
+ * @return (bool)
+ */
+bool os_sock_own(int s, OsAddr* out) {
+    SockAddr sa;
+    socklen_t len = sizeof sa;
+    return getsockname(s, &sa.any, &len) == 0 && os_addr_out(&sa.any, out);
+}
+
+/**
+ * Tell who is at the other end of a connection.
+ * @param s (int)
+ * @param out (OsAddr*)
+ * @return (bool)
+ */
+bool os_sock_peer(int s, OsAddr* out) {
+    SockAddr sa;
+    socklen_t len = sizeof sa;
+    return getpeername(s, &sa.any, &len) == 0 && os_addr_out(&sa.any, out);
+}
+
+/**
  * Tell what became of os_connect after an event of the socket.
  * @param ev (const OsEvent*)
  * @return (int) 0: connected, EINPROGRESS: not yet, else the errno value of the failure
@@ -761,7 +770,7 @@ int os_connect_result(const OsEvent* ev) {
  */
 int os_listen(OsAddr* a) {
     SockAddr sa;
-    socklen_t len = addr_in(a, &sa);
+    socklen_t len = os_addr_in(a, &sa);
     int s = socket(sa.any.sa_family, SOCK_STREAM, 0), one = 1;
     if (s < 0)
         return -1;
@@ -771,7 +780,7 @@ int os_listen(OsAddr* a) {
         close(s);
         return -1;
     }
-    addr_out(&sa.any, a);
+    os_addr_out(&sa.any, a);
     return s;
 }
 

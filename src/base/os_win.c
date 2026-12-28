@@ -6,6 +6,8 @@
 #include <ws2tcpip.h>
 #include <mstcpip.h>
 #include <windows.h>
+#include <iphlpapi.h>
+#include <mswsock.h>
 #include <bcrypt.h>
 #include <fcntl.h>
 #include <io.h>
@@ -21,7 +23,7 @@
 #undef min
 #undef max
 #include "appinfo.h"
-#include "os.h"
+#include "os_addr.h"
 #include "tz_win.h"
 #include <errno.h>
 #include <locale.h>
@@ -195,7 +197,7 @@ static bool handle_stat(HANDLE h, OsStat* out) {
                         .file  = !dir,
                         .dir   = dir,
                         .id    = (u64)i.dwVolumeSerialNumber << 48 ^
-                              ((u64)i.nFileIndexHigh << 32 | i.nFileIndexLow)};
+                                 ((u64)i.nFileIndexHigh << 32 | i.nFileIndexLow)};
     return true;
 }
 
@@ -303,7 +305,7 @@ int os_open(const char* path, u32 how) {
     }
     BY_HANDLE_FILE_INFORMATION i = {0};
     bool link                    = how & OS_NOFOLLOW && GetFileInformationByHandle(h, &i) &&
-                i.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT;
+                                   i.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT;
     if (link || GetFileType(h) != FILE_TYPE_DISK) {
         CloseHandle(h);
         errno = link ? ELOOP : EINVAL;
@@ -817,9 +819,9 @@ void os_safe_name(Buf* name) {
     ptrdiff_t dot = str_find(s, S("."));
     Str stem      = str_trim(dot < 0 ? s : str_sub(s, 0, (size_t)dot));
     bool device   = listed(stem, devices, false) || listed(s, settings, false) ||
-                  (stem.n > 3 && listed(str_sub(stem, 0, 3), ports, false) &&
-                   listed(str_sub(stem, 3, stem.n), numbers, false));
-    bool loader = listed(s, loaders, true) || (str_ends(s, S("}")) && str_find(s, S(".{")) >= 0);
+                    (stem.n > 3 && listed(str_sub(stem, 0, 3), ports, false) &&
+                     listed(str_sub(stem, 3, stem.n), numbers, false));
+    bool loader   = listed(s, loaders, true) || (str_ends(s, S("}")) && str_find(s, S(".{")) >= 0);
     if (!device && !loader)
         return;
     Buf b = {0};
@@ -1184,26 +1186,6 @@ u64 os_mem_used(void) {
 }
 
 /**
- * Start a thread that nobody waits for; false when the system refuses.
- * @param run (void* (*)(void*))
- * @param arg (void*)
- * @param stack (size_t) bytes, or 0 for the usual size
- * @return (bool)
- */
-bool os_thread(void* (*run)(void*), void* arg, size_t stack) {
-    pthread_attr_t at;
-    pthread_t t;
-    if (pthread_attr_init(&at))
-        return false;
-    if (stack)
-        pthread_attr_setstacksize(&at, stack);
-    pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
-    bool ok = !pthread_create(&t, &at, run, arg);
-    pthread_attr_destroy(&at);
-    return ok;
-}
-
-/**
  * Sealed processes may name their threads on this system: nothing to do.
  * @return (void)
  */
@@ -1422,13 +1404,6 @@ void os_random(void* p, size_t n) {
     }
 }
 
-typedef union SockAddr {
-    struct sockaddr any;
-    struct sockaddr_in v4;
-    struct sockaddr_in6 v6;
-    struct sockaddr_storage room;
-} SockAddr;
-
 /**
  * Start the network functions of Windows.
  * @return (void)
@@ -1481,50 +1456,6 @@ static int net_errno(int e) {
 }
 
 /**
- * Make the address the system wants; returns its length.
- * @param a (const OsAddr*)
- * @param out (SockAddr*)
- * @return (int)
- */
-static int addr_in(const OsAddr* a, SockAddr* out) {
-    memset(out, 0, sizeof *out);
-    if (a->v6) {
-        out->v6.sin6_family   = AF_INET6;
-        out->v6.sin6_port     = htons(a->port);
-        out->v6.sin6_scope_id = a->scope;
-        memcpy(&out->v6.sin6_addr, a->ip, 16);
-        return sizeof out->v6;
-    }
-    out->v4.sin_family = AF_INET;
-    out->v4.sin_port   = htons(a->port);
-    memcpy(&out->v4.sin_addr, a->ip, 4);
-    return sizeof out->v4;
-}
-
-/**
- * Translate an address of the system; false when it is neither IPv4 nor IPv6.
- * @param sa (const struct sockaddr*)
- * @param out (OsAddr*)
- * @return (bool)
- */
-static bool addr_out(const struct sockaddr* sa, OsAddr* out) {
-    SockAddr s;
-    *out = (OsAddr){.v6 = sa->sa_family == AF_INET6};
-    if (!out->v6 && sa->sa_family != AF_INET)
-        return false;
-    memcpy(&s, sa, out->v6 ? sizeof s.v6 : sizeof s.v4);
-    if (out->v6) {
-        memcpy(out->ip, &s.v6.sin6_addr, 16);
-        out->port  = ntohs(s.v6.sin6_port);
-        out->scope = s.v6.sin6_scope_id;
-    } else {
-        memcpy(out->ip, &s.v4.sin_addr, 4);
-        out->port = ntohs(s.v4.sin_port);
-    }
-    return true;
-}
-
-/**
  * Ask the resolver of the system for the addresses of a host, in its order; may block for long.
  * @param host (const char*)
  * @param out (OsAddr*)
@@ -1545,24 +1476,10 @@ OsLookup os_lookup(const char* host, OsAddr* out, size_t max, size_t* n) {
     free(w);
     *n = 0;
     for (ADDRINFOW* a = e ? NULL : res; a && *n < max; a = a->ai_next)
-        *n += addr_out(a->ai_addr, &out[*n]);
+        *n += os_addr_out(a->ai_addr, &out[*n]);
     if (res)
         FreeAddrInfoW(res);
     return !e ? OS_LOOKUP_OK : e == WSATRY_AGAIN ? OS_LOOKUP_AGAIN : OS_LOOKUP_NONE;
-}
-
-/**
- * Read an IPv4 or IPv6 address in its usual notation.
- * @param text (const char*)
- * @param out (OsAddr*)
- * @return (bool)
- */
-bool os_addr_parse(const char* text, OsAddr* out) {
-    *out = (OsAddr){0};
-    if (inet_pton(AF_INET, text, out->ip) == 1)
-        return true;
-    out->v6 = true;
-    return inet_pton(AF_INET6, text, out->ip) == 1;
 }
 
 /**
@@ -1581,6 +1498,154 @@ static SOCKET sock_new(int family) {
 }
 
 /**
+ * Have the system look now and then whether the other side of a connection is still there.
+ * @param s (int)
+ * @return (void)
+ */
+void os_sock_keep(int s) {
+    struct tcp_keepalive kal = {1, 45000, 5000};
+    DWORD got;
+    WSAIoctl((SOCKET)s, SIO_KEEPALIVE_VALS, &kal, sizeof kal, NULL, 0, &got, NULL, NULL);
+}
+
+/**
+ * Open a socket for datagrams of anybody; -1 when that fails.
+ * @param a (const OsAddr*)
+ * @return (int)
+ */
+int os_open_udp(const OsAddr* a) {
+    SockAddr sa;
+    const int len = os_addr_in(a, &sa);
+    net_ready();
+    const SOCKET s = WSASocketW(sa.any.sa_family, SOCK_DGRAM, IPPROTO_UDP, NULL, 0,
+                                WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
+    const BOOL one = TRUE;
+    BOOL off       = FALSE;
+    DWORD got;
+    if (s == INVALID_SOCKET)
+        return -1;
+    os_sock_no_wait((int)s);
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&one, sizeof one);
+    setsockopt(s, SOL_SOCKET, SO_BROADCAST, (const char*)&one, sizeof one);
+    WSAIoctl(s, SIO_UDP_CONNRESET, &off, sizeof off, NULL, 0, &got, NULL, NULL);
+    if (bind(s, &sa.any, len)) {
+        closesocket(s);
+        return -1;
+    }
+    return (int)s;
+}
+
+/**
+ * Receive a datagram and learn who sent it.
+ * @param s (int)
+ * @param p (void*)
+ * @param n (size_t) of a longer one the rest is lost
+ * @param from (OsAddr*)
+ * @return (ptrdiff_t) -1: see os_net_error
+ */
+ptrdiff_t os_recv_from(int s, void* p, size_t n, OsAddr* from) {
+    SockAddr sa;
+    int len = sizeof sa;
+    int k   = recvfrom((SOCKET)s, p, (int)MIN(n, 65536u), 0, &sa.any, &len);
+    if (k < 0 && WSAGetLastError() == WSAEMSGSIZE)
+        k = (int)MIN(n, 65536u);
+    if (k >= 0 && !os_addr_out(&sa.any, from))
+        *from = (OsAddr){0};
+    return k;
+}
+
+/**
+ * Send a datagram to an address.
+ * @param s (int)
+ * @param p (const void*)
+ * @param n (size_t)
+ * @param to (const OsAddr*)
+ * @return (ptrdiff_t) -1: see os_net_error
+ */
+ptrdiff_t os_send_to(int s, const void* p, size_t n, const OsAddr* to) {
+    SockAddr sa;
+    const int len = os_addr_in(to, &sa);
+    return sendto((SOCKET)s, p, (int)MIN(n, 65536u), 0, &sa.any, len);
+}
+
+/**
+ * Tell which address of this computer a socket has.
+ * @param s (int)
+ * @param out (OsAddr*)
+ * @return (bool)
+ */
+bool os_sock_own(int s, OsAddr* out) {
+    SockAddr sa;
+    int len = sizeof sa;
+    return getsockname((SOCKET)s, &sa.any, &len) == 0 && os_addr_out(&sa.any, out);
+}
+
+/**
+ * Tell who is at the other end of a connection.
+ * @param s (int)
+ * @param out (OsAddr*)
+ * @return (bool)
+ */
+bool os_sock_peer(int s, OsAddr* out) {
+    SockAddr sa;
+    int len = sizeof sa;
+    return getpeername((SOCKET)s, &sa.any, &len) == 0 && os_addr_out(&sa.any, out);
+}
+
+/**
+ * Take the network of an adapter, when it is one that reaches others nearby through a router.
+ * @param a (const IP_ADAPTER_ADDRESSES*)
+ * @param out (OsNear*)
+ * @return (bool)
+ */
+static bool adapter_near(const IP_ADAPTER_ADDRESSES* a, OsNear* out) {
+    MIB_IPNET_ROW2 row = {0};
+    const bool nearby  = a->IfType == IF_TYPE_ETHERNET_CSMACD || a->IfType == IF_TYPE_IEEE80211;
+    if (!nearby || a->OperStatus != IfOperStatusUp || !a->FirstGatewayAddress ||
+        !a->FirstUnicastAddress ||
+        !os_addr_out(a->FirstGatewayAddress->Address.lpSockaddr, &out->router) ||
+        !os_addr_out(a->FirstUnicastAddress->Address.lpSockaddr, &out->me) || out->me.v6 ||
+        out->router.v6)
+        return false;
+    out->me.port = out->router.port = 0;
+    out->all                        = out->me;
+    for (int bit = a->FirstUnicastAddress->OnLinkPrefixLength; bit < 32; bit++)
+        out->all.ip[bit / 8] |= (u8)(0x80 >> bit % 8);
+    out->bits                   = a->FirstUnicastAddress->OnLinkPrefixLength;
+    row.InterfaceLuid           = a->Luid;
+    row.Address.Ipv4.sin_family = AF_INET;
+    memcpy(&row.Address.Ipv4.sin_addr, out->router.ip, 4);
+    if (GetIpNetEntry2(&row) != NO_ERROR || row.PhysicalAddressLength != 6)
+        return false;
+    memcpy(out->mac, row.PhysicalAddress, 6);
+    return true;
+}
+
+/**
+ * Tell which local network this computer is in, passing over a VPN.
+ * @param out (OsNear*)
+ * @return (bool)
+ */
+bool os_near(OsNear* out) {
+    const ULONG flags          = GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_SKIP_ANYCAST |
+                                 GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    ULONG n                    = 64 << 10;
+    IP_ADAPTER_ADDRESSES* list = xmalloc(n);
+    ULONG e                    = GetAdaptersAddresses(AF_INET, flags, NULL, list, &n);
+    bool found                 = false;
+    if (e == ERROR_BUFFER_OVERFLOW) {
+        list = xrealloc(list, n);
+        e    = GetAdaptersAddresses(AF_INET, flags, NULL, list, &n);
+    }
+    for (const IP_ADAPTER_ADDRESSES* a = e ? NULL : list; a && !found; a = a->Next) {
+        *out  = (OsNear){0};
+        found = adapter_near(a, out);
+    }
+    free(list);
+    return found;
+}
+
+/**
  * Begin a connection that is told of by a loop; -1 with an errno value in *error.
  * @param a (const OsAddr*)
  * @param error (int*)
@@ -1588,17 +1653,15 @@ static SOCKET sock_new(int family) {
  */
 int os_connect(const OsAddr* a, int* error) {
     SockAddr sa;
-    int len  = addr_in(a, &sa);
+    int len  = os_addr_in(a, &sa);
     SOCKET s = sock_new(sa.any.sa_family);
     if (s == INVALID_SOCKET) {
         *error = os_net_error();
         return -1;
     }
-    u_long on                = 1;
-    struct tcp_keepalive kal = {1, 45000, 5000};
-    DWORD got;
+    u_long on = 1;
     ioctlsocket(s, (long)FIONBIO, &on);
-    WSAIoctl(s, SIO_KEEPALIVE_VALS, &kal, sizeof kal, NULL, 0, &got, NULL, NULL);
+    os_sock_keep((int)s);
     if (connect(s, &sa.any, len) && WSAGetLastError() != WSAEWOULDBLOCK) {
         *error = os_net_error();
         closesocket(s);
@@ -1616,7 +1679,7 @@ int os_connect(const OsAddr* a, int* error) {
  */
 int os_connect_udp(const OsAddr* a, int* error) {
     SockAddr sa;
-    int len = addr_in(a, &sa);
+    int len = os_addr_in(a, &sa);
     net_ready();
     SOCKET s  = WSASocketW(sa.any.sa_family, SOCK_DGRAM, IPPROTO_UDP, NULL, 0,
                            WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
@@ -1659,7 +1722,7 @@ int os_connect_result(const OsEvent* ev) {
  */
 int os_listen(OsAddr* a) {
     SockAddr sa;
-    int len  = addr_in(a, &sa);
+    int len  = os_addr_in(a, &sa);
     SOCKET s = sock_new(sa.any.sa_family);
     if (s == INVALID_SOCKET)
         return -1;
@@ -1668,7 +1731,7 @@ int os_listen(OsAddr* a) {
         closesocket(s);
         return -1;
     }
-    addr_out(&sa.any, a);
+    os_addr_out(&sa.any, a);
     return (int)s;
 }
 
@@ -1964,6 +2027,108 @@ static Str proxy_entry(Str s, Str key) {
     return str_sub(s, 0, end);
 }
 
+enum { SEARCH_MS = 10000, SEARCH_HOLDS_MS = 300000, SEARCH_AGAIN_MS = 5000 };
+
+static struct {
+    SRWLOCK lock;
+    bool runs, known, late;
+    bool script;
+    f64 since, until;
+    u32 round;
+    char url[1024];
+    HANDLE watch;
+} g_search = {.lock = SRWLOCK_INIT};
+
+/**
+ * Thread: have Windows ask DHCP and the name server for a script.
+ * @param ud (void*)
+ * @return (void*)
+ */
+static void* search_main(void* ud) {
+    LPWSTR url       = NULL;
+    const bool found = WinHttpDetectAutoProxyConfigUrl(
+        WINHTTP_AUTO_DETECT_TYPE_DHCP | WINHTTP_AUTO_DETECT_TYPE_DNS_A, &url);
+    const bool none = !found && GetLastError() == ERROR_WINHTTP_AUTODETECTION_FAILED;
+    char* at        = found && url ? narrow(url) : NULL;
+    GlobalFree(url);
+    AcquireSRWLockExclusive(&g_search.lock);
+    g_search.round += g_search.known && strcmp(g_search.url, at ? at : "") != 0;
+    snprintf(g_search.url, sizeof g_search.url, "%s", at ? at : "");
+    g_search.round += g_search.late || (g_search.known && g_search.script == none);
+    g_search.script = !none;
+    g_search.known  = true;
+    free(at);
+    g_search.runs = g_search.late = false;
+    g_search.until                = now_ms() + (found || none ? SEARCH_HOLDS_MS : SEARCH_AGAIN_MS);
+    ReleaseSRWLockExclusive(&g_search.lock);
+    return NULL;
+}
+
+/**
+ * This computer has a new address, perhaps in another network: what the last one said is void.
+ * @param ud (PVOID)
+ * @param row (PMIB_UNICASTIPADDRESS_ROW)
+ * @param what (MIB_NOTIFICATION_TYPE)
+ * @return (void)
+ */
+static void WINAPI on_address(PVOID ud, PMIB_UNICASTIPADDRESS_ROW row, MIB_NOTIFICATION_TYPE what) {
+    if (what != MibAddInstance)
+        return;
+    AcquireSRWLockExclusive(&g_search.lock);
+    g_search.until = 0;
+    if (!g_search.script)
+        g_search.known = false;
+    ReleaseSRWLockExclusive(&g_search.lock);
+}
+
+/**
+ * Tell what the network says without waiting, and have it asked when that is nothing or old.
+ * @param out (OsProxy*) gets script and pending
+ * @return (void)
+ */
+static void search(OsProxy* out) {
+    const f64 now = now_ms();
+    AcquireSRWLockExclusive(&g_search.lock);
+    if (!g_search.watch)
+        NotifyUnicastIpAddressChange(AF_UNSPEC, on_address, NULL, FALSE, &g_search.watch);
+    if (!g_search.runs && now >= g_search.until) {
+        g_search.since = now;
+        g_search.runs  = os_thread(search_main, NULL, 0);
+    }
+    out->script  = !g_search.known || g_search.script;
+    out->pending = !g_search.known && g_search.runs && now - g_search.since < SEARCH_MS;
+    if (g_search.known && g_search.script)
+        memcpy(out->url, g_search.url, sizeof out->url);
+    g_search.late |= !g_search.known && !out->pending;
+    ReleaseSRWLockExclusive(&g_search.lock);
+}
+
+/**
+ * Read the address of a proxy, with or without a scheme and a port.
+ * @param e (Str)
+ * @param socks (bool) it is one of SOCKS
+ * @param out (OsProxy*) gets it, or script when it cannot be read
+ * @return (void)
+ */
+static void read_proxy(Str e, bool socks, OsProxy* out) {
+    const ptrdiff_t scheme = str_find(e, S("://"));
+    if (scheme >= 0)
+        e = str_sub(e, (size_t)scheme + 3, e.n);
+    size_t colon = e.n;
+    while (colon && e.p[colon - 1] != ':' && e.p[colon - 1] != ']')
+        colon--;
+    const bool port = colon && e.p[colon - 1] == ':';
+    const Str name  = port ? str_sub(e, 0, colon - 1) : e;
+    out->script     = true;
+    if (!name.n || name.n >= sizeof out->host)
+        return;
+    memcpy(out->host, name.p, name.n);
+    out->port   = port ? atoi(e.p + colon) : socks ? 1080 : 80;
+    out->script = out->port <= 0 || out->port > 65535;
+    if (!out->script)
+        out->kind = socks ? OS_PROXY_SOCKS5 : OS_PROXY_HTTP;
+}
+
 /**
  * Find the proxy that the settings of the system name for a host.
  * @param tls (bool)
@@ -1976,28 +2141,22 @@ void os_proxy(bool tls, const char* host, OsProxy* out) {
     *out                                   = (OsProxy){0};
     if (!WinHttpGetIEProxyConfigForCurrentUser(&c))
         return;
-    char *all     = c.lpszProxy ? narrow(c.lpszProxy) : NULL,
-         *not_for = c.lpszProxyBypass ? narrow(c.lpszProxyBypass) : NULL;
-    Str e = proxy_entry(str_c(all ? all : ""), tls ? S("https=") : S("http=")), socks = {0};
-    if (!e.n)
-        e = socks = proxy_entry(str_c(all ? all : ""), S("socks="));
-    ptrdiff_t scheme = str_find(e, S("://"));
-    if (scheme >= 0)
-        e = str_sub(e, (size_t)scheme + 3, e.n);
-    size_t colon = e.n;
-    while (colon && e.p[colon - 1] != ':' && e.p[colon - 1] != ']')
-        colon--;
-    bool port = colon && e.p[colon - 1] == ':';
-    Str name  = port ? str_sub(e, 0, colon - 1) : e;
-    if (name.n && name.n < sizeof out->host &&
-        !proxy_exception(str_c(not_for ? not_for : ""), str_c(host))) {
-        memcpy(out->host, name.p, name.n);
-        out->port = port ? atoi(e.p + colon) : socks.n ? 1080 : 80;
-        out->kind = out->port <= 0 || out->port > 65535 ? OS_PROXY_NONE
-                    : socks.n                           ? OS_PROXY_SOCKS5
-                                                        : OS_PROXY_HTTP;
+    char *all        = c.lpszProxy ? narrow(c.lpszProxy) : NULL,
+         *not_for    = c.lpszProxyBypass ? narrow(c.lpszProxyBypass) : NULL;
+    Str e            = proxy_entry(str_c(all), tls ? S("https=") : S("http="));
+    const bool socks = !e.n;
+    if (socks)
+        e = proxy_entry(str_c(all), S("socks="));
+    if (e.n && !proxy_exception(str_c(not_for), str_c(host)))
+        read_proxy(e, socks, out);
+    if (!out->kind && !out->script) {
+        char* at    = c.lpszAutoConfigUrl ? narrow(c.lpszAutoConfigUrl) : NULL;
+        out->script = at && *at;
+        snprintf(out->url, sizeof out->url, "%s", at ? at : "");
+        free(at);
+        if (!out->script && c.fAutoDetect)
+            search(out);
     }
-    out->script = !out->kind && c.lpszAutoConfigUrl && c.lpszAutoConfigUrl[0];
     free(all);
     free(not_for);
     GlobalFree(c.lpszProxy);
@@ -2020,6 +2179,7 @@ u32 os_proxy_round(void) {
         WINHTTP_CURRENT_USER_IE_PROXY_CONFIG c = {0};
         u64 now                                = 0;
         if (WinHttpGetIEProxyConfigForCurrentUser(&c)) {
+            now                        = c.fAutoDetect;
             const wchar_t* const all[] = {c.lpszProxy, c.lpszProxyBypass, c.lpszAutoConfigUrl};
             for (size_t i = 0; i < ARRAY_LEN(all); i++)
                 now = now * 31 +
@@ -2032,7 +2192,9 @@ u32 os_proxy_round(void) {
         last   = now;
         looked = now_ms();
     }
-    const u32 r = round;
+    AcquireSRWLockShared(&g_search.lock);
+    const u32 r = round + g_search.round;
+    ReleaseSRWLockShared(&g_search.lock);
     ReleaseSRWLockExclusive(&lock);
     return r;
 }
@@ -2096,7 +2258,7 @@ static bool trust_ask(const TrustJob* j) {
     CERT_CHAIN_PARA para = {.cbSize                = sizeof para,
                             .RequestedUsage        = {USAGE_MATCH_TYPE_AND, {1, usages}},
                             .dwUrlRetrievalTimeout = 3000};
-    bool ok              = leaf &&
+    bool ok = leaf &&
               CertGetCertificateChain(NULL, leaf, NULL, more, &para, CERT_CHAIN_DISABLE_AIA, 0, &c);
     if (ok) {
         SSL_EXTRA_CERT_CHAIN_POLICY_PARA x = {

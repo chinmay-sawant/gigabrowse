@@ -128,6 +128,20 @@ ptrdiff_t os_send(int s, const void* p, size_t n);
 bool os_sock_wait(int s, bool write, f64 ms);
 void os_sock_finish(int s);
 void os_sock_close(int s);
+int os_open_udp(const OsAddr* a);
+ptrdiff_t os_recv_from(int s, void* p, size_t n, OsAddr* from);
+ptrdiff_t os_send_to(int s, const void* p, size_t n, const OsAddr* to);
+bool os_sock_peer(int s, OsAddr* out);
+bool os_sock_own(int s, OsAddr* out);
+void os_sock_keep(int s);
+
+typedef struct OsNear {
+    OsAddr me, all, router;
+    u8 mac[6];
+    int bits;
+} OsNear;
+
+bool os_near(OsNear* out);
 int os_net_error(void);
 void os_net_error_clear(void);
 
@@ -166,10 +180,20 @@ typedef struct OsProxy {
     char host[256];
     int port;
     bool script;
+    char url[1024];
+    bool pending;
 } OsProxy;
 
 bool os_net_up(void);
 void os_proxy(bool tls, const char* host, OsProxy* out);
+
+typedef struct OsDesktop {
+    void (*find)(bool tls, const char* host, OsProxy* out);
+    u32 (*round)(void);
+} OsDesktop;
+
+void os_proxy_desktop(const OsDesktop* d);
+void os_proxy_parse(Str s, OsProxy* out);
 u32 os_proxy_round(void);
 bool os_proxy_except(Str list, Str host);
 bool os_proxy_within(Str range, Str host);

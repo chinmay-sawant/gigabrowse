@@ -190,6 +190,42 @@ static inline U8x16 simd_narrow_most(U16x8 a, U16x8 b) {
 }
 
 /**
+ * Multiply signed numbers by k and keep the upper half of each product, rounded down.
+ * @param v (I16x8)
+ * @param k (i16)
+ * @return (I16x8) v * k >> 16
+ */
+static inline I16x8 simd_mul_high_signed(I16x8 v, i16 k) {
+#if SIMD_SSE
+    return (I16x8)_mm_mulhi_epi16((__m128i)v, _mm_set1_epi16(k));
+#else
+    typedef i32 I32x8 __attribute__((vector_size(32)));
+    return __builtin_convertvector((__builtin_convertvector(v, I32x8) * k) >> 16, I16x8);
+#endif
+}
+
+/**
+ * Put 16 signed numbers side by side as bytes, those below 0 as 0 and those above 255 as 255.
+ * @param a (I16x8) the first eight
+ * @param b (I16x8)
+ * @return (U8x16)
+ */
+static inline U8x16 simd_narrow_clamp(I16x8 a, I16x8 b) {
+#if SIMD_NEON
+    return (U8x16)vqmovun_high_s16(vqmovun_s16((int16x8_t)a), (int16x8_t)b);
+#elif SIMD_SSE
+    return (U8x16)_mm_packus_epi16((__m128i)a, (__m128i)b);
+#else
+    U8x16 out;
+    for (int i = 0; i < 8; i++) {
+        out[i]     = (u8)CLAMP(a[i], 0, 255);
+        out[i + 8] = (u8)CLAMP(b[i], 0, 255);
+    }
+    return out;
+#endif
+}
+
+/**
  * Store 16 opaque pixels, blue in the lowest byte of each.
  * @param px (u32*)
  * @param r (U8x16)
