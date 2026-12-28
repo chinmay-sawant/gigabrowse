@@ -87,12 +87,18 @@ bool far_login_at(Page* p, LoginSpot* out) {
     static const size_t flags[] = {offsetof(LoginSpot, fresh), offsetof(LoginSpot, barred),
                                    offsetof(LoginSpot, code)};
     LoginSpot s;
-    if (far_typing(p) != p || !p->far->state.writes ||
-        !get_struct(p, FAR_LOGIN_AT, &s, sizeof s, flags, ARRAY_LEN(flags)) || !is_rect(s.r))
+    Page* at        = far_typing(p);
+    const bool away = at != p;
+    if (!at->far->state.writes ||
+        !get_struct(at, FAR_LOGIN_AT, &s, sizeof s, flags, ARRAY_LEN(flags)) || !is_rect(s.r))
         return false;
     s.origin[sizeof s.origin - 1] = s.rules[sizeof s.rules - 1] = s.name[sizeof s.name - 1] = 0;
-    if (!p->far || !far_speaks_for(p->far->pr, str_c(s.origin)) || !utf8_valid(str_c(s.name)))
+    if (!at->far || !far_speaks_for(at->far->pr, str_c(s.origin)) || !utf8_valid(str_c(s.name)) ||
+        (away && !s.code))
         return false;
+    s.barred |= away;
+    if (away)
+        far_place(at->far, &s.r.x, &s.r.y);
     *out = s;
     return true;
 }
@@ -165,6 +171,9 @@ LoginFilled far_code_fill(Page* p, const LoginSpot* s, Str code) {
 bool far_code_paste(Page* p, const LoginSpot* s, Str code, Str whole) {
     Buf b      = {0};
     FmResult r = {0};
+    p          = far_typing(p);
+    if (!memchr(s->origin, 0, sizeof s->origin) || !far_speaks_for(p->far->pr, str_c(s->origin)))
+        return false;
     put_all((const Str[]){str_n((const char*)s, sizeof *s), code, whole}, 3, &b);
     const bool answered =
         far_call(p, (FmCall){.what = FAR_CODE_PASTE, .text = buf_str(&b)}, &r, NULL, 0);

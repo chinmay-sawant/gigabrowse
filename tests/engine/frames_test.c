@@ -269,6 +269,34 @@ static void test_card(Page* p) {
 }
 
 /**
+ * A one-time code goes into the field of a frame of another site, as banks ask for one there, but
+ * that frame is offered no password.
+ * @param p (Page*) after test_card, whose frame has the keys
+ * @return (void)
+ */
+static void test_code(Page* p) {
+    Buf b       = {0};
+    LoginSpot s = {0};
+    page_eval(p,
+              S("heard.length = 0; f.contentWindow.postMessage(`document.body.innerHTML = '<input "
+                "id=otp autocomplete=one-time-code>'; otp.focus(); say('made')`, '*')"),
+              &b);
+    CHECK(gives(p, "'' + heard", "made"));
+    Surface* seen = surface_new(400, 300);
+    for (int i = 0; i < 300 && !page_writes_code(p); i++) {
+        run_for(p, 10);
+        page_paint(p, seen);
+    }
+    surface_free(seen);
+    CHECK(page_writes_code(p));
+    CHECK(page_login_at(p, &s) && s.code && s.barred);
+    CHECK(page_code_paste(p, &s, S("123456"), S("")));
+    page_eval(p, S("heard.length = 0; f.contentWindow.postMessage('say(otp.value)', '*')"), &b);
+    CHECK(gives(p, "'' + heard", "123456"));
+    buf_free(&b);
+}
+
+/**
  * Two browsers, as those of private windows are, have no process in common.
  * @param p (const Page*) of the first
  * @return (void)
@@ -313,6 +341,7 @@ int main(int argc, char** argv) {
     test_pictures(p);
     test_questions(p);
     test_card(p);
+    test_code(p);
     test_apart(p);
     test_card(p);
     page_free(p);

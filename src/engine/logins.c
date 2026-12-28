@@ -608,10 +608,12 @@ LoginFilled page_code_fill(Page* top, const LoginSpot* s, Str code) {
  * @return (bool)
  */
 bool page_writes_code(Page* top) {
-    if (!top || top->dead || top->parent)
+    if (!top || top->dead || is_inner(top))
         return false;
-    if (top->far)
-        return top->far->state.writes && top->far->state.code;
+    if (top->far) {
+        const Far* at = far_typing(top)->far;
+        return at->state.writes && at->state.code;
+    }
     const View* v = focused_view(top);
     return live(v) && v->focus && takes_code(v->focus);
 }
