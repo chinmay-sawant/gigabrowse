@@ -2,9 +2,11 @@
 #include "java_android.h"
 #include "linux_app.h"
 #include "os.h"
+#include "phones.h"
 #include "release.h"
 #include "sandbox.h"
 #include "softtext.h"
+#include "vault.h"
 #include <android/log.h>
 #include <android/native_window.h>
 #include <dlfcn.h>
@@ -239,10 +241,10 @@ static void note_motion(const AInputEvent* e) {
     const int action = AMotionEvent_getAction(e), kind = action & AMOTION_EVENT_ACTION_MASK;
     const size_t which = (size_t)(action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >>
                          AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
-    Note n = {.t = (f64)AMotionEvent_getEventTime(e) / 1e6,
-              .m = mods_of(AMotionEvent_getMetaState(e)),
-              .x = AMotionEvent_getX(e, which),
-              .y = AMotionEvent_getY(e, which)};
+    Note n             = {.t = (f64)AMotionEvent_getEventTime(e) / 1e6,
+                          .m = mods_of(AMotionEvent_getMetaState(e)),
+                          .x = AMotionEvent_getX(e, which),
+                          .y = AMotionEvent_getY(e, which)};
     if ((AInputEvent_getSource(e) & AINPUT_SOURCE_MOUSE) == AINPUT_SOURCE_MOUSE) {
         n.kind = NOTE_MOUSE;
         n.code = kind;
@@ -432,7 +434,9 @@ static void prepare(ANativeActivity* a) {
                  us.dli_fname);
         sandbox_set_program(temp);
     }
-    bell = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+    pdoor_near  = java_near;
+    secret_seal = java_seal;
+    bell        = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
     if (pipe(log) == 0) {
         dup2(log[1], STDERR_FILENO);
         close(log[1]);
@@ -895,11 +899,11 @@ static void typed(long win, const Note* n) {
  * @return (void)
  */
 static void on_finger(void* ud, const FingerEvent* e) {
-    static const u8 kinds[] = {
-        [FG_TOUCH] = IN_PAN,       [FG_HOLD] = IN_HOLD,       [FG_DRAG] = IN_HOLD_MOVE,
-        [FG_DROP] = IN_HOLD_END,   [FG_CANCEL] = IN_HOLD_OFF, [FG_PAN] = IN_PAN,
-        [FG_PAN_END] = IN_PAN_END, [FG_PINCH] = IN_PINCH,     [FG_PINCH_END] = IN_PINCH_END,
-        [FG_GRAB] = IN_BUTTON};
+    static const u8 kinds[] = {[FG_TOUCH] = IN_PAN,           [FG_HOLD] = IN_HOLD,
+                               [FG_DRAG] = IN_HOLD_MOVE,      [FG_DROP] = IN_HOLD_END,
+                               [FG_CANCEL] = IN_HOLD_OFF,     [FG_PAN] = IN_PAN,
+                               [FG_PAN_END] = IN_PAN_END,     [FG_PINCH] = IN_PINCH,
+                               [FG_PINCH_END] = IN_PINCH_END, [FG_GRAB] = IN_BUTTON};
     static bool grabs;
     PWin* p    = ud;
     InEvent in = {.win = p->id, .x = e->x, .y = e->y, .dx = e->dx, .dy = e->dy, .t = e->t};

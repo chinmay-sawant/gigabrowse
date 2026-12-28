@@ -1,7 +1,11 @@
 #include "java_android.h"
 #include <android/looper.h>
 #include <fcntl.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <netinet/in.h>
 #include <pthread.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/timerfd.h>
@@ -760,6 +764,273 @@ static void do_finish(JNIEnv* e, jobject activity, void* ud) {
  * @return (void)
  */
 void java_finish(void) { on_ui(do_finish, NULL); }
+
+#define KEYSTORE "AndroidKeyStore"
+#define KEY_ALIAS "secrets"
+#define PADDING "NoPadding"
+#define IV_LEN 12
+#define TAG_BITS 128
+#define FOR_BOTH 3
+#define SPEC "android/security/keystore/KeyGenParameterSpec"
+#define TO_BUILDER ")L" SPEC "$Builder;"
+
+typedef struct Seal {
+    bool open, ok;
+    Str in;
+    Buf* out;
+} Seal;
+
+/**
+ * Make a Java array of bytes.
+ * @param e (JNIEnv*)
+ * @param s (Str)
+ * @return (jbyteArray) or NULL
+ */
+static jbyteArray to_bytes(JNIEnv* e, Str s) {
+    jbyteArray a = (*e)->NewByteArray(e, (jsize)s.n);
+    if (threw(e) || !a)
+        return NULL;
+    (*e)->SetByteArrayRegion(e, a, 0, (jsize)s.n, (const jbyte*)s.p);
+    return threw(e) ? NULL : a;
+}
+
+/**
+ * Append a Java array of bytes.
+ * @param e (JNIEnv*)
+ * @param a (jbyteArray) or NULL
+ * @param out (Buf*)
+ * @return (bool) false for NULL
+ */
+static bool from_bytes(JNIEnv* e, jbyteArray a, Buf* out) {
+    if (!a)
+        return false;
+    const jsize n = (*e)->GetArrayLength(e, a);
+    buf_reserve(out, (size_t)n + 1);
+    (*e)->GetByteArrayRegion(e, a, 0, n, (jbyte*)out->p + out->n);
+    if (threw(e))
+        return false;
+    out->n += (size_t)n;
+    return true;
+}
+
+/**
+ * Overwrite a Java array that held a secret.
+ * @param e (JNIEnv*)
+ * @param a (jbyteArray) or NULL
+ * @return (void)
+ */
+static void wipe(JNIEnv* e, jbyteArray a) {
+    const jsize n = a ? (*e)->GetArrayLength(e, a) : 0;
+    jbyte* zero   = xcalloc((size_t)n + 1, 1);
+    if (n)
+        (*e)->SetByteArrayRegion(e, a, 0, n, zero);
+    free(zero);
+    threw(e);
+}
+
+/**
+ * Make an array with one string.
+ * @param e (JNIEnv*)
+ * @param s (Str)
+ * @return (jobjectArray) or NULL
+ */
+static jobjectArray one_text(JNIEnv* e, Str s) {
+    jclass k       = (*e)->FindClass(e, "java/lang/String");
+    jobjectArray a = k ? (*e)->NewObjectArray(e, 1, k, to_java(e, s)) : NULL;
+    return threw(e) ? NULL : a;
+}
+
+/**
+ * Find our key in the Keystore.
+ * @param e (JNIEnv*)
+ * @return (jobject) or NULL
+ */
+static jobject find_key(JNIEnv* e) {
+    jobject store =
+        ask_class(e, "java/security/KeyStore", "getInstance",
+                  "(Ljava/lang/String;)Ljava/security/KeyStore;", to_java(e, S(KEYSTORE)));
+    if (!tell(e, store, "load", "(Ljava/security/KeyStore$LoadStoreParameter;)V", NULL))
+        return NULL;
+    return ask(e, store, "getKey", "(Ljava/lang/String;[C)Ljava/security/Key;",
+               to_java(e, S(KEY_ALIAS)), NULL);
+}
+
+/**
+ * Have the Keystore make our key, for AES-256-GCM only.
+ * @param e (JNIEnv*)
+ * @return (jobject) or NULL
+ */
+static jobject new_key(JNIEnv* e) {
+    jobject b = make(e, SPEC "$Builder", "(Ljava/lang/String;I)V", to_java(e, S(KEY_ALIAS)),
+                     (jint)FOR_BOTH);
+    b = ask(e, b, "setBlockModes", "([Ljava/lang/String;" TO_BUILDER, one_text(e, S("GCM")));
+    b = ask(e, b, "setEncryptionPaddings", "([Ljava/lang/String;" TO_BUILDER,
+            one_text(e, S(PADDING)));
+    b = ask(e, b, "setKeySize", "(I" TO_BUILDER, (jint)256);
+    jobject spec = ask(e, b, "build", "()L" SPEC ";");
+    jobject gen  = ask_class(e, "javax/crypto/KeyGenerator", "getInstance",
+                             "(Ljava/lang/String;Ljava/lang/String;)Ljavax/crypto/KeyGenerator;",
+                             to_java(e, S("AES")), to_java(e, S(KEYSTORE)));
+    if (!spec || !tell(e, gen, "init", "(Ljava/security/spec/AlgorithmParameterSpec;)V", spec))
+        return NULL;
+    return ask(e, gen, "generateKey", "()Ljavax/crypto/SecretKey;");
+}
+
+/**
+ * Make a cipher ready to seal, or to open what begins with its nonce.
+ * @param e (JNIEnv*)
+ * @param s (const Seal*)
+ * @return (jobject) or NULL
+ */
+static jobject cipher_for(JNIEnv* e, const Seal* s) {
+    jobject key = find_key(e);
+    if (!key && !s->open)
+        key = new_key(e);
+    jobject c =
+        ask_class(e, "javax/crypto/Cipher", "getInstance",
+                  "(Ljava/lang/String;)Ljavax/crypto/Cipher;", to_java(e, S("AES/GCM/" PADDING)));
+    if (!key || !c)
+        return NULL;
+    if (!s->open)
+        return tell(e, c, "init", "(ILjava/security/Key;)V", (jint)1, key) ? c : NULL;
+    jobject spec = make(e, "javax/crypto/spec/GCMParameterSpec", "(I[B)V", (jint)TAG_BITS,
+                        to_bytes(e, (Str){s->in.p, IV_LEN}));
+    const bool ok =
+        spec &&
+        tell(e, c, "init", "(ILjava/security/Key;Ljava/security/spec/AlgorithmParameterSpec;)V",
+             (jint)2, key, spec);
+    return ok ? c : NULL;
+}
+
+/**
+ * Job: seal or open something with the key in the Keystore.
+ * @param e (JNIEnv*)
+ * @param activity (jobject)
+ * @param ud (void*) a Seal
+ * @return (void)
+ */
+static void do_seal(JNIEnv* e, jobject activity, void* ud) {
+    Seal* s   = ud;
+    jobject c = cipher_for(e, s);
+    if (!c)
+        return;
+    if (!s->open) {
+        const size_t was = s->out->n;
+        if (!from_bytes(e, ask(e, c, "getIV", "()[B"), s->out) || s->out->n - was != IV_LEN)
+            return;
+    }
+    const size_t skip = s->open ? IV_LEN : 0;
+    jbyteArray in     = to_bytes(e, (Str){s->in.p + skip, s->in.n - skip});
+    jbyteArray done   = in ? ask(e, c, "doFinal", "([B)[B", in) : NULL;
+    s->ok             = from_bytes(e, done, s->out);
+    wipe(e, s->open ? done : in);
+}
+
+/**
+ * Seal something with a key that never leaves the Android Keystore, or open it.
+ * @param open (bool)
+ * @param in (Str)
+ * @param out (Buf*) is appended to
+ * @return (bool) false also when no activity is there
+ */
+bool java_seal(bool open, Str in, Buf* out) {
+    Seal s = {.open = open, .in = in, .out = out};
+    if (in.n > INT32_MAX || (open && in.n <= IV_LEN))
+        return false;
+    on_ui(do_seal, &s);
+    return s.ok;
+}
+
+typedef struct Near {
+    OsNear* out;
+    char name[IFNAMSIZ];
+    u32 net;
+    bool ok;
+} Near;
+
+/**
+ * Take the router out of a route, if it is the one to everywhere by IPv4.
+ * @param e (JNIEnv*)
+ * @param route (jobject)
+ * @param to (OsAddr*)
+ * @return (bool)
+ */
+static bool router_of(JNIEnv* e, jobject route, OsAddr* to) {
+    if (!ask_int(e, route, "isDefaultRoute", "()Z"))
+        return false;
+    jobject at       = ask(e, route, "getGateway", "()Ljava/net/InetAddress;");
+    jbyteArray bytes = ask(e, at, "getAddress", "()[B");
+    if (!bytes || (*e)->GetArrayLength(e, bytes) != 4)
+        return false;
+    (*e)->GetByteArrayRegion(e, bytes, 0, 4, (jbyte*)to->ip);
+    return !threw(e) && (to->ip[0] | to->ip[1] | to->ip[2] | to->ip[3]);
+}
+
+/**
+ * Job: ask for the network in use, its interface and its router.
+ * @param e (JNIEnv*)
+ * @param activity (jobject)
+ * @param ud (void*) a Near
+ * @return (void)
+ */
+static void do_near(JNIEnv* e, jobject activity, void* ud) {
+    enum { MOST = 64 };
+
+    Near* n      = ud;
+    Buf name     = {0};
+    jobject all  = service(e, activity, "connectivity");
+    jobject net  = ask(e, all, "getActiveNetwork", "()Landroid/net/Network;");
+    jobject link = net ? ask(e, all, "getLinkProperties",
+                             "(Landroid/net/Network;)Landroid/net/LinkProperties;", net)
+                       : NULL;
+    if (from_java(e, ask(e, link, "getInterfaceName", "()Ljava/lang/String;"), &name))
+        snprintf(n->name, sizeof n->name, STR_FMT, STR_ARG(buf_str(&name)));
+    buf_free(&name);
+    n->net         = (u32)ask_int(e, net, "hashCode", "()I");
+    jobject routes = ask(e, link, "getRoutes", "()Ljava/util/List;");
+    const jint sum = MIN(ask_int(e, routes, "size", "()I"), MOST);
+    for (jint i = 0; i < sum && !n->ok && (*e)->PushLocalFrame(e, LOCALS) == 0; i++) {
+        n->ok = router_of(e, ask(e, routes, "get", "(I)Ljava/lang/Object;", i), &n->out->router);
+        (*e)->PopLocalFrame(e, NULL);
+    }
+}
+
+/**
+ * Tell which local network this phone is in.
+ * @param out (OsNear*)
+ * @return (bool)
+ */
+bool java_near(OsNear* out) {
+    static u8 start[6];
+    const unsigned want = IFF_UP | IFF_RUNNING | IFF_BROADCAST;
+    struct ifaddrs* all = NULL;
+    bool found          = false;
+    *out                = (OsNear){0};
+    Near n              = {.out = out};
+    on_ui(do_near, &n);
+    if (!n.ok || !*n.name || getifaddrs(&all))
+        return false;
+    for (const struct ifaddrs* a = all; a && !found; a = a->ifa_next) {
+        if (strcmp(a->ifa_name, n.name) || (a->ifa_flags & want) != want || !a->ifa_addr ||
+            a->ifa_addr->sa_family != AF_INET || !a->ifa_netmask || !a->ifa_broadaddr)
+            continue;
+        u32 mask;
+        memcpy(out->me.ip, &((const struct sockaddr_in*)a->ifa_addr)->sin_addr, 4);
+        memcpy(out->all.ip, &((const struct sockaddr_in*)a->ifa_broadaddr)->sin_addr, 4);
+        memcpy(&mask, &((const struct sockaddr_in*)a->ifa_netmask)->sin_addr, 4);
+        out->bits = __builtin_popcount(mask);
+        found     = true;
+    }
+    freeifaddrs(all);
+    if (!start[0]) {
+        os_random(start, sizeof start);
+        start[0] |= 1;
+    }
+    memcpy(out->mac, start, sizeof start);
+    for (int i = 0; i < 4; i++)
+        out->mac[2 + i] ^= (u8)(n.net >> 8 * i);
+    return found;
+}
 
 /**
  * Read a number out of an object.
