@@ -44,6 +44,11 @@ static const char* const cases[][2] = {
      "TypeError: Super constructor null of A is not a constructor"},
     {"class A { #p = 1; static f(o) { return o.#p; } } A.f({})",
      "TypeError: Cannot read private member #p from an object whose class did not declare it"},
+    {"var a = [1, 2, 3], h = [1, , 3]; Array.prototype[1] = 'p'; var r = [0, ...a, ...h, ...a, "
+     "...[]]; delete Array.prototype[1]; r.join() + ' ' + r.length",
+     "0,1,2,3,1,p,3,1,2,3 10"},
+    {"var a = [1, 2]; a.length = 4; var f = (...v) => v.join('-') + v.length; f(9, ...a, ...[, 5])",
+     "9-1-2----57"},
     {"1n + 1", "TypeError: Cannot mix BigInt and other types, use explicit conversions"},
     {"1n / 0n", "RangeError: Division by zero"},
     {"new Array(-1)", "RangeError: Invalid array length"},

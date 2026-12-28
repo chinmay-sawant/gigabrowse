@@ -595,7 +595,7 @@ JSValue vm_error_not_callable(JSContext* cx, JSValue f, bool ctor) {
         FnCode* c = fp->code;
         u32 pc    = (u32)(fp->pc - c->bc);
         char* t   = jc_render_callee(cx, c->script, jcode_offset(c, pc, !ctor),
-                                   ctor ? UINT32_MAX : jcode_offset(c, pc, false));
+                                     ctor ? UINT32_MAX : jcode_offset(c, pc, false));
         if (t) {
             jerr_type(cx, ctor ? "%s is not a constructor" : "%s is not a function", t);
             free(t);
@@ -2733,6 +2733,26 @@ static JSValue spread_error(JSContext* cx) {
 enum { MAX_SPREAD = 120000 };
 
 /**
+ * Copy in one go the elements of s that stand before its first hole, and count them as work done.
+ * @param cx (JSContext*)
+ * @param a (JSObject*) an array that the engine is building
+ * @param s (const JSObject*) an array with the iterator of the language
+ * @return (u32) how many were appended
+ */
+static u32 append_dense(JSContext* cx, JSObject* a, const JSObject* s) {
+    u32 most = s->h.flags & OF_SPARSE ? 0 : MIN(s->nelems, s->len), n = 0;
+    while (n < most && s->elems[n])
+        n++;
+    if (!n || !jo_elems_reserve(cx, a, a->nelems + n))
+        return 0;
+    memcpy(a->elems + a->nelems, s->elems, (size_t)n * 8);
+    a->nelems += n;
+    a->len = MAX(a->len, a->nelems);
+    cx->rt->budget -= n;
+    return n;
+}
+
+/**
  * Append every value that iterating v yields to a; false if an exception is pending.
  * @param cx (JSContext*)
  * @param a (JSObject*)
@@ -2747,7 +2767,7 @@ static bool arr_spread(JSContext* cx, JSObject* a, JSValue v, bool call) {
             jerr_range(cx, "Maximum call stack size exceeded");
             return false;
         }
-        for (u32 i = 0; i < s->len; i++) {
+        for (u32 i = append_dense(cx, a, s); i < s->len; i++) {
             if (UNLIKELY(--cx->rt->budget < 0) && !jerr_interrupt(cx))
                 return false;
             JSValue x = i < s->nelems && !(s->h.flags & OF_SPARSE) && s->elems[i]
@@ -3642,30 +3662,31 @@ enter_native:
     out = jit_enter(rt, native, handed);
     if (out.reason == JX_RETURN)
         return out.v;
-left_native: {
-    fp   = rt->fp;
-    regs = fp->regs;
-    code = fp->code;
-    cx   = fp->cx;
-    pc   = fp->pc;
-    switch (out.reason) {
-    case JX_THROW:
-        THROW();
-    case JX_LEAVE:
-        handed = out.v;
-        goto leave_native;
-    case JX_BAIL:
-        jit_bailed(code, (u16*)(uintptr_t)pc);
-        break;
-    case JX_STEP:
-        disp = back;
-        break;
-    default:
-        if (pc == code->bc && !code->jit_entry)
-            goto called;
+left_native:
+    {
+        fp   = rt->fp;
+        regs = fp->regs;
+        code = fp->code;
+        cx   = fp->cx;
+        pc   = fp->pc;
+        switch (out.reason) {
+        case JX_THROW:
+            THROW();
+        case JX_LEAVE:
+            handed = out.v;
+            goto leave_native;
+        case JX_BAIL:
+            jit_bailed(code, (u16*)(uintptr_t)pc);
+            break;
+        case JX_STEP:
+            disp = back;
+            break;
+        default:
+            if (pc == code->bc && !code->jit_entry)
+                goto called;
+        }
+        goto* labels[pc[0] & 0xFF];
     }
-    goto* labels[pc[0] & 0xFF];
-}
 
 L_NOP:
     NEXT(1);
@@ -3692,57 +3713,62 @@ L_CHECKTDZ:
         THROW();
     }
     NEXT(3);
-L_NEWENV: {
-    SAVE();
-    u32 n     = pc[3];
-    Env* e    = gc_alloc(rt, sizeof(Env) + n * 8, T_ENV);
-    e->h.aux  = n;
-    e->parent = ENVP(pc[2]);
-    if (X)
-        for (u32 i = 0; i < n; i++)
-            e->v[i] = JS_UNDEFINED;
-    R(1) = vcell(e);
-    NEXT(4);
-}
-L_GETENV: {
-    Env* e = (Env*)vptr(R(2));
-    for (u32 h = X; h; h--)
-        e = e->parent;
-    R(1) = e->v[pc[3]];
-    NEXT(4);
-}
-L_GETENVC: {
-    Env* e = (Env*)vptr(R(2));
-    for (u32 h = X; h; h--)
-        e = e->parent;
-    JSValue v = e->v[pc[3]];
-    if (UNLIKELY(!v)) {
+L_NEWENV:
+    {
         SAVE();
-        tdz_error(cx, pc[4] == 0xFFFF ? 0 : code->consts[pc[4]]);
-        THROW();
+        u32 n     = pc[3];
+        Env* e    = gc_alloc(rt, sizeof(Env) + n * 8, T_ENV);
+        e->h.aux  = n;
+        e->parent = ENVP(pc[2]);
+        if (X)
+            for (u32 i = 0; i < n; i++)
+                e->v[i] = JS_UNDEFINED;
+        R(1) = vcell(e);
+        NEXT(4);
     }
-    R(1) = v;
-    NEXT(5);
-}
-L_PUTENV: {
-    Env* e = (Env*)vptr(R(1));
-    for (u32 h = X; h; h--)
-        e = e->parent;
-    e->v[pc[2]] = R(3);
-    NEXT(4);
-}
-L_PUTENVC: {
-    Env* e = (Env*)vptr(R(1));
-    for (u32 h = X; h; h--)
-        e = e->parent;
-    if (UNLIKELY(!e->v[pc[2]])) {
-        SAVE();
-        tdz_error(cx, pc[4] == 0xFFFF ? 0 : code->consts[pc[4]]);
-        THROW();
+L_GETENV:
+    {
+        Env* e = (Env*)vptr(R(2));
+        for (u32 h = X; h; h--)
+            e = e->parent;
+        R(1) = e->v[pc[3]];
+        NEXT(4);
     }
-    e->v[pc[2]] = R(3);
-    NEXT(5);
-}
+L_GETENVC:
+    {
+        Env* e = (Env*)vptr(R(2));
+        for (u32 h = X; h; h--)
+            e = e->parent;
+        JSValue v = e->v[pc[3]];
+        if (UNLIKELY(!v)) {
+            SAVE();
+            tdz_error(cx, pc[4] == 0xFFFF ? 0 : code->consts[pc[4]]);
+            THROW();
+        }
+        R(1) = v;
+        NEXT(5);
+    }
+L_PUTENV:
+    {
+        Env* e = (Env*)vptr(R(1));
+        for (u32 h = X; h; h--)
+            e = e->parent;
+        e->v[pc[2]] = R(3);
+        NEXT(4);
+    }
+L_PUTENVC:
+    {
+        Env* e = (Env*)vptr(R(1));
+        for (u32 h = X; h; h--)
+            e = e->parent;
+        if (UNLIKELY(!e->v[pc[2]])) {
+            SAVE();
+            tdz_error(cx, pc[4] == 0xFFFF ? 0 : code->consts[pc[4]]);
+            THROW();
+        }
+        e->v[pc[2]] = R(3);
+        NEXT(5);
+    }
 L_TOSTR:
     if (v_str(R(2)) || (X && js_is_int(R(2)))) {
         R(1) = R(2);
@@ -3798,40 +3824,45 @@ L_ITERDONE:
 L_ITERRET:
 L_USING:
 L_DISPOSEERR:
-L_WITHOBJ: {
-    u8 op = (u8)pc[0];
-    SAVE();
-    if (UNLIKELY(!shared_ins[op](cx, pc)))
-        THROW();
-    NEXT(jit_ins_len[op]);
-}
+L_WITHOBJ:
+    {
+        u8 op = (u8)pc[0];
+        SAVE();
+        if (UNLIKELY(!shared_ins[op](cx, pc)))
+            THROW();
+        NEXT(jit_ins_len[op]);
+    }
 L_GETGLOBAL:
-L_TYPEOFGLOBAL: {
-    IC* ic = &code->ics[K(2)];
-    if (LIKELY(ic->kind == IC_BOX && ic->box->v)) {
-        R(1) = ic->box->v;
+L_TYPEOFGLOBAL:
+    {
+        IC* ic = &code->ics[K(2)];
+        if (LIKELY(ic->kind == IC_BOX && ic->box->v)) {
+            R(1) = ic->box->v;
+            NEXT(3);
+        }
+        if (LIKELY(ic->kind == IC_OWN && ic->shape == cx->global->shape &&
+                   ic->epoch == rt->epoch)) {
+            R(1) = cx->global->slots[ic->slot];
+            NEXT(3);
+        }
+        SETX(1, get_global(cx, ic, (pc[0] & 0xFF) == OP_TYPEOFGLOBAL));
         NEXT(3);
     }
-    if (LIKELY(ic->kind == IC_OWN && ic->shape == cx->global->shape && ic->epoch == rt->epoch)) {
-        R(1) = cx->global->slots[ic->slot];
+L_PUTGLOBAL:
+    {
+        IC* ic = &code->ics[K(2)];
+        if (LIKELY(ic->kind == IC_BOX && ic->box->v)) {
+            ic->box->v = R(1);
+            NEXT(3);
+        }
+        if (LIKELY(ic->kind == IC_OWN && ic->shape == cx->global->shape &&
+                   ic->epoch == rt->epoch)) {
+            cx->global->slots[ic->slot] = R(1);
+            NEXT(3);
+        }
+        CHK(put_global(cx, ic, R(1), code->strict));
         NEXT(3);
     }
-    SETX(1, get_global(cx, ic, (pc[0] & 0xFF) == OP_TYPEOFGLOBAL));
-    NEXT(3);
-}
-L_PUTGLOBAL: {
-    IC* ic = &code->ics[K(2)];
-    if (LIKELY(ic->kind == IC_BOX && ic->box->v)) {
-        ic->box->v = R(1);
-        NEXT(3);
-    }
-    if (LIKELY(ic->kind == IC_OWN && ic->shape == cx->global->shape && ic->epoch == rt->epoch)) {
-        cx->global->slots[ic->slot] = R(1);
-        NEXT(3);
-    }
-    CHK(put_global(cx, ic, R(1), code->strict));
-    NEXT(3);
-}
 #define GET_CACHED(OK, SLOTS, SET_THIS)                                                            \
     JSValue v    = R(2);                                                                           \
     const IC* ic = &code->ics[pc[3]];                                                              \
@@ -3843,189 +3874,206 @@ L_PUTGLOBAL: {
             NEXT(4);                                                                               \
         }                                                                                          \
     }
-L_GETFIELD1: { GET_CACHED(ic->kind == IC_OWN, as_obj(v)->slots, (void)0) goto L_GETFIELD; }
-L_GETFIELD2: {
-    GET_CACHED(ic->kind == IC_PROTO && ic->epoch == rt->epoch, ic->holder->slots, (void)0)
-    goto L_GETFIELD;
-}
-L_GETFIELD: {
-    IC* ic    = &code->ics[K(3)];
-    JSValue v = R(2);
-    SAVE();
-    QUICKEN(OP_GETFIELD);
-    JSValue r = get_field(cx, ic, v);
-    if (UNLIKELY(r == JS_EXCEPTION))
-        THROW();
-    QUICKEN(!v_obj(v)              ? OP_GETFIELD
-            : ic->kind == IC_OWN   ? OP_GETFIELD1
-            : ic->kind == IC_PROTO ? OP_GETFIELD2
-                                   : OP_GETFIELD);
-    R(1) = r;
-    NEXT(4);
-}
-L_GETMETH1: {
-    GET_CACHED(ic->kind == IC_OWN, as_obj(v)->slots, regs[pc[1] + 1] = v) goto L_GETMETH;
-}
-L_GETMETH2: {
-    GET_CACHED(ic->kind == IC_PROTO && ic->epoch == rt->epoch, ic->holder->slots,
-               regs[pc[1] + 1] = v)
-    goto L_GETMETH;
-}
-L_GETMETH3: {
-    JSValue v = R(2), sp = cx->in[I_StringPrototype];
-    const IC* ic = &code->ics[pc[3]];
-    if (LIKELY(IS_PTR(v) && vptr(v)->type == T_STRING && v_obj(sp) &&
-               as_obj(sp)->shape == ic->shape && ic->kind == IC_OWN)) {
-        JSValue r = as_obj(sp)->slots[ic->slot];
-        if (LIKELY(r != 0)) {
-            regs[pc[1] + 1] = v;
-            R(1)            = r;
-            NEXT(4);
-        }
+L_GETFIELD1:
+    {
+        GET_CACHED(ic->kind == IC_OWN, as_obj(v)->slots, (void)0) goto L_GETFIELD;
     }
-    goto L_GETMETH;
-}
-L_GETMETH: {
-    IC* ic    = &code->ics[K(3)];
-    JSValue v = R(2);
-    SAVE();
-    QUICKEN(OP_GETMETH);
-    JSValue r = get_field(cx, ic, v);
-    if (UNLIKELY(r == JS_EXCEPTION))
-        THROW();
-    QUICKEN(is_str(v)              ? (ic->kind == IC_OWN ? OP_GETMETH3 : OP_GETMETH)
-            : !v_obj(v)            ? OP_GETMETH
-            : ic->kind == IC_OWN   ? OP_GETMETH1
-            : ic->kind == IC_PROTO ? OP_GETMETH2
-                                   : OP_GETMETH);
-    regs[pc[1] + 1] = v;
-    R(1)            = r;
-    NEXT(4);
-}
-L_GETLEN: {
-    JSValue v = R(2);
-    if (LIKELY(js_is_cell(v))) {
-        if (vptr(v)->type == T_OBJECT) {
-            if (vptr(v)->cls == C_ARRAY) {
-                R(1) = jv_i64(as_obj(v)->len);
-                NEXT(4);
-            }
-            IC* ic = &code->ics[K(3)];
-            if (as_obj(v)->shape == ic->shape && ic->kind == IC_OWN && as_obj(v)->slots[ic->slot]) {
-                R(1) = as_obj(v)->slots[ic->slot];
-                NEXT(4);
-            }
-            SETX(1,
-                 as_obj(v)->shape == ic->shape ? cached_get(cx, ic, v) : slow_get_field(cx, ic, v));
-            NEXT(4);
-        }
-        if (vptr(v)->type == T_STRING) {
-            R(1) = js_int((i32)jstr_len(as_str(v)));
-            NEXT(4);
-        }
+L_GETFIELD2:
+    {
+        GET_CACHED(ic->kind == IC_PROTO && ic->epoch == rt->epoch, ic->holder->slots, (void)0)
+        goto L_GETFIELD;
     }
-    SETX(1, jv_get(cx, v, AK(length)));
-    NEXT(4);
-}
-L_PUTFIELD1: {
-    JSValue v    = R(1);
-    const IC* ic = &code->ics[pc[3]];
-    if (LIKELY(IS_PTR(v) && as_obj(v)->shape == ic->shape && ic->kind == IC_OWN)) {
-        as_obj(v)->slots[ic->slot] = R(2);
-        NEXT(4);
-    }
-    goto L_PUTFIELD;
-}
-L_PUTFIELD2: {
-    JSValue v = R(1);
-    IC* ic    = &code->ics[pc[3]];
-    if (LIKELY(IS_PTR(v) && as_obj(v)->shape == ic->shape && ic->kind == IC_ADD &&
-               ic->epoch == rt->epoch && !(vptr(v)->flags & (OF_NOEXT | OF_ISPROTO)))) {
+L_GETFIELD:
+    {
+        IC* ic    = &code->ics[K(3)];
+        JSValue v = R(2);
         SAVE();
-        add_slot(cx, as_obj(v), ic, R(2));
+        QUICKEN(OP_GETFIELD);
+        JSValue r = get_field(cx, ic, v);
+        if (UNLIKELY(r == JS_EXCEPTION))
+            THROW();
+        QUICKEN(!v_obj(v)              ? OP_GETFIELD
+                : ic->kind == IC_OWN   ? OP_GETFIELD1
+                : ic->kind == IC_PROTO ? OP_GETFIELD2
+                                       : OP_GETFIELD);
+        R(1) = r;
         NEXT(4);
     }
-    goto L_PUTFIELD;
-}
-L_PUTFIELD: {
-    IC* ic = &code->ics[K(3)];
-    SAVE();
-    QUICKEN(OP_PUTFIELD);
-    if (UNLIKELY(put_field(cx, ic, R(1), R(2), code->strict) < 0))
-        THROW();
-    QUICKEN(!v_obj(R(1))         ? OP_PUTFIELD
-            : ic->kind == IC_OWN ? OP_PUTFIELD1
-            : ic->kind == IC_ADD ? OP_PUTFIELD2
-                                 : OP_PUTFIELD);
-    NEXT(4);
-}
-L_INITFIELD: {
-    JSObject* o = as_obj(R(1));
-    IC* ic      = &code->ics[K(3)];
-    SAVE();
-    if (LIKELY(o->shape == ic->shape && ic->kind == IC_ADD)) {
-        add_slot(cx, o, ic, R(2));
+L_GETMETH1:
+    {
+        GET_CACHED(ic->kind == IC_OWN, as_obj(v)->slots, regs[pc[1] + 1] = v) goto L_GETMETH;
+    }
+L_GETMETH2:
+    {
+        GET_CACHED(ic->kind == IC_PROTO && ic->epoch == rt->epoch, ic->holder->slots,
+                   regs[pc[1] + 1] = v)
+        goto L_GETMETH;
+    }
+L_GETMETH3:
+    {
+        JSValue v = R(2), sp = cx->in[I_StringPrototype];
+        const IC* ic = &code->ics[pc[3]];
+        if (LIKELY(IS_PTR(v) && vptr(v)->type == T_STRING && v_obj(sp) &&
+                   as_obj(sp)->shape == ic->shape && ic->kind == IC_OWN)) {
+            JSValue r = as_obj(sp)->slots[ic->slot];
+            if (LIKELY(r != 0)) {
+                regs[pc[1] + 1] = v;
+                R(1)            = r;
+                NEXT(4);
+            }
+        }
+        goto L_GETMETH;
+    }
+L_GETMETH:
+    {
+        IC* ic    = &code->ics[K(3)];
+        JSValue v = R(2);
+        SAVE();
+        QUICKEN(OP_GETMETH);
+        JSValue r = get_field(cx, ic, v);
+        if (UNLIKELY(r == JS_EXCEPTION))
+            THROW();
+        QUICKEN(is_str(v)              ? (ic->kind == IC_OWN ? OP_GETMETH3 : OP_GETMETH)
+                : !v_obj(v)            ? OP_GETMETH
+                : ic->kind == IC_OWN   ? OP_GETMETH1
+                : ic->kind == IC_PROTO ? OP_GETMETH2
+                                       : OP_GETMETH);
+        regs[pc[1] + 1] = v;
+        R(1)            = r;
         NEXT(4);
     }
-    if (UNLIKELY(!init_field(cx, ic, o, R(2))))
-        THROW();
-    NEXT(4);
-}
-L_GETELEM: {
-    JSValue o = R(2), k = R(3);
-    if (LIKELY(js_is_int(k) && v_obj(o))) {
-        JSObject* a = as_obj(o);
-        u32 i       = (u32)js_as_int(k);
-        if (LIKELY(!(a->h.flags & (OF_EXOTIC | OF_SPARSE)) && i < a->nelems && a->elems[i])) {
-            if (UNLIKELY(X))
-                NOTE(FB_ELEM_ANY);
-            R(1) = a->elems[i];
-            NEXT(4);
+L_GETLEN:
+    {
+        JSValue v = R(2);
+        if (LIKELY(js_is_cell(v))) {
+            if (vptr(v)->type == T_OBJECT) {
+                if (vptr(v)->cls == C_ARRAY) {
+                    R(1) = jv_i64(as_obj(v)->len);
+                    NEXT(4);
+                }
+                IC* ic = &code->ics[K(3)];
+                if (as_obj(v)->shape == ic->shape && ic->kind == IC_OWN &&
+                    as_obj(v)->slots[ic->slot]) {
+                    R(1) = as_obj(v)->slots[ic->slot];
+                    NEXT(4);
+                }
+                SETX(1, as_obj(v)->shape == ic->shape ? cached_get(cx, ic, v)
+                                                      : slow_get_field(cx, ic, v));
+                NEXT(4);
+            }
+            if (vptr(v)->type == T_STRING) {
+                R(1) = js_int((i32)jstr_len(as_str(v)));
+                NEXT(4);
+            }
         }
-        JSValue r;
-        if (a->h.cls == C_TYPEDARRAY && jt_get_fast((JSTyped*)a, i, &r)) {
-            if (X != 1 + ((JSTyped*)a)->type)
-                NOTE_KIND(1 + ((JSTyped*)a)->type);
-            R(1) = r;
-            NEXT(4);
-        }
-    }
-    if (js_is_int(k) && is_str(o) && (u32)js_as_int(k) < jstr_len(as_str(o))) {
-        if (X != FB_ELEM_STRING)
-            NOTE_KIND(FB_ELEM_STRING);
-        SETX(1, jh_char_at(cx, o, k));
+        SETX(1, jv_get(cx, v, AK(length)));
         NEXT(4);
     }
-    if (X || !js_is_int(k) || !js_is_cell(o))
-        NOTE(FB_ELEM_ANY);
-    SETX(1, get_elem(cx, o, k));
-    NEXT(4);
-}
-L_PUTELEM: {
-    JSValue o = R(1), k = R(2);
-    if (LIKELY(js_is_int(k) && v_obj(o))) {
-        JSObject* a = as_obj(o);
-        u32 i       = (u32)js_as_int(k);
-        if (LIKELY(!(a->h.flags & (OF_EXOTIC | OF_SPARSE)) && i < a->nelems && a->elems[i] &&
-                   !(a->h.flags2 & OF2_ELEMS_FROZEN))) {
-            if (UNLIKELY(X))
-                NOTE(FB_ELEM_ANY);
-            a->elems[i] = R(3);
+L_PUTFIELD1:
+    {
+        JSValue v    = R(1);
+        const IC* ic = &code->ics[pc[3]];
+        if (LIKELY(IS_PTR(v) && as_obj(v)->shape == ic->shape && ic->kind == IC_OWN)) {
+            as_obj(v)->slots[ic->slot] = R(2);
             NEXT(4);
         }
-        if (a->h.cls == C_TYPEDARRAY && jt_put_fast((JSTyped*)a, i, R(3))) {
-            if (X != 1 + ((JSTyped*)a)->type)
-                NOTE_KIND(1 + ((JSTyped*)a)->type);
-            NEXT(4);
-        }
+        goto L_PUTFIELD;
     }
-    if (X || !js_is_int(k) || !js_is_cell(o))
-        NOTE(FB_ELEM_ANY);
-    SAVE();
-    if (UNLIKELY(put_elem(cx, o, k, R(3), code->strict) < 0))
-        THROW();
-    NEXT(4);
-}
+L_PUTFIELD2:
+    {
+        JSValue v = R(1);
+        IC* ic    = &code->ics[pc[3]];
+        if (LIKELY(IS_PTR(v) && as_obj(v)->shape == ic->shape && ic->kind == IC_ADD &&
+                   ic->epoch == rt->epoch && !(vptr(v)->flags & (OF_NOEXT | OF_ISPROTO)))) {
+            SAVE();
+            add_slot(cx, as_obj(v), ic, R(2));
+            NEXT(4);
+        }
+        goto L_PUTFIELD;
+    }
+L_PUTFIELD:
+    {
+        IC* ic = &code->ics[K(3)];
+        SAVE();
+        QUICKEN(OP_PUTFIELD);
+        if (UNLIKELY(put_field(cx, ic, R(1), R(2), code->strict) < 0))
+            THROW();
+        QUICKEN(!v_obj(R(1))         ? OP_PUTFIELD
+                : ic->kind == IC_OWN ? OP_PUTFIELD1
+                : ic->kind == IC_ADD ? OP_PUTFIELD2
+                                     : OP_PUTFIELD);
+        NEXT(4);
+    }
+L_INITFIELD:
+    {
+        JSObject* o = as_obj(R(1));
+        IC* ic      = &code->ics[K(3)];
+        SAVE();
+        if (LIKELY(o->shape == ic->shape && ic->kind == IC_ADD)) {
+            add_slot(cx, o, ic, R(2));
+            NEXT(4);
+        }
+        if (UNLIKELY(!init_field(cx, ic, o, R(2))))
+            THROW();
+        NEXT(4);
+    }
+L_GETELEM:
+    {
+        JSValue o = R(2), k = R(3);
+        if (LIKELY(js_is_int(k) && v_obj(o))) {
+            JSObject* a = as_obj(o);
+            u32 i       = (u32)js_as_int(k);
+            if (LIKELY(!(a->h.flags & (OF_EXOTIC | OF_SPARSE)) && i < a->nelems && a->elems[i])) {
+                if (UNLIKELY(X))
+                    NOTE(FB_ELEM_ANY);
+                R(1) = a->elems[i];
+                NEXT(4);
+            }
+            JSValue r;
+            if (a->h.cls == C_TYPEDARRAY && jt_get_fast((JSTyped*)a, i, &r)) {
+                if (X != 1 + ((JSTyped*)a)->type)
+                    NOTE_KIND(1 + ((JSTyped*)a)->type);
+                R(1) = r;
+                NEXT(4);
+            }
+        }
+        if (js_is_int(k) && is_str(o) && (u32)js_as_int(k) < jstr_len(as_str(o))) {
+            if (X != FB_ELEM_STRING)
+                NOTE_KIND(FB_ELEM_STRING);
+            SETX(1, jh_char_at(cx, o, k));
+            NEXT(4);
+        }
+        if (X || !js_is_int(k) || !js_is_cell(o))
+            NOTE(FB_ELEM_ANY);
+        SETX(1, get_elem(cx, o, k));
+        NEXT(4);
+    }
+L_PUTELEM:
+    {
+        JSValue o = R(1), k = R(2);
+        if (LIKELY(js_is_int(k) && v_obj(o))) {
+            JSObject* a = as_obj(o);
+            u32 i       = (u32)js_as_int(k);
+            if (LIKELY(!(a->h.flags & (OF_EXOTIC | OF_SPARSE)) && i < a->nelems && a->elems[i] &&
+                       !(a->h.flags2 & OF2_ELEMS_FROZEN))) {
+                if (UNLIKELY(X))
+                    NOTE(FB_ELEM_ANY);
+                a->elems[i] = R(3);
+                NEXT(4);
+            }
+            if (a->h.cls == C_TYPEDARRAY && jt_put_fast((JSTyped*)a, i, R(3))) {
+                if (X != 1 + ((JSTyped*)a)->type)
+                    NOTE_KIND(1 + ((JSTyped*)a)->type);
+                NEXT(4);
+            }
+        }
+        if (X || !js_is_int(k) || !js_is_cell(o))
+            NOTE(FB_ELEM_ANY);
+        SAVE();
+        if (UNLIKELY(put_elem(cx, o, k, R(3), code->strict) < 0))
+            THROW();
+        NEXT(4);
+    }
 L_GETPRIV:
     SETX(1, get_priv(cx, &code->ics[K(4)], R(2), R(3)));
     NEXT(5);
@@ -4057,44 +4105,47 @@ L_DEFPRIV:
     }
     ARITH(ADD, __builtin_add_overflow, +)
     ARITH(SUB, __builtin_sub_overflow, -)
-L_MUL: {
-    JSValue a = R(2), b = R(3);
-    if (LIKELY(BOTH_INT(a, b))) {
-        i64 r = (i64)js_as_int(a) * js_as_int(b);
-        if (LIKELY(r == (i32)r && (r || (js_as_int(a) | js_as_int(b)) >= 0))) {
-            R(1) = js_int((i32)r);
+L_MUL:
+    {
+        JSValue a = R(2), b = R(3);
+        if (LIKELY(BOTH_INT(a, b))) {
+            i64 r = (i64)js_as_int(a) * js_as_int(b);
+            if (LIKELY(r == (i32)r && (r || (js_as_int(a) | js_as_int(b)) >= 0))) {
+                R(1) = js_int((i32)r);
+                NEXT(4);
+            }
+        }
+        if (LIKELY(BOTH_NUM(a, b))) {
+            NOTE(FB_DOUBLE);
+            R(1) = jnum(js_as_number(a) * js_as_number(b));
             NEXT(4);
         }
-    }
-    if (LIKELY(BOTH_NUM(a, b))) {
-        NOTE(FB_DOUBLE);
-        R(1) = jnum(js_as_number(a) * js_as_number(b));
+        NOTE(FB_OTHER);
+        SETX(1, jv_arith(cx, OP_MUL, a, b));
         NEXT(4);
     }
-    NOTE(FB_OTHER);
-    SETX(1, jv_arith(cx, OP_MUL, a, b));
-    NEXT(4);
-}
-L_DIV: {
-    JSValue a = R(2), b = R(3);
-    if (LIKELY(BOTH_NUM(a, b))) {
-        R(1) = jnum(js_as_number(a) / js_as_number(b));
+L_DIV:
+    {
+        JSValue a = R(2), b = R(3);
+        if (LIKELY(BOTH_NUM(a, b))) {
+            R(1) = jnum(js_as_number(a) / js_as_number(b));
+            NEXT(4);
+        }
+        NOTE(FB_OTHER);
+        SETX(1, jv_arith(cx, OP_DIV, a, b));
         NEXT(4);
     }
-    NOTE(FB_OTHER);
-    SETX(1, jv_arith(cx, OP_DIV, a, b));
-    NEXT(4);
-}
-L_MOD: {
-    JSValue a = R(2), b = R(3);
-    if (LIKELY(BOTH_INT(a, b) && js_as_int(a) >= 0 && js_as_int(b) > 0)) {
-        R(1) = js_int(js_as_int(a) % js_as_int(b));
+L_MOD:
+    {
+        JSValue a = R(2), b = R(3);
+        if (LIKELY(BOTH_INT(a, b) && js_as_int(a) >= 0 && js_as_int(b) > 0)) {
+            R(1) = js_int(js_as_int(a) % js_as_int(b));
+            NEXT(4);
+        }
+        NOTE(BOTH_NUM(a, b) ? FB_DOUBLE : FB_OTHER);
+        SETX(1, jv_arith(cx, OP_MOD, a, b));
         NEXT(4);
     }
-    NOTE(BOTH_NUM(a, b) ? FB_DOUBLE : FB_OTHER);
-    SETX(1, jv_arith(cx, OP_MOD, a, b));
-    NEXT(4);
-}
 #define BITOP(NAME, EXPR)                                                                          \
     L_##NAME : {                                                                                   \
         JSValue a = R(2), b = R(3);                                                                \
@@ -4228,58 +4279,64 @@ L_MOD: {
     COMPARE(LE, <=)
     COMPARE(GT, >)
     COMPARE(GE, >=)
-L_EQ: {
-    SAVE();
-    int r = loose_eq(cx, R(2), R(3));
-    if (r < 0)
-        THROW();
-    R(1) = js_bool(r);
-    NEXT(4);
-}
-L_NE: {
-    SAVE();
-    int r = loose_eq(cx, R(2), R(3));
-    if (r < 0)
-        THROW();
-    R(1) = js_bool(!r);
-    NEXT(4);
-}
+L_EQ:
+    {
+        SAVE();
+        int r = loose_eq(cx, R(2), R(3));
+        if (r < 0)
+            THROW();
+        R(1) = js_bool(r);
+        NEXT(4);
+    }
+L_NE:
+    {
+        SAVE();
+        int r = loose_eq(cx, R(2), R(3));
+        if (r < 0)
+            THROW();
+        R(1) = js_bool(!r);
+        NEXT(4);
+    }
 L_SEQ:
     R(1) = js_bool(strict_eq(R(2), R(3)));
     NEXT(4);
 L_SNE:
     R(1) = js_bool(!strict_eq(R(2), R(3)));
     NEXT(4);
-L_JEQ: {
-    SAVE();
-    int r = loose_eq(cx, R(1), R(2));
-    if (r < 0)
-        THROW();
-    if (r)
-        JUMP(3);
-    NEXT(5);
-}
-L_JNE: {
-    SAVE();
-    int r = loose_eq(cx, R(1), R(2));
-    if (r < 0)
-        THROW();
-    if (!r)
-        JUMP(3);
-    NEXT(5);
-}
-L_JSEQ: {
-    JSValue a = R(1), b = R(2);
-    if (strict_eq(a, b))
-        JUMP(3);
-    NEXT(5);
-}
-L_JSNE: {
-    JSValue a = R(1), b = R(2);
-    if (!strict_eq(a, b))
-        JUMP(3);
-    NEXT(5);
-}
+L_JEQ:
+    {
+        SAVE();
+        int r = loose_eq(cx, R(1), R(2));
+        if (r < 0)
+            THROW();
+        if (r)
+            JUMP(3);
+        NEXT(5);
+    }
+L_JNE:
+    {
+        SAVE();
+        int r = loose_eq(cx, R(1), R(2));
+        if (r < 0)
+            THROW();
+        if (!r)
+            JUMP(3);
+        NEXT(5);
+    }
+L_JSEQ:
+    {
+        JSValue a = R(1), b = R(2);
+        if (strict_eq(a, b))
+            JUMP(3);
+        NEXT(5);
+    }
+L_JSNE:
+    {
+        JSValue a = R(1), b = R(2);
+        if (!strict_eq(a, b))
+            JUMP(3);
+        NEXT(5);
+    }
 L_JSEQV:
     if (R(1) == pc[2])
         JUMP(3);
@@ -4288,26 +4345,29 @@ L_JSNEV:
     if (R(1) != pc[2])
         JUMP(3);
     NEXT(5);
-L_JSEQI: {
-    JSValue a = R(1);
-    if (a == js_int((i16)pc[2]) || (js_is_double(a) && js_as_double(a) == (i16)pc[2]))
-        JUMP(3);
-    NEXT(5);
-}
-L_JSNEI: {
-    JSValue a = R(1);
-    if (a != js_int((i16)pc[2]) && !(js_is_double(a) && js_as_double(a) == (i16)pc[2]))
-        JUMP(3);
-    NEXT(5);
-}
-L_INSTANCEOF: {
-    SAVE();
-    int r = jv_instanceof(cx, R(2), R(3));
-    if (r < 0)
-        THROW();
-    R(1) = js_bool(r);
-    NEXT(4);
-}
+L_JSEQI:
+    {
+        JSValue a = R(1);
+        if (a == js_int((i16)pc[2]) || (js_is_double(a) && js_as_double(a) == (i16)pc[2]))
+            JUMP(3);
+        NEXT(5);
+    }
+L_JSNEI:
+    {
+        JSValue a = R(1);
+        if (a != js_int((i16)pc[2]) && !(js_is_double(a) && js_as_double(a) == (i16)pc[2]))
+            JUMP(3);
+        NEXT(5);
+    }
+L_INSTANCEOF:
+    {
+        SAVE();
+        int r = jv_instanceof(cx, R(2), R(3));
+        if (r < 0)
+            THROW();
+        R(1) = js_bool(r);
+        NEXT(4);
+    }
 
 #define ARITHI(NAME, BASE, INT_EXPR, OPR)                                                          \
     L_##NAME : {                                                                                   \
@@ -4328,25 +4388,26 @@ L_INSTANCEOF: {
     }
     ARITHI(ADDI, OP_ADD, __builtin_add_overflow, +)
     ARITHI(SUBI, OP_SUB, __builtin_sub_overflow, -)
-L_MULI: {
-    JSValue a = R(2);
-    i32 b     = (i16)pc[3];
-    if (LIKELY(js_is_int(a))) {
-        i64 r = (i64)js_as_int(a) * b;
-        if (LIKELY(r == (i32)r && (r || (js_as_int(a) | (i16)pc[3]) >= 0))) {
-            R(1) = js_int((i32)r);
+L_MULI:
+    {
+        JSValue a = R(2);
+        i32 b     = (i16)pc[3];
+        if (LIKELY(js_is_int(a))) {
+            i64 r = (i64)js_as_int(a) * b;
+            if (LIKELY(r == (i32)r && (r || (js_as_int(a) | (i16)pc[3]) >= 0))) {
+                R(1) = js_int((i32)r);
+                NEXT(4);
+            }
+        }
+        if (LIKELY(js_is_number(a))) {
+            NOTE(FB_DOUBLE);
+            R(1) = jnum(js_as_number(a) * b);
             NEXT(4);
         }
-    }
-    if (LIKELY(js_is_number(a))) {
-        NOTE(FB_DOUBLE);
-        R(1) = jnum(js_as_number(a) * b);
+        NOTE(FB_OTHER);
+        SETX(1, jv_arith(cx, OP_MUL, a, js_int(b)));
         NEXT(4);
     }
-    NOTE(FB_OTHER);
-    SETX(1, jv_arith(cx, OP_MUL, a, js_int(b)));
-    NEXT(4);
-}
 #define BITOPI(NAME, BASE, EXPR)                                                                   \
     L_##NAME : {                                                                                   \
         JSValue a = R(2);                                                                          \
@@ -4365,21 +4426,22 @@ L_MULI: {
     BITOPI(SHLI, OP_SHL, js_int((i32)((u32)x << (y & 31))))
     BITOPI(SHRI, OP_SHR, js_int(x >> (y & 31)))
     BITOPI(USHRI, OP_USHR, unsigned_result((u16*)(uintptr_t)pc, (u32)x >> (y & 31)))
-L_NEG: {
-    JSValue a = R(2);
-    if (LIKELY(js_is_int(a) && js_as_int(a) && js_as_int(a) != INT32_MIN)) {
-        R(1) = js_int(-js_as_int(a));
+L_NEG:
+    {
+        JSValue a = R(2);
+        if (LIKELY(js_is_int(a) && js_as_int(a) && js_as_int(a) != INT32_MIN)) {
+            R(1) = js_int(-js_as_int(a));
+            NEXT(3);
+        }
+        if (js_is_number(a)) {
+            NOTE(FB_DOUBLE);
+            R(1) = jnum(-js_as_number(a));
+            NEXT(3);
+        }
+        NOTE(FB_OTHER);
+        SETX(1, num_slow(cx, OP_NEG, a));
         NEXT(3);
     }
-    if (js_is_number(a)) {
-        NOTE(FB_DOUBLE);
-        R(1) = jnum(-js_as_number(a));
-        NEXT(3);
-    }
-    NOTE(FB_OTHER);
-    SETX(1, num_slow(cx, OP_NEG, a));
-    NEXT(3);
-}
 L_NOT:
     R(1) = js_bool(!jv_truthy(R(2)));
     NEXT(3);
@@ -4388,26 +4450,28 @@ L_BNOT:
         NOTE(FB_OTHER);
     SETX(1, js_is_int(R(2)) ? js_int(~js_as_int(R(2))) : num_slow(cx, OP_BNOT, R(2)));
     NEXT(3);
-L_INC: {
-    JSValue a = R(2);
-    if (LIKELY(js_is_int(a) && js_as_int(a) != INT32_MAX)) {
-        R(1) = js_int(js_as_int(a) + 1);
+L_INC:
+    {
+        JSValue a = R(2);
+        if (LIKELY(js_is_int(a) && js_as_int(a) != INT32_MAX)) {
+            R(1) = js_int(js_as_int(a) + 1);
+            NEXT(3);
+        }
+        NOTE(js_is_number(a) ? FB_DOUBLE : FB_OTHER);
+        SETX(1, num_slow(cx, OP_INC, a));
         NEXT(3);
     }
-    NOTE(js_is_number(a) ? FB_DOUBLE : FB_OTHER);
-    SETX(1, num_slow(cx, OP_INC, a));
-    NEXT(3);
-}
-L_DEC: {
-    JSValue a = R(2);
-    if (LIKELY(js_is_int(a) && js_as_int(a) != INT32_MIN)) {
-        R(1) = js_int(js_as_int(a) - 1);
+L_DEC:
+    {
+        JSValue a = R(2);
+        if (LIKELY(js_is_int(a) && js_as_int(a) != INT32_MIN)) {
+            R(1) = js_int(js_as_int(a) - 1);
+            NEXT(3);
+        }
+        NOTE(js_is_number(a) ? FB_DOUBLE : FB_OTHER);
+        SETX(1, num_slow(cx, OP_DEC, a));
         NEXT(3);
     }
-    NOTE(js_is_number(a) ? FB_DOUBLE : FB_OTHER);
-    SETX(1, num_slow(cx, OP_DEC, a));
-    NEXT(3);
-}
 L_TONUMERIC:
     if (LIKELY(js_is_number(R(2)))) {
         R(1) = R(2);
@@ -4431,18 +4495,20 @@ L_LOOP:
         goto enter_native;
     }
     NEXT(1);
-L_JT: {
-    JSValue v = R(1);
-    if (js_is_bool(v) ? v == JS_TRUE : jv_truthy(v))
-        JUMP(2);
-    NEXT(4);
-}
-L_JF: {
-    JSValue v = R(1);
-    if (js_is_bool(v) ? v == JS_FALSE : !jv_truthy(v))
-        JUMP(2);
-    NEXT(4);
-}
+L_JT:
+    {
+        JSValue v = R(1);
+        if (js_is_bool(v) ? v == JS_TRUE : jv_truthy(v))
+            JUMP(2);
+        NEXT(4);
+    }
+L_JF:
+    {
+        JSValue v = R(1);
+        if (js_is_bool(v) ? v == JS_FALSE : !jv_truthy(v))
+            JUMP(2);
+        NEXT(4);
+    }
 L_JNULLISH:
     if (js_is_nullish(R(1)))
         JUMP(2);
@@ -4561,54 +4627,56 @@ L_JEMPTY:
         vm_error_not_callable(cx, f, false);
         THROW();
     L_CALLSPREAD:
-    L_EVALSPREAD: {
-        SAVE();
-        f           = R(2);
-        this_val    = regs[pc[2] + 1];
-        JSObject* a = as_obj(regs[pc[2] + 2]);
-        argc        = a->nelems;
-        if (UNLIKELY(argc > MAX_SPREAD)) {
-            jerr_range(cx, "Maximum call stack size exceeded");
-            THROW();
-        }
-        args = regs + code->nregs;
-        if (UNLIKELY(args + argc + 16 >= rt->stack_end)) {
-            jerr_stack_check(cx);
-            THROW();
-        }
-        if (v_class(f, C_FUNCTION))
-            memcpy(args, a->elems, (size_t)argc * 8);
-        else
-            args = a->elems;
-        len = 3;
-        if ((pc[0] & 0xFF) == OP_EVALSPREAD) {
-            len = 5;
-            if (f == cx->in[I_eval]) {
-                SETX(1, jeval_direct(cx, argc ? args[0] : JS_UNDEFINED,
-                                     (ScopeInfo*)(code->consts[K(4)] == JS_NULL
-                                                      ? NULL
-                                                      : vptr(code->consts[K(4)])),
-                                     ENVP(pc[3]), code->strict));
-                NEXT(5);
+    L_EVALSPREAD:
+        {
+            SAVE();
+            f           = R(2);
+            this_val    = regs[pc[2] + 1];
+            JSObject* a = as_obj(regs[pc[2] + 2]);
+            argc        = a->nelems;
+            if (UNLIKELY(argc > MAX_SPREAD)) {
+                jerr_range(cx, "Maximum call stack size exceeded");
+                THROW();
             }
-        }
-        goto do_call;
-    }
-    L_EVAL: {
-        SAVE();
-        f        = R(2);
-        this_val = regs[pc[2] + 1];
-        args     = &regs[pc[2] + 2];
-        argc     = pc[3];
-        len      = 6;
-        if (f != cx->in[I_eval])
+            args = regs + code->nregs;
+            if (UNLIKELY(args + argc + 16 >= rt->stack_end)) {
+                jerr_stack_check(cx);
+                THROW();
+            }
+            if (v_class(f, C_FUNCTION))
+                memcpy(args, a->elems, (size_t)argc * 8);
+            else
+                args = a->elems;
+            len = 3;
+            if ((pc[0] & 0xFF) == OP_EVALSPREAD) {
+                len = 5;
+                if (f == cx->in[I_eval]) {
+                    SETX(1, jeval_direct(cx, argc ? args[0] : JS_UNDEFINED,
+                                         (ScopeInfo*)(code->consts[K(4)] == JS_NULL
+                                                          ? NULL
+                                                          : vptr(code->consts[K(4)])),
+                                         ENVP(pc[3]), code->strict));
+                    NEXT(5);
+                }
+            }
             goto do_call;
-        JSValue si = code->consts[K(5)];
-        SETX(1,
-             jeval_direct(cx, argc ? args[0] : JS_UNDEFINED,
-                          si == JS_NULL ? NULL : (ScopeInfo*)vptr(si), ENVP(pc[4]), code->strict));
-        NEXT(6);
-    }
+        }
+    L_EVAL:
+        {
+            SAVE();
+            f        = R(2);
+            this_val = regs[pc[2] + 1];
+            args     = &regs[pc[2] + 2];
+            argc     = pc[3];
+            len      = 6;
+            if (f != cx->in[I_eval])
+                goto do_call;
+            JSValue si = code->consts[K(5)];
+            SETX(1, jeval_direct(cx, argc ? args[0] : JS_UNDEFINED,
+                                 si == JS_NULL ? NULL : (ScopeInfo*)vptr(si), ENVP(pc[4]),
+                                 code->strict));
+            NEXT(6);
+        }
     L_NEW:
         SAVE();
         f    = R(2);
@@ -4658,25 +4726,26 @@ L_JEMPTY:
             THROW();
         R(1) = res;
         NEXT(len);
-    L_NEWSPREAD: {
-        SAVE();
-        f           = R(2);
-        nt          = X ? regs[pc[2] + 1] : f;
-        JSObject* a = as_obj(regs[pc[2] + 2]);
-        argc        = a->nelems;
-        if (UNLIKELY(argc > MAX_SPREAD)) {
-            jerr_range(cx, "Maximum call stack size exceeded");
-            THROW();
+    L_NEWSPREAD:
+        {
+            SAVE();
+            f           = R(2);
+            nt          = X ? regs[pc[2] + 1] : f;
+            JSObject* a = as_obj(regs[pc[2] + 2]);
+            argc        = a->nelems;
+            if (UNLIKELY(argc > MAX_SPREAD)) {
+                jerr_range(cx, "Maximum call stack size exceeded");
+                THROW();
+            }
+            args = regs + code->nregs;
+            if (UNLIKELY(args + argc + 16 >= rt->stack_end)) {
+                jerr_stack_check(cx);
+                THROW();
+            }
+            args = a->elems;
+            len  = 3;
+            goto do_new;
         }
-        args = regs + code->nregs;
-        if (UNLIKELY(args + argc + 16 >= rt->stack_end)) {
-            jerr_stack_check(cx);
-            THROW();
-        }
-        args = a->elems;
-        len  = 3;
-        goto do_new;
-    }
     }
     {
         JSValue r;
@@ -4707,22 +4776,23 @@ L_JEMPTY:
                 return r;
             }
         }
-    leave: {
-        u32 dst = fp->ret_dst, len = fp->ret_len;
-        if (fp->ret_native) {
-            native = fp->ret_native;
-            handed = r;
-            rt->fp--;
-            goto enter_native;
+    leave:
+        {
+            u32 dst = fp->ret_dst, len = fp->ret_len;
+            if (fp->ret_native) {
+                native = fp->ret_native;
+                handed = r;
+                rt->fp--;
+                goto enter_native;
+            }
+            fp        = --rt->fp;
+            regs      = fp->regs;
+            code      = fp->code;
+            cx        = fp->cx;
+            pc        = fp->pc + len;
+            regs[dst] = r;
+            goto* disp[pc[0] & 0xFF];
         }
-        fp        = --rt->fp;
-        regs      = fp->regs;
-        code      = fp->code;
-        cx        = fp->cx;
-        pc        = fp->pc + len;
-        regs[dst] = r;
-        goto* disp[pc[0] & 0xFF];
-    }
     leave_native:
         r = handed;
         goto leave;
@@ -4737,39 +4807,41 @@ L_JEMPTY:
         }
         goto leave;
     L_YIELD:
-    L_YIELDSTAR: {
-        SAVE();
-        r = (pc[0] & 0xFF) == OP_YIELD ? R(2) : R(3);
-        if ((pc[0] & 0xFF) == OP_YIELDSTAR && fp->code->fflags & FN_ASYNC) {
-            r = jv_get(cx, r, AK(value));
-            if (r == JS_EXCEPTION)
-                THROW();
-        }
-        suspend(cx, fp, pc);
-        fp->co->state = CO_YIELDED;
-        rt->fp--;
-        return r;
-    }
-    L_AWAIT: {
-        SAVE();
-        bool first = !fp->co;
-        if (first) {
-            new_coroutine(cx, fp);
-            fp->co->promise = vcell(jp_new(cx));
-        }
-        suspend(cx, fp, pc);
-        if (UNLIKELY(!jp_await(cx, fp->co, R(2)))) {
-            fp->co->running = true;
-            THROW();
-        }
-        fp->co->state = CO_AWAITING_RETURN;
-        r             = first ? fp->co->promise : JS_UNDEFINED;
-        if (fp->flags & FR_ENTRY) {
+    L_YIELDSTAR:
+        {
+            SAVE();
+            r = (pc[0] & 0xFF) == OP_YIELD ? R(2) : R(3);
+            if ((pc[0] & 0xFF) == OP_YIELDSTAR && fp->code->fflags & FN_ASYNC) {
+                r = jv_get(cx, r, AK(value));
+                if (r == JS_EXCEPTION)
+                    THROW();
+            }
+            suspend(cx, fp, pc);
+            fp->co->state = CO_YIELDED;
             rt->fp--;
             return r;
         }
-        goto leave;
-    }
+    L_AWAIT:
+        {
+            SAVE();
+            bool first = !fp->co;
+            if (first) {
+                new_coroutine(cx, fp);
+                fp->co->promise = vcell(jp_new(cx));
+            }
+            suspend(cx, fp, pc);
+            if (UNLIKELY(!jp_await(cx, fp->co, R(2)))) {
+                fp->co->running = true;
+                THROW();
+            }
+            fp->co->state = CO_AWAITING_RETURN;
+            r             = first ? fp->co->promise : JS_UNDEFINED;
+            if (fp->flags & FR_ENTRY) {
+                rt->fp--;
+                return r;
+            }
+            goto leave;
+        }
 
     thrown:
         if (UNLIKELY(rt->debug != NULL))
@@ -4824,34 +4896,37 @@ L_ARRPUSH:
 L_GETITER:
     CHK(open_iter(cx, R(2), X, &R(1)));
     NEXT(3);
-L_FORNEXT: {
-    JSValue *b = &R(2), v;
-    SAVE();
-    int r = step_iter(cx, b, &v);
-    if (r < 0)
-        THROW();
-    if (!r)
-        JUMP(3);
-    R(1) = v;
-    NEXT(5);
-}
-L_ITERCLOSE: {
-    SAVE();
-    if (!close_iter(cx, &R(1), X))
-        THROW();
-    NEXT(2);
-}
-L_FORINNEXT: {
-    JSValue v;
-    SAVE();
-    int r = forin_next(cx, as_box(R(2)), &v);
-    if (r < 0)
-        THROW();
-    if (!r)
-        JUMP(3);
-    R(1) = v;
-    NEXT(5);
-}
+L_FORNEXT:
+    {
+        JSValue *b = &R(2), v;
+        SAVE();
+        int r = step_iter(cx, b, &v);
+        if (r < 0)
+            THROW();
+        if (!r)
+            JUMP(3);
+        R(1) = v;
+        NEXT(5);
+    }
+L_ITERCLOSE:
+    {
+        SAVE();
+        if (!close_iter(cx, &R(1), X))
+            THROW();
+        NEXT(2);
+    }
+L_FORINNEXT:
+    {
+        JSValue v;
+        SAVE();
+        int r = forin_next(cx, as_box(R(2)), &v);
+        if (r < 0)
+            THROW();
+        if (!r)
+            JUMP(3);
+        R(1) = v;
+        NEXT(5);
+    }
 L_THIS:
     R(1) = fp->this_val;
     NEXT(2);
@@ -4867,19 +4942,20 @@ L_HOME:
 L_FNENV:
     R(1) = vcell(fp->fn->env);
     NEXT(2);
-L_YSTARCALL: {
-    SAVE();
-    JSValue *b = &R(2), res = JS_UNDEFINED;
-    if (IS_IDX(b[1])) {
-        JSValue it = iter_array(cx, b[0], 1);
-        b[0]       = it;
-        b[1]       = cx->in[I_ArrayIteratorNext];
+L_YSTARCALL:
+    {
+        SAVE();
+        JSValue *b = &R(2), res = JS_UNDEFINED;
+        if (IS_IDX(b[1])) {
+            JSValue it = iter_array(cx, b[0], 1);
+            b[0]       = it;
+            b[1]       = cx->in[I_ArrayIteratorNext];
+        }
+        if (!ystar_call(cx, &res, b, R(3), &R(4), X))
+            THROW();
+        R(1) = res;
+        NEXT(5);
     }
-    if (!ystar_call(cx, &res, b, R(3), &R(4), X))
-        THROW();
-    R(1) = res;
-    NEXT(5);
-}
 
 L_CATCH:
     R(1)        = rt->exc;
@@ -4901,17 +4977,18 @@ L_DECLEVAL:
     declare_eval_var(cx, ENVP(pc[1]), X, code->consts[pc[2] | (u32)pc[3] << 16]);
     NEXT(4);
 
-L_DISPOSESTEP: {
-    JSValue v = JS_EMPTY;
-    SAVE();
-    int r = vm_dispose_step(cx, as_obj(R(2)), &v);
-    if (r < 0)
-        THROW();
-    if (!r)
-        JUMP(3);
-    R(1) = v;
-    NEXT(5);
-}
+L_DISPOSESTEP:
+    {
+        JSValue v = JS_EMPTY;
+        SAVE();
+        int r = vm_dispose_step(cx, as_obj(R(2)), &v);
+        if (r < 0)
+            THROW();
+        if (!r)
+            JUMP(3);
+        R(1) = v;
+        NEXT(5);
+    }
 L_DEBUGGER:
     NEXT(1);
 L_STOP:
