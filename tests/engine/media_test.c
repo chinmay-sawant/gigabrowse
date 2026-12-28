@@ -22,10 +22,13 @@ static Route routes[] = {
      0, 0, NULL, 0},
     {"/v.mp4", "video/mp4", "@binary", 0, 0, NULL, 0},
     {"/pieces.mp4", "video/mp4", "@binary", 0, 0, NULL, 0},
+    {"/seg", "video/mp4", "@binary", 0, 0, "Access-Control-Allow-Origin: *\r\n", 0},
     {"/t.vtt", "text/vtt",
      "WEBVTT\n\n00:00.000 --> 00:00.500\nFirst\n\n00:00.500 --> 00:09.000\nSecond\n", 0, 0, NULL,
      0},
     {.path = NULL}};
+
+#define PROOF_MS 1500
 
 static Browser* B;
 static int told, pictures, over;
@@ -387,6 +390,55 @@ static void test_controls(void) {
 }
 
 /**
+ * Refuse a piece whose proof is too old, or that does not say which page asks (srv_seen).
+ * @param head (const char*)
+ * @return (void)
+ */
+static void proof_seen(const char* head) {
+    const char* pot = strncmp(head, "POST /seg?pot=", 14) ? NULL : head + 14;
+    if (!pot)
+        return;
+    const bool fresh_proof = wall_ms() - strtod(pot, NULL) < PROOF_MS;
+    const bool named       = strstr(head, "\r\nOrigin: http://localhost:") != NULL;
+    Route* r               = routes;
+    while (strcmp(r->path, "/seg"))
+        r++;
+    r->status = fresh_proof && named ? 200 : 403;
+}
+
+/**
+ * A player as the streaming sites have them: it posts for one piece after another from another
+ * host, reads each as a stream while the film plays, and renews its proof on a timer.
+ * @return (void)
+ */
+static void test_proof(void) {
+    Buf b     = {0};
+    Str whole = srv_binary;
+    make_file(&b, MAKE_FRAG, 50);
+    srv_binary = buf_str(&b);
+    srv_seen   = proof_seen;
+    Page* p    = fresh();
+    ev(p, "window.play = async renew => { let pot = Date.now(); const t = renew && "
+          "setInterval(() => pot = Date.now(), 200); const m = new MediaSource(); v.muted = true;"
+          "v.src = URL.createObjectURL(m); await new Promise(r => m.onsourceopen = r); const s = "
+          "m.addSourceBuffer('video/mp4; codecs=\"avc1.42E01E\"'); v.play(); let i = 0, status = "
+          "200; for (; i < 10; i++) { const r = await fetch('http://127.0.0.1:' + location.port + "
+          "'/seg?pot=' + pot, {method: 'POST', body: new Uint8Array([i])}); status = r.status; "
+          "if (!r.ok) break; const got = [], rd = r.body.getReader(); for (let x; !(x = await "
+          "rd.read()).done;) got.push(x.value); const d = new Uint8Array(await new "
+          "Blob(got).arrayBuffer()), k = Math.ceil(d.length / 10); await new Promise(n => { "
+          "s.addEventListener('updateend', n, {once: true}); s.appendBuffer(d.slice(i * k, (i + "
+          "1) * k)) }); await new Promise(n => setTimeout(n, 250)) } clearInterval(t); return "
+          "[status, i < 10, s.buffered.length ? s.buffered.end(0).toFixed(1) : 0] }; 1");
+    CHECK(is(later(p, "return (await play(true)).join()"), "200,false,2.0"));
+    CHECK(is(later(p, "return (await play(false)).slice(0, 2).join()"), "403,true"));
+    page_free(p);
+    srv_seen   = NULL;
+    srv_binary = whole;
+    buf_free(&b);
+}
+
+/**
  * What a page may learn about the machine: the answers everybody gives.
  * @return (void)
  */
@@ -423,6 +475,7 @@ int main(void) {
     test_events();
     test_autoplay();
     test_source();
+    test_proof();
     test_captions();
     test_pip();
     test_moved();
