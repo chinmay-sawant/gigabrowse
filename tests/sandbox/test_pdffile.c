@@ -83,7 +83,7 @@ static void test_turns(void) {
     char line[200];
     f32 w, h;
     sandbox_cool();
-    snprintf(line, sizeof line, "/usr/bin/pgrep -P %d | /usr/bin/xargs kill -9", (int)getpid());
+    snprintf(line, sizeof line, "exec /usr/bin/pkill -9 -P %d", (int)getpid());
     CHECK(system(line) == 0);
     Surface* s = draw_page(d, 0, 1);
     CHECK(pixel(s, 30, 70) == 0xffffff);

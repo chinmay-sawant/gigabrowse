@@ -61,7 +61,7 @@ static void test_killed(void) {
     CHECK(media_demux_next(d, &p) == MEDIA_OK);
     media_packet_free(&p);
     sandbox_cool();
-    snprintf(line, sizeof line, "/usr/bin/pgrep -P %d | /usr/bin/xargs kill -9", (int)getpid());
+    snprintf(line, sizeof line, "exec /usr/bin/pkill -9 -P %d", (int)getpid());
     CHECK(system(line) == 0);
     int n = 0, r;
     while ((r = media_demux_next(d, &p)) == MEDIA_OK) {
