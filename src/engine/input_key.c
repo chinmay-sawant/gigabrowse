@@ -241,8 +241,9 @@ void files_chosen(Page* p, Element* e, const Str* paths, const ControlFile* f, i
  * @return (void)
  */
 void page_set_files(Page* p, Element* e, const Str* paths, int n) {
-    if (p && !p->dead && p->far)
-        far_files_put(paths, n, true, &p->far->chosen);
+    const View* v = p && !p->dead ? view_of(e->n.doc) : NULL;
+    if (v && v->p->far)
+        far_files_put(paths, n, true, &v->p->far->chosen);
     else
         files_chosen(p, e, paths, NULL, n);
 }

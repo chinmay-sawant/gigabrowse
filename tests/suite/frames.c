@@ -917,6 +917,41 @@ static void dropped(void) {
     expect("seen", "0");
 }
 
+/**
+ * Lists, the file panel, an input method and the clipboard work in a frame of another
+ * site.
+ * @return (void)
+ */
+static void controls(void) {
+    file_write(text("~dir~/up.txt"), S("up"));
+    framed("<body style=margin:0><select id=s style='display:block;width:200px;height:40px'>"
+           "<option>one<option>two</select><input id=u type=file style='display:block;height:40px'>"
+           "<input id=i style='display:block;height:40px'><button id=c style='display:block;"
+           "height:40px;width:200px' onclick=\"navigator.clipboard.writeText('copied').then(() => "
+           "done = 'yes', e => done = e.name)\">c</button><script>done = ''</script>",
+           "<input id=own>");
+    js("f.allow = 'clipboard-write'; f.src = '~b~/in?allowed'");
+    in_frame("f.contentWindow", "location.search + document.readyState", "?allowedcomplete");
+    picture();
+    const Rect at = place("#f");
+    ask("click %g %g", (double)(at.x + 50), (double)(at.y + 20));
+    key("down");
+    key("cr");
+    in_frame("f.contentWindow", "s.value", "two");
+    ask("click %g %g", (double)(at.x + 50), (double)(at.y + 100));
+    type("typed");
+    ask("compose \xE3\x81\x8B");
+    ask("commit \xE6\xBC\xA2");
+    in_frame("f.contentWindow", "i.value", "typed\xE6\xBC\xA2");
+    ask("click %g %g", (double)(at.x + 50), (double)(at.y + 140));
+    in_frame("f.contentWindow", "done", "yes");
+    ask("click %g %g", (double)(at.x + 20), (double)(at.y + 60));
+    see("ask open");
+    ask("field ~dir~/up.txt");
+    answer("open", "", "Open");
+    in_frame("f.contentWindow", "u.files.length && u.files[0].name", "up.txt");
+}
+
 static const Case cases[] = {
     RUN("a frame of another site has a process of its own", own_process),
     RUN("its picture is in that of the page", painted),
@@ -949,5 +984,6 @@ static const Case cases[] = {
     RUN("a window reaches the frames of its opener", reaches_frames),
     RUN("forms and links into a frame", sent_in),
     RUN("files dropped on a frame", dropped),
+    RUN("lists, files and input methods in a frame", controls),
 };
 SUITE_MAIN("frames", cases)
