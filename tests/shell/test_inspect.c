@@ -190,6 +190,10 @@ static void switches(void) {
     gives("getComputedStyle(h).color", "rgb(0, 0, 9)");
     press(v, &v->right, ":hover", ION_BOX, 1);
     gives("getComputedStyle(h).color", "rgb(255, 0, 0)");
+    press(v, &v->right, ":focus", ION_BOX, 1);
+    gives("[h.matches(':focus'), document.activeElement == h].join()", "true,false");
+    press(v, &v->right, ":focus", ION_BOX, 1);
+    gives("h.matches(':focus')", "false");
     press(v, &v->right, "one", ION_BOX, 1);
     gives("h.className", "big");
     press(v, &v->right, "one", ION_BOX, 1);
