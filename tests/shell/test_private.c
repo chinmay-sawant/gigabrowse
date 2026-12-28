@@ -162,11 +162,35 @@ static int parts(void) {
     *strrchr(one, '/') = 0;
     DIR* d             = opendir(one);
     for (struct dirent* e; d && (e = readdir(d));)
-        n += e->d_name[0] != '.';
+        n += e->d_name[0] != '.' && strcmp(e->d_name, "away");
     if (d)
         closedir(d);
     free(one);
     return n;
+}
+
+/**
+ * Check that a file that cannot be kept with the others, as on another disk, is deleted too, once
+ * its disk is there.
+ * @return (void)
+ */
+static void test_away(void) {
+    Buf dir = {0}, to = {0};
+    buf_printf(&dir, "%s/away", app_home()->prof.dir);
+    buf_putc(&dir, 0);
+    buf_printf(&to, "%s/file", dir.p);
+    buf_putc(&to, 0);
+    char* part = parts_new(to.p);
+    CHECK(part && str_starts(str_c(part), str_c(dir.p)) && strcmp(part, to.p));
+    if (part) {
+        parts_clear();
+        CHECK(os_make_dir(dir.p) && file_write(part, S("half")));
+        parts_clear();
+        CHECK(!os_exists(part) && os_remove_dir(dir.p));
+    }
+    free(part);
+    buf_free(&dir);
+    buf_free(&to);
 }
 
 /**
@@ -721,6 +745,7 @@ int main(int argc, char** argv) {
     link_arrived(str_c(u), S(""));
     CHECK(tabs_at(str_c(u)) == there + 1);
     test_quick();
+    test_away();
     test_warnings();
     test_waiting();
     test_placed(home_dir);
