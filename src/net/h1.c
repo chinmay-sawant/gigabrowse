@@ -322,7 +322,7 @@ void h1_send(Conn* c, Xfer* x) {
     buf_puts(o, x->authority);
     if (by_proxy(c) && c->g->proxy->user.n) {
         buf_puts(o, S("\r\nProxy-Authorization: "));
-        proxy_basic(c->g->proxy, o);
+        basic_put(c->g->proxy->user, c->g->proxy->password, o);
     }
     if (!x->ws)
         buf_puts(o, S("\r\nConnection: keep-alive"));

@@ -89,6 +89,7 @@ void verdict_free(Verdict* v) {
         return;
     buf_free(&v->to);
     buf_free(&v->body);
+    buf_free(&v->reason);
     buf_free(&v->method);
     buf_free(&v->post);
     headers_free(&v->h);
@@ -294,6 +295,7 @@ static NetTap question(const struct TapNote* g, TapStage stage, const NetRespons
                     .headers     = resp ? &resp->raw_headers : NULL,
                     .sent        = resp && resp->raw_sent.n ? &resp->raw_sent : NULL,
                     .status      = resp ? resp->raw_status : 0,
+                    .proxy       = resp ? resp->raw_proxy : NULL,
                     .protocol    = resp ? resp->protocol : NULL,
                     .cached      = resp && resp->from_cache};
 }
@@ -380,6 +382,7 @@ static void go_on(NetRequest* r, NetTap* q, const NetFill* fill) {
         buf_puts(&v->post, q->body);
     if (fill) {
         v->fill = fill->status;
+        buf_puts(&v->reason, fill->reason);
         buf_puts(&v->body, fill->body);
         for (size_t i = 0; fill->headers && i < fill->headers->n; i++)
             headers_add(&v->h, fill->headers->p[i].name, fill->headers->p[i].value);

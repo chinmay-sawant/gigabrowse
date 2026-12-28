@@ -36,6 +36,7 @@ struct Server {
     Net* n;
     Served* all;
     Buf roots;
+    Map known;
     bool over;
     f64 may, may_at;
     f64 prepare_at;
@@ -298,7 +299,7 @@ static void tell_head(struct Server* v, Served* s) {
         &(WmHead){.id      = s->id,
                   .until   = (u64)CLAMP(cert.until, 0, 4e15),
                   .status  = (u32)s->status,
-                  .near    = s->x.near,
+                  .reach   = s->x.reach,
                   .proto   = s->x.proto,
                   .reason  = str_sub(s->reason, 0, MAX_HEAD_BYTES),
                   .headers = buf_str(&h),
@@ -347,7 +348,7 @@ static void tell(struct Server* v, Served* s) {
     if (s->x.reached && !s->reached_told && !s->has_head)
         say(v, WM_REACHED, &(WmId){s->id});
     s->reached_told |= s->x.reached;
-    if (s->sent_new && s->x.active)
+    if (s->sent_new)
         say(v, WM_SENT, &(WmSent){s->id, s->x.body_off});
     s->sent_new = false;
     if (s->has_head)
@@ -426,6 +427,38 @@ static Served* served_new(struct Server* v, u64 id, u64 total) {
 }
 
 /**
+ * Keep what the Net knows about a host.
+ * @param v (struct Server*)
+ * @param host (Str)
+ * @param known (Str)
+ * @return (void)
+ */
+static void keep_known(struct Server* v, Str host, Str known) {
+    Buf* b = map_get(&v->known, host);
+    if (!b && known.n)
+        map_set(&v->known, host, b = xcalloc(1, sizeof *b));
+    if (!b)
+        return;
+    b->n = 0;
+    buf_puts(b, known);
+}
+
+/**
+ * Return the addresses that the Net has found for a host.
+ * @param n (const Net*)
+ * @param host (Str)
+ * @param a (OsAddr*) WIRE_KNOWN
+ * @return (size_t) how many
+ */
+size_t serve_known(const Net* n, Str host, OsAddr* a) {
+    const Buf* b = map_get(&n->server->known, host);
+    if (!b || !b->n)
+        return 0;
+    memcpy(a, b->p, b->n);
+    return b->n / sizeof *a;
+}
+
+/**
  * Take a request.
  * @param v (struct Server*)
  * @param m (const WmStart*)
@@ -456,6 +489,7 @@ static void start(struct Server* v, const WmStart* m) {
                   .urgency     = (int)m->urgency,
                   .incremental = m->incremental};
     netwire_get_headers(m->headers, &s->x.h);
+    keep_known(v, m->host, m->known);
     if (m->connect) {
         xfer_connect(v->n, &s->x);
         served_free(v, s);

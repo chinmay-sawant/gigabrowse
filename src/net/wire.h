@@ -12,7 +12,8 @@ enum {
     WIRE_ERROR    = 300,
     WIRE_CHAIN    = 512 << 10,
     WIRE_REASON   = 123,
-    WIRE_ROOTS    = 900 << 10
+    WIRE_ROOTS    = 900 << 10,
+    WIRE_KNOWN    = 2
 };
 
 typedef enum WireMessage {
@@ -73,6 +74,7 @@ typedef struct WmForget {
 typedef struct WmStart {
     u64 id, total;
     Str method, host, target, authority, partition, headers, proxy;
+    Str known;
     u32 proxy_kind, proxy_port;
     u32 port, priority, urgency, outside, decode;
     bool tls, cred, ws, no_retry, incremental, fresh, connect;
@@ -125,7 +127,7 @@ typedef struct WmFlag {
 
 typedef struct WmHead {
     u64 id, until;
-    u32 status, near, proto;
+    u32 status, reach, proto;
     Str reason, headers, issuer;
 } WmHead;
 
@@ -170,6 +172,7 @@ void netwire_queue_free(WireQueue* q);
 void netwire_queue_send(WireQueue* q, IpcChannel* c, u32 message, u64 id, f64* may);
 
 typedef struct Served Served;
+size_t serve_known(const Net* n, Str host, OsAddr* a);
 void serve_socket(Served* s, EvType what, Buf data, int code, bool flag);
 void serve_socket_sent(Served* s, size_t n);
 WsConn* ws_serve(Net* n, Xfer* x, Served* to);

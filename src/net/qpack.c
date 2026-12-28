@@ -156,6 +156,67 @@ static bool insert(QpDecoder* d, Str name, Str value) {
 }
 
 /**
+ * Tell why a number could not be read.
+ * @param p (const u8*) where hp_get_int stopped
+ * @param e (const u8*)
+ * @return (int) 0 it is cut off, -1 it is too long
+ */
+static int unread(const u8* p, const u8* e) { return p < e ? -1 : 0; }
+
+/**
+ * Step over a string without decoding it.
+ * @param p (const u8**)
+ * @param e (const u8*)
+ * @param prefix (int) as for hp_get_str
+ * @return (int) 1 done, 0 it is cut off, -1 not allowed
+ */
+static int skip_str(const u8** p, const u8* e, int prefix) {
+    u64 n;
+    if (!hp_get_int(p, e, prefix, &n))
+        return unread(*p, e);
+    if (n > MAX_INSTRUCTION)
+        return -1;
+    if (n > (u64)(e - *p))
+        return 0;
+    *p += n;
+    return 1;
+}
+
+/**
+ * Insert an entry whose value, and perhaps its name, is written out, once all of it is there.
+ * @param d (QpDecoder*)
+ * @param p (const u8**)
+ * @param e (const u8*)
+ * @param tmp (Buf[2])
+ * @return (int) 1 done, 0 it is cut off, -1 not allowed
+ */
+static int insertion(QpDecoder* d, const u8** p, const u8* e, Buf tmp[2]) {
+    u8 b               = **p;
+    const HpEntry* old = NULL;
+    u64 i;
+    Str name, value;
+    if (b & 0x80) {
+        if (!hp_get_int(p, e, 6, &i))
+            return unread(*p, e);
+        old = b & 0x40          ? i < ARRAY_LEN(fields) ? &fields[i] : NULL
+              : i < d->inserted ? entry(&d->t, d->inserted, d->inserted - 1 - i)
+                                : NULL;
+        if (!old)
+            return -1;
+        name = old->name;
+    }
+    const u8* end = *p;
+    int r         = old ? 1 : skip_str(&end, e, 5);
+    if (r > 0)
+        r = skip_str(&end, e, 7);
+    if (r <= 0)
+        return r;
+    if ((!old && !hp_get_str(p, e, 5, &tmp[0], &name)) || !hp_get_str(p, e, 7, &tmp[1], &value))
+        return -1;
+    return insert(d, name, value) ? 1 : -1;
+}
+
+/**
  * Carry out one instruction of the server's encoder (RFC 9204, 4.3).
  * @param d (QpDecoder*)
  * @param p (const u8**)
@@ -166,36 +227,18 @@ static bool insert(QpDecoder* d, Str name, Str value) {
 static int instruction(QpDecoder* d, const u8** p, const u8* e, Buf tmp[2]) {
     u8 b = **p;
     u64 i;
-    Str name, value;
-    if ((b & 0xe0) == 0x20) {
-        if (!hp_get_int(p, e, 5, &i))
-            return 0;
+    if (b & 0xc0)
+        return insertion(d, p, e, tmp);
+    if (!hp_get_int(p, e, 5, &i))
+        return unread(*p, e);
+    if (b & 0x20) {
         if (i > d->limit)
             return -1;
         hp_table_resize(&d->t, (size_t)i);
         return 1;
     }
-    if ((b & 0xe0) == 0) {
-        if (!hp_get_int(p, e, 5, &i))
-            return 0;
-        const HpEntry* old =
-            i < d->inserted ? entry(&d->t, d->inserted, d->inserted - 1 - i) : NULL;
-        return old && insert(d, old->name, old->value) ? 1 : -1;
-    }
-    if (b & 0x80) {
-        if (!hp_get_int(p, e, 6, &i))
-            return 0;
-        const HpEntry* old = b & 0x40          ? i < ARRAY_LEN(fields) ? &fields[i] : NULL
-                             : i < d->inserted ? entry(&d->t, d->inserted, d->inserted - 1 - i)
-                                               : NULL;
-        if (!old)
-            return -1;
-        name = old->name;
-    } else if (!hp_get_str(p, e, 5, &tmp[0], &name))
-        return 0;
-    if (!hp_get_str(p, e, 7, &tmp[1], &value))
-        return 0;
-    return insert(d, name, value) ? 1 : -1;
+    const HpEntry* old = i < d->inserted ? entry(&d->t, d->inserted, d->inserted - 1 - i) : NULL;
+    return old && insert(d, old->name, old->value) ? 1 : -1;
 }
 
 /**
@@ -216,8 +259,10 @@ bool qpack_instructions(QpDecoder* d, Str in) {
         if (r > 0)
             off = (size_t)(p - (const u8*)d->in.p);
     }
-    memmove(d->in.p, d->in.p + off, d->in.n - off);
-    d->in.n -= off;
+    if (off) {
+        memmove(d->in.p, d->in.p + off, d->in.n - off);
+        d->in.n -= off;
+    }
     buf_free(&tmp[0]);
     buf_free(&tmp[1]);
     if (d->inserted > before) {

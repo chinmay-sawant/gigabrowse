@@ -26,11 +26,11 @@ static bool inside4(u32 ip) {
  */
 static bool inside6(const u8* b) {
     static const u8 v4[12] = {[10] = 0xFF, [11] = 0xFF}, nat64[12] = {0, 0x64, 0xFF, 0x9B};
-    u32 low = (u32)b[12] << 24 | (u32)b[13] << 16 | (u32)b[14] << 8 | b[15];
+    u32 low = load_be32(b + 12);
     if (!memcmp(b, v4, 12) || !memcmp(b, nat64, 12))
         return inside4(low);
     if (b[0] == 0x20 && b[1] == 0x02)
-        return inside4((u32)b[2] << 24 | (u32)b[3] << 16 | (u32)b[4] << 8 | b[5]);
+        return inside4(load_be32(b + 2));
     return (b[0] & 0xE0) != 0x20;
 }
 
@@ -41,7 +41,7 @@ static bool inside6(const u8* b) {
  */
 bool addr_is_inside(const OsAddr* a) {
     const u8* b = a->ip;
-    return a->v6 ? inside6(b) : inside4((u32)b[0] << 24 | (u32)b[1] << 16 | (u32)b[2] << 8 | b[3]);
+    return a->v6 ? inside6(b) : inside4(load_be32(b));
 }
 
 /**
@@ -62,11 +62,11 @@ u8 addr_near(const OsAddr* a) {
 
 /**
  * Return what is nearer than a server at some place, and so not for its pages to reach.
- * @param near (u8) 0: in the public internet
+ * @param reach (u8) 0: in the public internet
  * @return (u8) NEAR_ bits
  */
-u8 near_beyond(u8 near) {
-    return near == NEAR_COMPUTER ? 0 : near == NEAR_NETWORK ? NEAR_COMPUTER : NEAR_ALL;
+u8 near_beyond(u8 reach) {
+    return reach == NEAR_COMPUTER ? 0 : reach == NEAR_NETWORK ? NEAR_COMPUTER : NEAR_ALL;
 }
 
 /**
@@ -105,13 +105,13 @@ u8 near_refused(const char* err) {
 /**
  * Note in the head of an answer where it came from.
  * @param h (Headers*)
- * @param near (u8)
+ * @param reach (u8)
  * @return (void)
  */
-void near_note(Headers* h, u8 near) {
+void near_note(Headers* h, u8 reach) {
     headers_del(h, NEAR_NOTE);
-    if (near)
-        headers_add(h, NEAR_NOTE, near == NEAR_COMPUTER ? S("2") : S("1"));
+    if (reach)
+        headers_add(h, NEAR_NOTE, reach == NEAR_COMPUTER ? S("2") : S("1"));
 }
 
 /**
@@ -125,14 +125,21 @@ u8 near_noted(const Headers* h) {
 }
 
 /**
+ * Return a host without the brackets that an IPv6 address has in a URL.
+ * @param h (Str)
+ * @return (Str)
+ */
+Str host_bare(Str h) { return h.n > 2 && h.p[0] == '[' ? str_sub(h, 1, h.n - 1) : h; }
+
+/**
  * Read the address that a host of a parsed URL is.
  * @param h (Str)
  * @param out (OsAddr*)
  * @return (bool) false when it is a name
  */
-static bool host_addr(Str h, OsAddr* out) {
+bool host_addr(Str h, OsAddr* out) {
     char z[64];
-    Str s = h.n > 2 && h.p[0] == '[' ? str_sub(h, 1, h.n - 1) : h;
+    Str s = host_bare(h);
     if (s.n >= sizeof z)
         return false;
     memcpy(z, s.p, s.n);

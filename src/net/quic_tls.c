@@ -194,19 +194,19 @@ static bool take_param(Quic* q, u64 id, Str v, Echo* e) {
     case 0x03:
         return n >= 1200;
     case 0x04:
-        q->peer.data = MAX(q->peer.data, n);
+        q->said.data = n;
         break;
     case 0x06:
-        q->peer.bidi_data = MAX(q->peer.bidi_data, n);
+        q->said.bidi_data = n;
         break;
     case 0x07:
-        q->peer.uni_data = MAX(q->peer.uni_data, n);
+        q->said.uni_data = n;
         break;
     case 0x08:
-        q->peer.bidi = MAX(q->peer.bidi, n);
+        q->said.bidi = n;
         return n <= (u64)1 << 60;
     case 0x09:
-        q->peer.uni = MAX(q->peer.uni, n);
+        q->said.uni = n;
         return n <= (u64)1 << 60;
     case 0x0a:
         q->ack_exp = n;
@@ -239,6 +239,11 @@ bool quic_take_params(Quic* q, Str p) {
             return false;
         seen |= id < 64 ? (u64)1 << id : 0;
     }
+    q->peer = (QuicLimits){.data      = MAX(q->peer.data, q->said.data),
+                           .bidi_data = MAX(q->peer.bidi_data, q->said.bidi_data),
+                           .uni_data  = MAX(q->peer.uni_data, q->said.uni_data),
+                           .bidi      = MAX(q->peer.bidi, q->said.bidi),
+                           .uni       = MAX(q->peer.uni, q->said.uni)};
     for (size_t i = 0; i < q->streams.n; i++) {
         QuicStream* s = q->streams.p[i];
         s->tx_max     = MAX(s->tx_max, s->id & 2 ? q->peer.uni_data : q->peer.bidi_data);
@@ -247,6 +252,24 @@ bool quic_take_params(Quic* q, Str p) {
                    str_eq(e.own, q->cids.p[0].id) && e.has_retry == q->retried &&
                    (!q->retried || str_eq(e.retry, q->retry_scid));
     return q->params_ok;
+}
+
+/**
+ * Go by the limits of this handshake alone, as the server did not take what was sent ahead of it
+ * (RFC 9000, 7.4.1).
+ * @param q (Quic*)
+ * @return (bool) false when what is open or was sent already goes beyond them
+ */
+bool quic_forget_early(Quic* q) {
+    bool fits = q->next_bidi / 4 <= q->said.bidi && q->next_uni / 4 <= q->said.uni &&
+                q->tx_sent <= q->said.data;
+    q->peer   = q->said;
+    for (size_t i = 0; i < q->streams.n; i++) {
+        QuicStream* s = q->streams.p[i];
+        s->tx_max     = s->id & 2 ? q->said.uni_data : q->said.bidi_data;
+        fits &= s->out.next <= s->tx_max;
+    }
+    return fits;
 }
 
 /**
@@ -319,9 +342,14 @@ bool quic_tls_run(Quic* q) {
         quic_abort(c, 0x100 + SSL_AD_NO_APPLICATION_PROTOCOL, false, "http: no HTTP/3 there");
         return false;
     }
-    q->shook = true;
-    q->early_refused =
-        q->early_open && SSL_get_early_data_status(c->ssl) != SSL_EARLY_DATA_ACCEPTED;
+    const bool taken = SSL_get_early_data_status(c->ssl) == SSL_EARLY_DATA_ACCEPTED;
+    const bool fits  = taken || quic_forget_early(q);
     quic_early_limits(c, &c->g->h3_limits);
+    if (!fits) {
+        quic_abort(c, 0, false, "http: the server allows less than it did");
+        return false;
+    }
+    q->shook         = true;
+    q->early_refused = q->early_open && !taken;
     return true;
 }

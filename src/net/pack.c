@@ -91,3 +91,16 @@ void pack_z(Pack* p, const char** s) {
     if (!p->out)
         *s = p->bad ? NULL : t.p;
 }
+
+/**
+ * Write or read a rectangle.
+ * @param p (Pack*)
+ * @param r (Rect*)
+ * @return (void)
+ */
+void pack_rect(Pack* p, Rect* r) {
+    r->x = pack_f32(p, r->x);
+    r->y = pack_f32(p, r->y);
+    r->w = pack_f32(p, r->w);
+    r->h = pack_f32(p, r->h);
+}

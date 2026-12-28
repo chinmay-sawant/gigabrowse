@@ -152,9 +152,10 @@ struct Xfer {
     Conn* c;
     Xfer* next;
     WireEnd* wire;
+    bool waits;
     bool active, retried, fresh, paused, got_head, head_only;
     bool reached;
-    u8 near, proto;
+    u8 reach, proto;
     u32 sid;
     size_t body_off;
     u64 seq;
@@ -230,22 +231,36 @@ struct Proxy {
     int port;
     Str host;
     Str user, password;
+    f64 bad_until;
 };
+
+typedef enum { WAY_DIRECT, WAY_PROXY, WAY_UNKNOWN, WAY_WAITS } NetWay;
 
 enum { PROXY_LOGIN_MOST = 1000 };
 
 Proxy* proxy_entry(Net* n, const Proxy* p);
 void proxy_login(Net* n, Proxy* p, Str user, Str password);
 void proxy_login_text(Net* n, Str text);
-void proxy_basic(const Proxy* p, Buf* out);
+void basic_put(Str user, Str password, Buf* out);
 void proxy_asked(Net* n, const Proxy* p);
+void proxy_address(const Proxy* p, Buf* out);
 bool basic_wanted(const Headers* h, Str name);
-const Proxy* proxy_for(Net* n, bool tls, Str host);
+const Proxy* proxy_for(Net* n, bool tls, Str host, int port);
+bool proxy_waits(Net* n, bool tls, Str host, int port);
+bool proxy_next(Xfer* x, const char* err);
+bool proxy_parse(Str text, Proxy* p);
+void proxy_go_on(Net* n);
 bool proxy_has_names(Net* n, Str host);
 void proxy_use(Net* n, Str how);
 void proxy_turn(Net* n);
 void proxy_begin(Net* n);
 void proxy_free(Net* n);
+NetWay find_way(Net* n, Str script, bool tls, Str host, int port, const Proxy** out);
+void find_forget(const Net* n);
+#define NET_PROXY_GONE "proxy: it cannot be reached"
+#define NET_PROXY_NAMELESS "proxy: its name was not found"
+#define NET_PROXY_SILENT "proxy: it did not answer in time"
+#define NET_PROXY_REFUSES "proxy: it does not let us connect to this server"
 bool tunnel_wanted(const Group* g);
 const char* tunnel_login_error(const Headers* h);
 void tunnel_begin(Conn* c);
@@ -278,9 +293,19 @@ struct Group {
     f64 tcp_at;
     QuicLimits h3_limits;
 
+    struct Issuer* issuers;
+
     Xfer* q;
 };
 
+bool issuer_ask(Conn* c);
+bool issuer_waits(const Group* g);
+size_t issuer_add(const Group* g, Str* chain, size_t n, size_t most);
+void issuer_timers(Net* n, f64 now, f64* wake);
+void issuer_forget(Group* g);
+
+Str host_bare(Str h);
+bool host_addr(Str h, OsAddr* out);
 bool addr_is_inside(const OsAddr* a);
 u8 addr_near(const OsAddr* a);
 bool addr_nowhere(const OsAddr* a);
@@ -288,7 +313,7 @@ u8 conn_near(const Conn* c);
 const char* near_error(u8 bit);
 u8 near_refused(const char* err);
 bool near_surely(Str host);
-void near_note(Headers* h, u8 near);
+void near_note(Headers* h, u8 reach);
 u8 near_noted(const Headers* h);
 #define NEAR_NOTE S(":near")
 int conn_port(const Conn* c);
@@ -372,10 +397,11 @@ void dns_answered(Net* n, Str key, const DnsAnswer* r);
 
 #define DOH_PARTITION "dns"
 void doh_use(Net* n, Str url);
-bool doh_host(Str url, Buf* host);
+bool doh_host(Str url, Buf* host, int* port);
 void doh_proxy_changed(Net* n);
 void own_certs_use(Net* n, bool on);
 bool doh_wanted(const Net* n, const Group* g);
+bool dns_local_name(Str host);
 size_t doh_server_addrs(const Net* n, const Group* g, int port, OsAddr* out);
 bool doh_question(Str host, u32 type, Buf* out);
 void doh_ask(Net* n, Str key, Str host);
@@ -600,7 +626,7 @@ struct Verdict {
     bool local, found;
     bool hold;
     int fill;
-    Buf to, body;
+    Buf to, body, reason;
     Headers h;
     HeaderEdits send, answer;
     Buf method, post;
@@ -652,6 +678,7 @@ void netwire_decode(Net* n, Xfer* x, Str coding, Str body);
 void netwire_dns(Net* n, Str url);
 void netwire_own_certs(Net* n);
 void netwire_proxy_changed(Net* n);
+bool netwire_dns_waits(Net* n);
 void netwire_proxy_login(Net* n, const Proxy* p);
 void netwire_forget(Net* n, Str site);
 void netwire_socket_take(Xfer* x, bool deflate, bool no_context);
@@ -703,6 +730,7 @@ struct Net {
     void* files_ud;
     Map mem_store;
     Buf proxy_asks;
+    Buf proxy_past;
     Map certs;
     pthread_mutex_t mu;
     pthread_cond_t ev_cond;
@@ -723,10 +751,12 @@ struct Net {
     _Atomic bool names_hidden;
     struct DohServer* doh;
     struct DohAsk* doh_asks;
+    struct Issuer* issuing;
     const Proxy* doh_proxy;
     NetGate* gate;
     Proxy* proxies;
     const Proxy* own_proxy;
+    Xfer* waiting;
     u32 proxy_round;
     u8 proxy_use;
     bool proxied;

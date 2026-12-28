@@ -7,6 +7,10 @@
 #define SLEPT_MS 5000.0
 #define LOSS_WINDOW_MS 60000.0
 #define WAIT_MOST_MS 30000.0
+#define SETTINGS_MS 2000.0
+#define GRACE_MS 1000.0
+#define NEARBY_MS 30000.0
+#define NOBODY_MS 3000.0
 #define PATIENCE_MS 5000.0
 
 enum {
@@ -20,6 +24,15 @@ enum {
 };
 
 #define LOST "http: the process that has the connections has ended"
+#define CHANGED "http: the settings of the network have changed"
+
+typedef struct Nearby {
+    OsAddr a[WIRE_KNOWN];
+    size_t n;
+    const char* error;
+    bool pending;
+    f64 until;
+} Nearby;
 
 struct WireEnd {
     WireEnd* next;
@@ -53,7 +66,11 @@ struct Wire {
     u64 ids;
     WireEnd* all;
     Buf dns, dns_host;
+    int dns_port;
     const Proxy* dns_proxy;
+    u64 settings;
+    f64 looked, outdated;
+    Map nearby;
 };
 
 /**
@@ -115,7 +132,7 @@ static void end_done(struct Wire* w, WireEnd* e, const char* error) {
     end_free(w, e);
     if (heard && taken)
         ws_wire_end(x->owner, 1006, S(""), false, false);
-    else if (heard)
+    else if (heard && !proxy_next(x, error))
         x->ops->done(x, error);
 }
 
@@ -126,6 +143,9 @@ static void end_done(struct Wire* w, WireEnd* e, const char* error) {
  */
 void netwire_open(Net* n) {
     struct Wire* w = n->wire;
+    w->settings    = w->how->settings ? w->how->settings() : 0;
+    w->looked      = now_ms();
+    w->outdated    = 0;
     w->process     = w->how->start();
     w->c           = w->process ? w->how->channel(w->process) : NULL;
     w->ready = w->broken = w->asked = w->judging = false;
@@ -167,6 +187,10 @@ void netwire_free(Net* n) {
         end_free(w, w->all);
     buf_free(&w->dns);
     buf_free(&w->dns_host);
+    for (size_t i = 0; i < w->nearby.cap; i++)
+        if (w->nearby.ents[i].used)
+            free(w->nearby.ents[i].val);
+    map_free(&w->nearby);
     free(w);
     n->wire = NULL;
 }
@@ -188,6 +212,24 @@ static bool repeatable(const WireEnd* e) {
 }
 
 /**
+ * Have what the process was doing done by the next one, or fail where that must not be.
+ * @param w (struct Wire*)
+ * @param why (const char*) not copied
+ * @return (void)
+ */
+static void drop_sent(struct Wire* w, const char* why) {
+    for (WireEnd* e = w->all; e; e = e->next) {
+        if (e->error || (!e->sent && e->x))
+            continue;
+        if (repeatable(e)) {
+            e->again = true;
+            e->sent  = false;
+        } else
+            e->error = why;
+    }
+}
+
+/**
  * Give up a process that has ended, broken a rule or gone silent.
  * @param n (Net*)
  * @param why (const char*)
@@ -205,15 +247,45 @@ static void lose(Net* n, const char* why) {
                         ? now
                         : now + MIN(1000.0 * (1 << MIN(w->losses - AT_ONCE - 1, 5)), WAIT_MOST_MS);
     atomic_fetch_add(&w->lost, 1);
-    for (WireEnd* e = w->all; e; e = e->next) {
-        if (e->error || (!e->sent && e->x))
-            continue;
-        if (repeatable(e)) {
-            e->again = true;
-            e->sent  = false;
-        } else
-            e->error = LOST;
+    drop_sent(w, LOST);
+}
+
+/**
+ * Look whether names are looked up differently since the process was started.
+ * @param w (struct Wire*)
+ * @return (void)
+ */
+static void look_at_settings(struct Wire* w) {
+    const f64 now = now_ms();
+    if (!w->how->settings || w->outdated || !w->process || now - w->looked < SETTINGS_MS)
+        return;
+    w->looked = now;
+    if (w->how->settings() != w->settings)
+        w->outdated = now;
+}
+
+/**
+ * Put a new process in the place of one with outdated settings, once it is idle or had its time.
+ * @param n (Net*)
+ * @param now (f64)
+ * @param wake (f64*)
+ * @return (void)
+ */
+static void renew(Net* n, f64 now, f64* wake) {
+    struct Wire* w = n->wire;
+    bool busy      = false;
+    if (!w->outdated || !w->process)
+        return;
+    for (const WireEnd* e = w->all; e; e = e->next)
+        busy |= e->sent;
+    if (busy && now < w->outdated + GRACE_MS) {
+        *wake = MIN(*wake, w->outdated + GRACE_MS);
+        return;
     }
+    LOGI("net", "a new network process, as the settings for names have changed");
+    close_process(n);
+    drop_sent(w, CHANGED);
+    netwire_open(n);
 }
 
 /**
@@ -297,12 +369,22 @@ static void push(struct Wire* w, WireEnd* e) {
  */
 static void tell_dns_proxy(Net* n) {
     struct Wire* w = n->wire;
-    const Proxy* p = w->dns_host.n ? proxy_for(n, true, buf_str(&w->dns_host)) : NULL;
+    const Proxy* p = w->dns_host.n ? proxy_for(n, true, buf_str(&w->dns_host), w->dns_port) : NULL;
     if (p == w->dns_proxy)
         return;
     w->dns_proxy = p;
     tell(w, WM_DNS_PROXY,
          &(WmProxy){p ? p->kind : OS_PROXY_NONE, p ? (u32)p->port : 0, p ? p->host : S("")});
+}
+
+/**
+ * Tell whether the way to the name server that was chosen is not known yet.
+ * @param n (Net*)
+ * @return (bool)
+ */
+bool netwire_dns_waits(Net* n) {
+    const struct Wire* w = n->wire;
+    return w->dns_host.n && proxy_waits(n, true, buf_str(&w->dns_host), w->dns_port);
 }
 
 /**
@@ -326,13 +408,104 @@ void netwire_proxy_changed(Net* n) {
         tell_dns_proxy(n);
 }
 
+typedef struct Naming {
+    Job j;
+    char* host;
+    OsAddr a[WIRE_KNOWN];
+    size_t n;
+    OsLookup how;
+} Naming;
+
+/**
+ * Look a name up on a helper thread and keep the first address of each kind.
+ * @param j (Job*)
+ * @return (void)
+ */
+static void name_work(Job* j) {
+    Naming* g = (Naming*)j;
+    OsAddr all[16];
+    size_t n;
+    g->how = os_lookup(g->host, all, ARRAY_LEN(all), &n);
+    for (size_t i = 0; i < n && g->n < WIRE_KNOWN; i++)
+        if (!g->n || g->a[0].v6 != all[i].v6)
+            g->a[g->n++] = all[i];
+}
+
+/**
+ * Free a question for a name.
+ * @param j (Job*)
+ * @return (void)
+ */
+static void name_drop(Job* j) {
+    free(((Naming*)j)->host);
+    free(j);
+}
+
+/**
+ * Keep what was found, for the next turn to hand over.
+ * @param n (Net*)
+ * @param j (Job*)
+ * @return (void)
+ */
+static void named(Net* n, Job* j) {
+    const Naming* g = (Naming*)j;
+    Nearby* k       = map_get(&n->wire->nearby, str_c(g->host));
+    memcpy(k->a, g->a, sizeof k->a);
+    k->n = g->n;
+    k->error =
+        g->how == OS_LOOKUP_AGAIN ? "dns: name server did not answer" : "dns: host not found";
+    k->pending = false;
+    k->until   = now_ms() + (g->n ? NEARBY_MS : NOBODY_MS);
+    name_drop(j);
+}
+
+/**
+ * Tell whether other programs of this computer may know a name that name servers do not.
+ * @param host (Str)
+ * @return (bool)
+ */
+static bool is_nearby(Str host) {
+    return dns_local_name(host) && str_find_ch(host, ':') < 0 && !host_is_local(host);
+}
+
+/**
+ * Find the addresses to hand over with a request.
+ * @param e (WireEnd*) gets an error when there are none
+ * @param known (Str*) as in WmStart; nothing where the process has to look
+ * @return (bool) false: they are being looked up, or there are none
+ */
+static bool find_nearby(WireEnd* e, Str* known) {
+    const Xfer* x  = e->x;
+    struct Wire* w = x->net->wire;
+    *known         = S("");
+    if (!w->how->finds_less || x->proxy || !is_nearby(x->host))
+        return true;
+    Nearby* k = map_get(&w->nearby, x->host);
+    if (k && !k->pending && now_ms() < k->until) {
+        *known   = str_n((const char*)k->a, k->n * sizeof *k->a);
+        e->error = k->n ? NULL : k->error;
+        return k->n > 0;
+    }
+    if (k && k->pending)
+        return false;
+    if (!k)
+        map_set(&w->nearby, x->host, k = xcalloc(1, sizeof *k));
+    k->pending = true;
+    Naming* g  = xcalloc(1, sizeof *g);
+    g->j       = (Job){NULL, name_work, named, name_drop};
+    g->host    = str_dupz(x->host);
+    workers_push(x->net->workers, &g->j);
+    return false;
+}
+
 /**
  * Hand an exchange over.
  * @param w (struct Wire*)
  * @param e (WireEnd*)
+ * @param known (Str) addresses of its host, or empty
  * @return (void)
  */
-static void send_start(struct Wire* w, WireEnd* e) {
+static void send_start(struct Wire* w, WireEnd* e, Str known) {
     const Xfer* x = e->x;
     Buf h         = {0};
     e->sent       = true;
@@ -349,6 +522,7 @@ static void send_start(struct Wire* w, WireEnd* e) {
             .target      = x->target,
             .authority   = x->authority,
             .partition   = x->partition,
+            .known       = known,
             .headers     = buf_str(&h),
             .proxy       = x->proxy ? x->proxy->host : S(""),
             .proxy_kind  = x->proxy ? x->proxy->kind : OS_PROXY_NONE,
@@ -384,12 +558,14 @@ static void send_start(struct Wire* w, WireEnd* e) {
  * @return (void)
  */
 static void hand_over(struct Wire* w, WireEnd* e) {
+    Str known = S("");
     if (!w->ready || w->broken)
         return;
     if (!e->sent && e->x) {
-        if (ipc_unsent(w->c) >= WIRE_WAITING)
+        if (w->outdated || ipc_unsent(w->c) >= WIRE_WAITING ||
+            (!e->decoding && !find_nearby(e, &known)))
             return;
-        send_start(w, e);
+        send_start(w, e, known);
         if (e->connect_only) {
             end_free(w, e);
             return;
@@ -431,6 +607,7 @@ static void connect_ahead(Net* n, const Xfer* x) {
  */
 void netwire_start(Net* n, Xfer* x, bool connect_only) {
     struct Wire* w = n->wire;
+    look_at_settings(w);
     if (connect_only) {
         connect_ahead(n, x);
         return;
@@ -507,7 +684,7 @@ void netwire_dns(Net* n, Str url) {
     w->dns_host.n  = 0;
     if (url.n <= 4096)
         buf_puts(&w->dns, url);
-    doh_host(url, &w->dns_host);
+    doh_host(url, &w->dns_host, &w->dns_port);
     tell(w, WM_DNS, &(WmText){buf_str(&w->dns)});
 }
 
@@ -648,12 +825,12 @@ static bool on_head(Net* n, WireEnd* e, const WmHead* m) {
     const bool web = m->status >= STATUS_LEAST;
     if (x->got_head || e->decoding || !(up ? x->ws : web) || !netwire_get_headers(m->headers, &h))
         return false;
-    if (x->outside & m->near) {
+    if (x->outside & m->reach) {
         headers_free(&h);
         return false;
     }
     x->got_head = x->reached = true;
-    x->near                  = (u8)m->near;
+    x->reach                 = (u8)m->reach;
     x->proto                 = (u8)m->proto;
     e->coded = x->decode && netwire_has_body((int)m->status, false) && body_encoded(&h);
     if (m->until && str_eq(x->scheme, S("https"))) {
@@ -868,6 +1045,7 @@ static void watch(Net* n, f64 now, f64* wake) {
     struct Wire* w = n->wire;
     if (w->broken)
         lose(n, !w->c ? "it cannot be started" : *ipc_why(w->c) ? ipc_why(w->c) : "it has ended");
+    renew(n, now, wake);
     if (!w->process && now >= w->not_before)
         netwire_open(n);
     if (!w->process) {

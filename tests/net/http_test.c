@@ -318,9 +318,9 @@ static void test_redirects(void) {
     res_free(&r);
     Headers h = {0};
     headers_add(&h, S("Authorization"), S("secret"));
-    f         = nav(U(A
-                      ":%d/resp?status=307&h=Location:http%%3A//not-web-platform.test:%d/resp%%3Fid%%3Dau",
-                      S1.port, S2.port));
+    f = nav(U(A
+              ":%d/resp?status=307&h=Location:http%%3A//not-web-platform.test:%d/resp%%3Fid%%3Dau",
+              S1.port, S2.port));
     f.headers = &h;
     r         = get(N, f);
     OK(r);
@@ -942,7 +942,7 @@ static void cache_vary_and_invalidation(void) {
     HIT(q, CACHE_DEFAULT, NULL, NULL, 3);
     res_free(&r);
     f        = cors(U(A ":%d/resp?id=i2&status=500&h=Location:/"
-                               "resp%%3Fid%%3Di1%%26h%%3DCache-Control:max-age%%253D60",
+                        "resp%%3Fid%%3Di1%%26h%%3DCache-Control:max-age%%253D60",
                       S1.port));
     f.method = S("POST");
     r        = get(N, f);
@@ -950,7 +950,7 @@ static void cache_vary_and_invalidation(void) {
     HIT(q, CACHE_DEFAULT, NULL, NULL, 3);
     res_free(&r);
     f        = cors(U(A ":%d/resp?id=i2&status=200&h=Location:/"
-                               "resp%%3Fid%%3Di1%%26h%%3DCache-Control:max-age%%253D60",
+                        "resp%%3Fid%%3Di1%%26h%%3DCache-Control:max-age%%253D60",
                       S1.port));
     f.method = S("FOO");
     r        = get(N, f);
@@ -1333,6 +1333,7 @@ static void test_schemes(void) {
     r        = get(N, f);
     ERR(r, "blocked: file");
     res_free(&r);
+    buf_free(&here);
     r = get(N, nav(S("http://web-platform.test:25/")));
     ERR(r, "blocked: port");
     res_free(&r);

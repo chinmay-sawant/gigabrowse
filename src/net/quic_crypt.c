@@ -103,12 +103,12 @@ static bool make_ciphers(QuicKeys* k, bool masks) {
                                               : EVP_aes_256_ecb();
     k->aead                = EVP_CIPHER_CTX_new();
     bool ok                = k->aead && expand(k->md, secret, S("quic key"), key, k->key_n) &&
-              EVP_CipherInit_ex(k->aead, aead, NULL, key, NULL, k->seals) == 1 &&
-              expand(k->md, secret, S("quic iv"), k->iv, sizeof k->iv);
+                             EVP_CipherInit_ex(k->aead, aead, NULL, key, NULL, k->seals) == 1 &&
+                             expand(k->md, secret, S("quic iv"), k->iv, sizeof k->iv);
     if (ok && masks) {
         k->mask = EVP_CIPHER_CTX_new();
         ok      = k->mask && expand(k->md, secret, S("quic hp"), key, k->key_n) &&
-             EVP_EncryptInit_ex(k->mask, mask, NULL, key, NULL) == 1;
+                  EVP_EncryptInit_ex(k->mask, mask, NULL, key, NULL) == 1;
     }
     OPENSSL_cleanse(key, sizeof key);
     return ok;
@@ -284,12 +284,12 @@ bool quic_retry_ok(Str dcid, Str packet) {
     Str head          = str_sub(packet, 0, packet.n - QUIC_TAG);
     EVP_CIPHER_CTX* e = EVP_CIPHER_CTX_new();
     bool ok           = e && EVP_EncryptInit_ex(e, EVP_aes_128_gcm(), NULL, key, nonce) == 1 &&
-              EVP_EncryptUpdate(e, NULL, &n, &len, 1) == 1 &&
-              EVP_EncryptUpdate(e, NULL, &n, (const u8*)dcid.p, (int)dcid.n) == 1 &&
-              EVP_EncryptUpdate(e, NULL, &n, (const u8*)head.p, (int)head.n) == 1 &&
-              EVP_EncryptFinal_ex(e, tag, &n) == 1 &&
-              EVP_CIPHER_CTX_ctrl(e, EVP_CTRL_AEAD_GET_TAG, QUIC_TAG, tag) == 1 &&
-              !CRYPTO_memcmp(tag, head.p + head.n, QUIC_TAG);
+                        EVP_EncryptUpdate(e, NULL, &n, &len, 1) == 1 &&
+                        EVP_EncryptUpdate(e, NULL, &n, (const u8*)dcid.p, (int)dcid.n) == 1 &&
+                        EVP_EncryptUpdate(e, NULL, &n, (const u8*)head.p, (int)head.n) == 1 &&
+                        EVP_EncryptFinal_ex(e, tag, &n) == 1 &&
+                        EVP_CIPHER_CTX_ctrl(e, EVP_CTRL_AEAD_GET_TAG, QUIC_TAG, tag) == 1 &&
+                        !CRYPTO_memcmp(tag, head.p + head.n, QUIC_TAG);
     EVP_CIPHER_CTX_free(e);
     return ok;
 }
@@ -302,10 +302,10 @@ bool quic_retry_ok(Str dcid, Str packet) {
  * @return (u64)
  */
 u64 quic_full_number(u64 cut, int bytes, u64 next) {
-    u64 win = (u64)1 << (8 * bytes), near = (next & ~(win - 1)) | cut;
-    if (near + win / 2 <= next && near < VARINT_MAX - win)
-        return near + win;
-    return near > next + win / 2 && near >= win ? near - win : near;
+    u64 win = (u64)1 << (8 * bytes), reach = (next & ~(win - 1)) | cut;
+    if (reach + win / 2 <= next && reach < VARINT_MAX - win)
+        return reach + win;
+    return reach > next + win / 2 && reach >= win ? reach - win : reach;
 }
 
 /**

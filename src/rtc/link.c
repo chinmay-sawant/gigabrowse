@@ -378,7 +378,7 @@ RtcLink* rtc_new(RtcIdentity* c, void (*news)(void* ud), void* ud) {
     pthread_mutex_init(&k->desk->lock, NULL);
     pthread_mutex_init(&k->lock, NULL);
     k->ice  = ice_new(&(IceHost){k, link_send});
-    k->dtls = dtls_new(c, &(DtlsHost){k, on_dtls_send, on_dtls_data});
+    k->dtls = dtls_new(c, &(DtlsHost){k, on_dtls_send, on_dtls_data, NULL});
     snprintf(k->cname, sizeof k->cname, "%08x%08x", rtc_random(), rtc_random());
     rate_init(&k->rate, 600e3);
     return k;

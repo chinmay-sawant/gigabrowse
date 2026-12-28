@@ -110,6 +110,44 @@ void net_trust_elsewhere(bool (*trusts)(const Str* chain, size_t n, const char* 
     g_trusts = trusts;
 }
 
+static int on_verify(int ok, X509_STORE_CTX* vc);
+
+/**
+ * Tell whether certificates are those of a host and lead to a root that is trusted.
+ * @param store (X509_STORE*) the known roots
+ * @param chain (const Str*) in DER, that of the host first; hostile
+ * @param n (size_t)
+ * @param host (const char*) name or address
+ * @return (bool)
+ */
+static bool chain_good(X509_STORE* store, const Str* chain, size_t n, const char* host) {
+    STACK_OF(X509)* sent = sk_X509_new_null();
+    X509_STORE_CTX* vc   = X509_STORE_CTX_new();
+    bool ok              = sent && vc && n && *host;
+    for (size_t i = 0; ok && i < n; i++) {
+        const u8* p = (const u8*)chain[i].p;
+        X509* x     = d2i_X509(NULL, &p, (long)chain[i].n);
+        ok          = x && sk_X509_push(sent, x);
+        if (!ok)
+            X509_free(x);
+    }
+    ok = ok && X509_STORE_CTX_init(vc, store, sk_X509_value(sent, 0), sent);
+    if (ok) {
+        X509_VERIFY_PARAM* v = X509_STORE_CTX_get0_param(vc);
+        X509_STORE_CTX_set_default(vc, "ssl_server");
+        X509_VERIFY_PARAM_set_hostflags(v, X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS |
+                                               X509_CHECK_FLAG_NEVER_CHECK_SUBJECT);
+        X509_STORE_CTX_set_verify_cb(vc, on_verify);
+        ok = (host_is_ip(str_c(host)) ? X509_VERIFY_PARAM_set1_ip_asc(v, host)
+                                      : X509_VERIFY_PARAM_set1_host(v, host, 0)) &&
+             X509_verify_cert(vc) == 1;
+    }
+    X509_STORE_CTX_free(vc);
+    sk_X509_pop_free(sent, X509_free);
+    ERR_clear_error();
+    return ok;
+}
+
 /**
  * Let the system decide about a chain that ends without a root we know; all else stays as OpenSSL
  * found it.
@@ -137,7 +175,15 @@ static int on_verify(int ok, X509_STORE_CTX* vc) {
         if (len > 0)
             chain[n++] = str_n((char*)der, (size_t)len);
     }
-    ok = n && host && (g_trusts ? g_trusts : os_trusts)(chain, n, host);
+    const SSL* s       = X509_STORE_CTX_get_ex_data(vc, SSL_get_ex_data_X509_STORE_CTX_idx());
+    const Conn* c      = s ? conn_of(s) : NULL;
+    const size_t whole = c ? issuer_add(c->g, chain, n, ARRAY_LEN(chain)) : n;
+    ok                 = n && host;
+    if (ok && whole > n)
+        ok = chain_good(SSL_CTX_get_cert_store(SSL_get_SSL_CTX(s)), chain, whole, host);
+    else if (ok)
+        ok = (g_trusts ? g_trusts : os_trusts)(chain, n, host);
+    n = whole;
     if (ok)
         X509_STORE_CTX_set_error(vc, X509_V_OK);
     OPENSSL_free(ip);
@@ -206,34 +252,9 @@ static void judge_begin(void) {
  * @return (bool)
  */
 bool net_trusts(const Str* chain, size_t n, const char* host) {
-    STACK_OF(X509)* sent = sk_X509_new_null();
-    X509_STORE_CTX* vc   = X509_STORE_CTX_new();
-    bool ok              = sent && vc && n && *host;
     pthread_once(&tls_once, tls_init_once);
     pthread_once(&g_judge.once, judge_begin);
-    for (size_t i = 0; ok && i < n; i++) {
-        const u8* p = (const u8*)chain[i].p;
-        X509* x     = d2i_X509(NULL, &p, (long)chain[i].n);
-        ok          = x && sk_X509_push(sent, x);
-        if (!ok)
-            X509_free(x);
-    }
-    ok = ok && g_judge.ctx &&
-         X509_STORE_CTX_init(vc, SSL_CTX_get_cert_store(g_judge.ctx), sk_X509_value(sent, 0), sent);
-    if (ok) {
-        X509_VERIFY_PARAM* v = X509_STORE_CTX_get0_param(vc);
-        X509_STORE_CTX_set_default(vc, "ssl_server");
-        X509_VERIFY_PARAM_set_hostflags(v, X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS |
-                                               X509_CHECK_FLAG_NEVER_CHECK_SUBJECT);
-        X509_STORE_CTX_set_verify_cb(vc, on_verify);
-        ok = (host_is_ip(str_c(host)) ? X509_VERIFY_PARAM_set1_ip_asc(v, host)
-                                      : X509_VERIFY_PARAM_set1_host(v, host, 0)) &&
-             X509_verify_cert(vc) == 1;
-    }
-    X509_STORE_CTX_free(vc);
-    sk_X509_pop_free(sent, X509_free);
-    ERR_clear_error();
-    return ok;
+    return g_judge.ctx && chain_good(SSL_CTX_get_cert_store(g_judge.ctx), chain, n, host);
 }
 
 /**
@@ -507,9 +528,10 @@ int conn_tls_handshake(Conn* c, char* err, size_t errn) {
     if (ERR_GET_REASON(q) == SSL_R_ECH_REQUIRED) {
         c->again = offer_refused(c);
         snprintf(err, errn, "tls: the server refuses its own keys for an encrypted hello");
-    } else if (v != X509_V_OK)
+    } else if (v != X509_V_OK) {
+        c->again = !c->quic && issuer_ask(c);
         snprintf(err, errn, "tls: certificate not trusted: %s", X509_verify_cert_error_string(v));
-    else if (q) {
+    } else if (q) {
         const char* why = ERR_reason_error_string(q);
         snprintf(err, errn, "tls: handshake failed: %s", why ? why : "protocol error");
     } else if (c->quic)

@@ -356,7 +356,7 @@ static bool is_mp4(Str s) {
     if (s.n < 12)
         return false;
     const u8* p = (const u8*)s.p;
-    u32 box     = (u32)p[0] << 24 | (u32)p[1] << 16 | (u32)p[2] << 8 | p[3];
+    u32 box     = load_be32(p);
     if (s.n < box || box % 4 || memcmp(p + 4, "ftyp", 4))
         return false;
     if (!memcmp(p + 8, "mp4", 3))

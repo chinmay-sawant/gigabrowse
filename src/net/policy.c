@@ -208,7 +208,7 @@ bool header_forbidden(Str n, Str v) {
     for (size_t i = 0; i < ARRAY_LEN(names); i++)
         if (str_ieq(n, str_c(names[i])))
             return true;
-    if (str_ieq(str_sub(n, 0, 6), S("proxy-")) || str_ieq(str_sub(n, 0, 4), S("sec-")))
+    if (str_istarts(n, S("proxy-")) || str_istarts(n, S("sec-")))
         return true;
     if (!str_ieq(n, S("x-http-method")) && !str_ieq(n, S("x-http-method-override")) &&
         !str_ieq(n, S("x-method-override")))
@@ -650,7 +650,7 @@ OrbVerdict orb_headers(const Headers* resp, int status) {
     OrbVerdict v     = ORB_ALLOW;
     bool listed_type = mime_is_html(e) ||
                        (mime_is_json(e) || (mime_is_xml(e) && !str_eq(e, S("image/svg+xml")))),
-         plain = str_eq(e, S("text/plain"));
+         plain       = str_eq(e, S("text/plain"));
     for (size_t i = 0; i < ARRAY_LEN(never); i++)
         if (str_eq(e, str_c(never[i])))
             v = ORB_BLOCK;
@@ -674,17 +674,6 @@ static Str skip_ws(Str s) {
 }
 
 /**
- * Tell whether s begins with lit, ignoring ASCII case.
- * @param s (Str)
- * @param lit (const char*)
- * @return (bool)
- */
-static bool starts_ci(Str s, const char* lit) {
-    size_t n = strlen(lit);
-    return s.n >= n && str_ieq(str_sub(s, 0, n), str_n(lit, n));
-}
-
-/**
  * Tell by its first bytes whether a response labelled HTML, XML, JSON or plain text really is that,
  * and not a mislabelled script or image; such a response must be blocked.
  * @param s (Str)
@@ -702,7 +691,7 @@ bool orb_sniff_blocks(Str s) {
         if (str_starts(s, str_c(breakers[i])))
             return true;
     s = skip_ws(s);
-    if (starts_ci(s, "<?xml"))
+    if (str_istarts(s, S("<?xml")))
         return true;
     while (str_starts(s, S("<!--"))) {
         ptrdiff_t e = str_find(s, S("-->"));
@@ -715,7 +704,7 @@ bool orb_sniff_blocks(Str s) {
         s = skip_ws(str_sub(s, (size_t)e + 1, s.n));
     }
     for (size_t i = 0; i < ARRAY_LEN(tags); i++)
-        if (starts_ci(s, tags[i])) {
+        if (str_istarts(s, str_c(tags[i]))) {
             size_t n = strlen(tags[i]);
             return s.n == n || ch_ws(s.p[n]) || s.p[n] == '>';
         }

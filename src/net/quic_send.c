@@ -15,8 +15,9 @@ enum {
 
 #define ACK_DELAY_MS 25.0
 #define OLD_WINDOW 2
-#define GIVE_UP_MS 8000.0
+#define GIVE_UP_MS 25000.0
 #define GIVE_UP_IDLE_MS 1500.0
+#define BLOCKED_MS 1000.0
 
 typedef struct Draft {
     SentFrame f[MAX_SENT_FRAMES];
@@ -118,6 +119,11 @@ static void put_stream_notes(Quic* q, QuicStream* s, Draft* d) {
         put_numbers(&q->pkt, (u64[]){4, s->id, s->code, s->out.next}, 4);
         record(d, (SentFrame){.kind = SF_RESET, .id = s->id});
     }
+    if (s->tell_blocked && fits(q, d, 17)) {
+        s->tell_blocked = false;
+        put_numbers(&q->pkt, (u64[]){0x15, s->id, s->tx_max}, 3);
+        record(d, (SentFrame){.kind = SF_BLOCKED, .id = s->id});
+    }
     if (s->tell_stop && fits(q, d, 17)) {
         s->tell_stop = false;
         put_numbers(&q->pkt, (u64[]){5, s->id, s->code}, 3);
@@ -199,6 +205,11 @@ static void put_app(Quic* q, Draft* d) {
         q->tell_max = false;
         put_numbers(&q->pkt, (u64[]){0x10, q->rx_max}, 2);
         record(d, (SentFrame){.kind = SF_MAX_DATA});
+    }
+    if (q->tell_blocked && fits(q, d, 9)) {
+        q->tell_blocked = false;
+        put_numbers(&q->pkt, (u64[]){0x14, q->peer.data}, 2);
+        record(d, (SentFrame){.kind = SF_BLOCKED});
     }
     while (q->retire.n && fits(q, d, 9)) {
         u64 seq = vec_pop(&q->retire);
@@ -546,6 +557,8 @@ static void send_again(Quic* q, QuicSpace* sp, const SentPacket* p) {
         case SF_RETIRE:
             vec_push(&q->retire, f->id);
             break;
+        case SF_BLOCKED:
+            break;
         }
     }
 }
@@ -761,6 +774,36 @@ static void probe(Quic* q, QuicSpaceId id) {
 }
 
 /**
+ * Say that there is more to send than the server allows, while nothing is on its way (RFC 9000,
+ * 4.1).
+ * @param q (Quic*)
+ * @param now (f64)
+ * @param wake (f64*)
+ * @return (bool) it is to be sent now
+ */
+static bool say_blocked(Quic* q, f64 now, f64* wake) {
+    bool any = false, due = q->blocked_at && now >= q->blocked_at;
+    for (size_t i = 0; q->shook && !q->in_flight && i < q->streams.n; i++) {
+        QuicStream* s = q->streams.p[i];
+        if (s->reset || !qout_pending(&s->out, VARINT_MAX) ||
+            qout_pending(&s->out, send_limit(q, s)))
+            continue;
+        any = true;
+        if (due && s->out.next >= s->tx_max)
+            s->tell_blocked = true;
+        else if (due)
+            q->tell_blocked = true;
+    }
+    if (any && (due || !q->blocked_at))
+        q->blocked_at = now + (due ? BLOCKED_MS : MAX(3 * q->srtt, 200));
+    else if (!any)
+        q->blocked_at = 0;
+    if (any)
+        *wake = MIN(*wake, q->blocked_at);
+    return any && due;
+}
+
+/**
  * Do what is due: acknowledge, declare lost, ask again, try the new path.
  * @param q (Quic*)
  * @param now (f64)
@@ -786,6 +829,7 @@ void quic_alarm(Quic* q, f64 now, f64* wake) {
             quic_send_path(q, q->new_fd, q->cids.p[1].id, 0x1a, q->challenge);
         }
     }
+    send |= say_blocked(q, now, wake);
     if (now >= pto_at(q, &in))
         probe(q, in);
     else if (send)

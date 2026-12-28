@@ -162,10 +162,10 @@ static void h3_answer(H3Peer* p, SSL* st, const Headers* h, Str body) {
             break;
         left = str_sub(left, n, left.n);
     }
-    SSL_stream_conclude(st, 0);
-    buf_free(&out);
     if (last)
         h3_frame(p->control, 7, str_n((char[]){(char)(SSL_get_stream_id(st) + 4)}, 1));
+    SSL_stream_conclude(st, 0);
+    buf_free(&out);
 }
 
 /**
@@ -208,7 +208,12 @@ static void* h3_conn_main(void* arg) {
     SSL_set_blocking_mode(p->ssl, 0);
     SSL_set_default_stream_mode(p->ssl, SSL_DEFAULT_STREAM_MODE_NONE);
     SSL_set_incoming_stream_policy(p->ssl, SSL_INCOMING_STREAM_POLICY_ACCEPT, 0);
-    if ((p->control = SSL_new_stream(p->ssl, SSL_STREAM_FLAG_UNI)))
+    while (!(p->control = SSL_new_stream(p->ssl, SSL_STREAM_FLAG_UNI)) &&
+           !atomic_load(&p->s->stop) && !SSL_get_shutdown(p->ssl)) {
+        SSL_handle_events(p->ssl);
+        usleep(300);
+    }
+    if (p->control)
         h3_write(p->control, S("\0\4\0"));
     while (!atomic_load(&p->s->stop)) {
         SSL* st = SSL_accept_stream(p->ssl, SSL_ACCEPT_STREAM_NO_BLOCK);
@@ -332,6 +337,12 @@ typedef struct Relay {
     atomic_int lose;
     atomic_int swap;
     atomic_int mute;
+    atomic_int drops[2];
+    atomic_int late;
+    atomic_int once;
+    atomic_int gaps;
+    f64 gap_until;
+    bool gap;
     atomic_int moves;
     atomic_int stop, passed;
     int moved;
@@ -339,6 +350,45 @@ typedef struct Relay {
     unsigned dice;
     pthread_t t;
 } Relay;
+
+/**
+ * Tell whether the network is gone at this moment, for half a second at most.
+ * @param r (Relay*)
+ * @return (bool)
+ */
+static bool in_gap(Relay* r) {
+    const f64 now = now_ms();
+    if (now >= r->gap_until) {
+        r->gap       = !r->gap;
+        r->gap_until = now + 25 + rand_r(&r->dice) % (r->gap ? 400 : 300);
+    }
+    return r->gap;
+}
+
+/**
+ * Keep back the large datagram to the client that was asked for, until the next one has passed.
+ * @param r (Relay*)
+ * @param d (const char*)
+ * @param n (ssize_t)
+ * @param a (const struct sockaddr_in*) where the client is
+ * @return (bool) it was kept
+ */
+static bool overtaken(Relay* r, const char* d, ssize_t n, const struct sockaddr_in* a) {
+    static __thread char kept[2048];
+    static __thread ssize_t kept_n;
+    if (!kept_n && n >= 1200 && atomic_load(&r->late) && atomic_fetch_sub(&r->late, 1) == 1) {
+        memcpy(kept, d, (size_t)n);
+        kept_n = n;
+        return true;
+    }
+    if (kept_n) {
+        sendto(r->in, d, (size_t)n, 0, (const struct sockaddr*)a, sizeof *a);
+        sendto(r->in, kept, (size_t)kept_n, 0, (const struct sockaddr*)a, sizeof *a);
+        kept_n = 0;
+        return true;
+    }
+    return false;
+}
 
 /**
  * Pass on a datagram, or not.
@@ -364,6 +414,12 @@ static bool relay_one(Relay* r, int from, bool to_server) {
     else
         a = r->client;
     int out = to_server ? r->out : r->in;
+    if (atomic_load(&r->drops[to_server]) > 0) {
+        atomic_fetch_sub(&r->drops[to_server], 1);
+        return true;
+    }
+    if (atomic_load(&r->gaps) && in_gap(r))
+        return true;
     if (atomic_load(&r->mute) || (int)(rand_r(&r->dice) % 1000) < atomic_load(&r->lose))
         return true;
     if (!held_n[to_server] && (int)(rand_r(&r->dice) % 1000) < atomic_load(&r->swap)) {
@@ -371,6 +427,10 @@ static bool relay_one(Relay* r, int from, bool to_server) {
         held_n[to_server] = n;
         return true;
     }
+    if (!to_server && atomic_load(&r->once) && n >= 400 && (d[0] & 0xf0) == 0xe0)
+        return true;
+    if (!to_server && overtaken(r, d, n, &a))
+        return true;
     atomic_fetch_add(&r->passed, 1);
     sendto(out, d, (size_t)n, 0, (struct sockaddr*)&a, sizeof a);
     if (held_n[to_server])

@@ -131,6 +131,7 @@ void response_free(NetResponse* r) {
     headers_free(&r->raw_sent);
     url_free(&r->url);
     url_free(&r->raw_url);
+    free(r->raw_proxy);
     free(r);
 }
 
@@ -691,6 +692,8 @@ static void run_cmds(Net* n) {
     }
 }
 
+enum { WAITING_MS = 20 };
+
 /**
  * Turn the loop once: connections that are due, what waits for its time, then what comes.
  * @param n (Net*)
@@ -700,6 +703,8 @@ void net_turn(Net* n) {
     OsEvent ev[128];
     if (!n->server)
         proxy_turn(n);
+    if (n->waiting)
+        proxy_go_on(n);
     for (int i = 0; i < 16 && n->pump; i++) {
         n->pump = false;
         conns_reap(n);
@@ -708,6 +713,7 @@ void net_turn(Net* n) {
     f64 now = now_ms(), wake = n->pump ? now : INFINITY;
     conns_timers(n, now, &wake);
     doh_timers(n, now, &wake);
+    issuer_timers(n, now, &wake);
     ws_timers(n, now, &wake);
     fetch_timers(n, now, &wake);
     if (n->wire)
@@ -716,6 +722,8 @@ void net_turn(Net* n) {
         serve_turn(n, now, &wake);
     if (n->jar)
         cookie_jar_turn(n->jar, now, &wake);
+    if (n->waiting)
+        wake = MIN(wake, now + WAITING_MS);
     if (n->pump)
         wake = now;
     int k = os_loop_wait(n->loop, ev, ARRAY_LEN(ev), wake - now);
@@ -1142,7 +1150,7 @@ bool net_key_of_site(Str key, Str site) {
         return !str_starts(key, S("chrome-extension://"));
     ptrdiff_t top = str_find_ch(key, '^');
     Str part[2]   = {top < 0 ? key : str_sub(key, 0, (size_t)top),
-                   top < 0 ? S("") : str_sub(key, (size_t)top + 1, key.n)};
+                     top < 0 ? S("") : str_sub(key, (size_t)top + 1, key.n)};
     if (str_find(site, S("://")) >= 0)
         return str_eq(part[0], site);
     for (int i = 0; i < 2 && !found; i++) {

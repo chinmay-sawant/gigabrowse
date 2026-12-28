@@ -78,6 +78,56 @@ static void test_headers(void) {
 }
 
 /**
+ * Take an instruction to insert an entry in pieces of one byte, and refuse one as soon as it is
+ * known to be wrong instead of waiting for more.
+ * @return (void)
+ */
+static void test_pieces(void) {
+    enum { LONG = 30000 };
+
+    static const struct {
+        const char* hex;
+        bool ok;
+    } said[] = {
+        {"3fe11f41ff", true},           {"3fe11f61ff0178", false},
+        {"3fe11fc181fe", false},        {"3fe11fc184ffffffff", false},
+        {"3fffffffffff", true},         {"3fffffffffffff", false},
+        {"3fe11fc17fffffffffff", true}, {"3fe11fc17fffffffffffff", false},
+        {"3fe11fc17fffffff7f", false},  {"3fe11f8000", false},
+    };
+
+    Buf b = {0};
+    for (size_t i = 0; i < ARRAY_LEN(said); i++) {
+        QpDecoder d = {.limit = 4096};
+        CHECK(qpack_instructions(&d, bytes(said[i].hex, &b)) == said[i].ok);
+        qpack_decoder_free(&d);
+    }
+    QpDecoder d = {.limit = 65536};
+    Buf name = {0}, value = {0};
+    for (int i = 0; i < LONG; i++) {
+        buf_putc(&name, (char)('a' + i % 26));
+        buf_putc(&value, (char)('0' + i % 10));
+    }
+    b.n = 0;
+    hp_put_int(&b, 0x20, 5, 65536);
+    hp_put_str(&b, 0x40, 5, buf_str(&name));
+    hp_put_str(&b, 0, 7, buf_str(&value));
+    for (size_t i = 0; i < b.n; i++) {
+        CHECK(qpack_instructions(&d, str_n(b.p + i, 1)));
+        CHECK(d.inserted == (i + 1 == b.n));
+    }
+    CHECK(d.t.n == 1 && !d.in.n);
+    if (d.t.n) {
+        CHECK_STR(hp_table_at(&d.t, 0)->name, buf_str(&name));
+        CHECK_STR(hp_table_at(&d.t, 0)->value, buf_str(&value));
+    }
+    qpack_decoder_free(&d);
+    buf_free(&name);
+    buf_free(&value);
+    buf_free(&b);
+}
+
+/**
  * Take the pieces of the ClientHello out of the first packets.
  * @param sink (int) where they went
  * @param hello (Buf*)
@@ -389,6 +439,192 @@ static void test_retry(Net* n) {
     }
 }
 
+typedef struct Lone {
+    Group g;
+    Conn* c;
+    Xfer x;
+    int sink, heads, ends;
+    size_t longest;
+} Lone;
+
+/**
+ * Note the head of an answer (XferOps).
+ * @param x (Xfer*)
+ * @param status (int)
+ * @param reason (Str)
+ * @param h (Headers*)
+ * @return (void)
+ */
+static void lone_head(Xfer* x, int status, Str reason, Headers* h) {
+    Lone* l = x->owner;
+    l->heads++;
+    for (size_t i = 0; i < h->n; i++)
+        l->longest = MAX(l->longest, h->p[i].value.n);
+}
+
+/**
+ * Take a piece of a body (XferOps).
+ * @param x (Xfer*)
+ * @param d (Str)
+ * @return (void)
+ */
+static void lone_body(Xfer* x, Str d) {}
+
+/**
+ * Note the end of a request (XferOps).
+ * @param x (Xfer*)
+ * @param err (const char*)
+ * @return (void)
+ */
+static void lone_end(Xfer* x, const char* err) { ((Lone*)x->owner)->ends++; }
+
+/**
+ * Open a connection with one request on it.
+ * @param n (Net*)
+ * @param l (Lone*) stays where it is
+ * @param uni_data (u64) how much the server takes on each of our streams beside the requests
+ * @return (QuicStream*) that of the request
+ */
+static QuicStream* lone_open(Net* n, Lone* l, u64 uni_data) {
+    static const XferOps ops = {.headers = lone_head, .data = lone_body, .done = lone_end};
+    int port;
+    *l      = (Lone){.g = {.host = S("localhost"), .port = 443, .tls = true}};
+    l->sink = udp_socket(&port);
+    l->c    = kit_open(n, &l->g, port);
+    kit_shake(l->c, &(QuicLimits){1 << 20, 1 << 18, uni_data, 100, 3});
+    l->x = (Xfer){.net       = n,
+                  .g         = &l->g,
+                  .c         = l->c,
+                  .active    = true,
+                  .ops       = &ops,
+                  .owner     = l,
+                  .method    = S("GET"),
+                  .scheme    = S("https"),
+                  .authority = S("localhost"),
+                  .target    = S("/"),
+                  .no_retry  = true};
+    h3_start(l->c, &l->x);
+    return quic_find(l->c->q, 0);
+}
+
+/**
+ * Close it.
+ * @param l (Lone*)
+ * @return (void)
+ */
+static void lone_close(Lone* l) {
+    conn_fail(l->c, "end");
+    xfer_free(&l->x);
+    kit_close(l->c);
+    close(l->sink);
+}
+
+/**
+ * Take a long head of an answer that comes byte by byte, between other frames.
+ * @param n (Net*)
+ * @return (void)
+ */
+static void test_crumbs(Net* n) {
+    enum { LONG = 200000 };
+
+    Lone l;
+    QuicStream* s = lone_open(n, &l, 1 << 18);
+    Buf b = {0}, f = {0};
+    buf_puts(&f, S("\0\0\xd9\x21x"));
+    hp_put_int(&f, 0, 7, LONG);
+    for (int i = 0; i < LONG; i++)
+        buf_putc(&f, 'v');
+    buf_puts(&b, S("\x21\3abc"));
+    put_varint(&b, 1);
+    put_varint(&b, f.n);
+    buf_puts(&b, buf_str(&f));
+    buf_puts(&b, S("\0\5hello\1\3\0\0\xd9"));
+    for (size_t i = 0; i < b.n && !l.c->dead; i++) {
+        h3_data(l.c, s, str_n(b.p + i, 1), i + 1 == b.n);
+        CHECK(l.heads == (i + 1 >= b.n - 12));
+    }
+    CHECK(!l.c->dead && l.heads == 1 && l.longest == LONG && l.ends == 1 && l.x.received == 5);
+    buf_free(&f);
+    buf_free(&b);
+    lone_close(&l);
+}
+
+/**
+ * Bear with a server that takes no confirmations of its entries for a while, not for ever.
+ * @param n (Net*)
+ * @return (void)
+ */
+static void test_untold(Net* n) {
+    enum { TAKEN = 1000, ROUNDS = 100000 };
+
+    Lone l;
+    lone_open(n, &l, TAKEN);
+    Conn* c       = l.c;
+    QuicStream* s = stream_add(c->q, 3);
+    size_t most   = 0;
+    int rounds    = 0;
+    h3_data(c, s, S("\2\x3f\xe1\x1f\xc1\1a"), false);
+    for (; rounds < ROUNDS && !c->dead; rounds++) {
+        h3_data(c, s, S("\0"), false);
+        quic_send(c->q);
+        for (size_t i = 0; i < c->q->streams.n; i++)
+            most = MAX(most, c->q->streams.p[i]->out.b.n);
+    }
+    CHECK(c->dead && l.ends == 1 && rounds > 60000 && most < 70000);
+    lone_close(&l);
+}
+
+/**
+ * Append a parameter that is a number.
+ * @param b (Buf*)
+ * @param id (u64)
+ * @param v (u64)
+ * @return (void)
+ */
+static void put_param(Buf* b, u64 id, u64 v) {
+    put_varint(b, id);
+    put_varint(b, varint_len(v));
+    put_varint(b, v);
+}
+
+/**
+ * Keep to the limits of a server that did not take early requests, which are lower than those that
+ * it once gave, and see when it is too late for that.
+ * @param n (Net*)
+ * @return (void)
+ */
+static void test_lowered(Net* n) {
+    static const struct {
+        QuicLimits now;
+        bool fits;
+    } said[] = {
+        {{5000, 3000, 2000, 1, 3}, true},  {{5000, 3000, 2000, 0, 3}, false},
+        {{5000, 3000, 2000, 1, 2}, false}, {{5000, 10, 2000, 1, 3}, false},
+        {{5000, 3000, 0, 1, 3}, false},    {{10, 3000, 2000, 1, 3}, false},
+    };
+
+    for (size_t i = 0; i < ARRAY_LEN(said); i++) {
+        Lone l;
+        QuicStream* s        = lone_open(n, &l, 1 << 18);
+        Quic* q              = l.c->q;
+        const QuicLimits now = said[i].now;
+        Buf p                = {0};
+        quic_send(q);
+        CHECK(s->out.next > 10 && s->out.next < 3000 && s->tx_max == 1 << 18);
+        put_param(&p, 4, now.data);
+        put_param(&p, 6, now.bidi_data);
+        put_param(&p, 7, now.uni_data);
+        put_param(&p, 8, now.bidi);
+        put_param(&p, 9, now.uni);
+        quic_take_params(q, buf_str(&p));
+        CHECK(q->peer.data == 1 << 20 && s->tx_max == 1 << 18);
+        CHECK(quic_forget_early(q) == said[i].fits);
+        CHECK(!memcmp(&q->peer, &now, sizeof now) && s->tx_max == now.bidi_data);
+        buf_free(&p);
+        lone_close(&l);
+    }
+}
+
 /**
  * Run the tests.
  * @return (int)
@@ -398,11 +634,15 @@ int main(void) {
     Net* n = kit_net();
     test_keys();
     test_headers();
+    test_pieces();
     test_look(n);
     test_early(n);
     test_move(n);
     test_joined(n);
     test_retry(n);
+    test_crumbs(n);
+    test_untold(n);
+    test_lowered(n);
     kit_net_free(n);
     TEST_DONE();
 }

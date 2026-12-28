@@ -41,6 +41,7 @@ struct Fetch {
     bool tells;
     const char* protocol;
     Headers seen;
+    bool proxy_waits;
     bool parked, asked, held_end, held_live;
     Buf held;
     VEC(Url) urls;
@@ -364,6 +365,12 @@ static void park(Fetch* f, bool moved) {
     for (size_t i = 0; i < f->rh.n; i++)
         if (!str_eq(f->rh.p[i].name, NEAR_NOTE))
             headers_add(&p->raw_headers, f->rh.p[i].name, f->rh.p[i].value);
+    if (f->proxy_waits) {
+        Buf at = {0};
+        proxy_address(f->x.proxy, &at);
+        p->raw_proxy = str_dupz(buf_str(&at));
+        buf_free(&at);
+    }
     Event* e = xcalloc(1, sizeof *e);
     *e       = (Event){.type = EV_ASK, .r = f->r, .resp = p};
     if (moved) {
@@ -429,6 +436,8 @@ static void change_request(Fetch* f, const Verdict* v) {
     }
 }
 
+static void proxy_answered(Fetch* f);
+
 /**
  * Take the host's verdict, or NULL when there is none, and go on with the fetch.
  * @param f (Fetch*)
@@ -454,6 +463,10 @@ void fetch_verdict(Fetch* f, Verdict* v) {
     if (v && v->hold) {
         f->parked = true;
         f->asked  = answer;
+        return;
+    }
+    if (f->proxy_waits) {
+        proxy_answered(f);
         return;
     }
     if (answer) {
@@ -760,7 +773,9 @@ static void file_fetch(Fetch* f) {
  */
 static void answer_with(Fetch* f, int status) {
     f->status = status;
-    f->reason = str_own(status == 200 ? S("OK") : S(""));
+    f->reason = str_own(f->verdict->reason.n ? buf_str(&f->verdict->reason)
+                        : status == 200      ? S("OK")
+                                             : S(""));
     f->rh     = f->verdict->h;
     f->t_resp = now_ms();
     Buf body  = f->verdict->body;
@@ -1077,6 +1092,27 @@ static bool fall_back(Fetch* f, Upgrade how) {
 }
 
 /**
+ * Return the proxy that the current URL would go through over http.
+ * @param f (Fetch*)
+ * @return (const Proxy*) NULL: none
+ */
+static const Proxy* plain_proxy(Fetch* f) {
+    const Url* u = cur(f);
+    return proxy_for(f->net, false, u->host, u->port >= 0 ? u->port : 80);
+}
+
+/**
+ * Ask over http after all when a proxy would not open the way to https that was only tried.
+ * @param f (Fetch*)
+ * @param err (Str)
+ * @return (bool) true: f has moved on or is gone
+ */
+static bool refused_by_proxy(Fetch* f, Str err) {
+    return f->upgrade == UP_TRIAL && str_eq(err, S(NET_PROXY_REFUSES)) && plain_proxy(f) &&
+           fall_back(f, UP_KEEP);
+}
+
+/**
  * Have the requests that are under way to a site, or for its pages, leave nothing behind when they
  * are answered.
  * @param n (Net*)
@@ -1098,7 +1134,8 @@ void fetches_forget(Net* n, Str site) {
 void fetches_proxy_changed(Net* n) {
     for (Fetch *f = n->fetches, *next; f; f = next) {
         next = f->next;
-        if (f->x.active && f->x.proxy != proxy_for(n, str_eq(f->x.scheme, S("https")), f->x.host))
+        if (f->x.active && !f->x.waits &&
+            f->x.proxy != proxy_for(n, str_eq(f->x.scheme, S("https")), f->x.host, f->x.port))
             finish(f, "proxy: the settings have changed");
     }
 }
@@ -1113,9 +1150,11 @@ void fetches_proxy_changed(Net* n) {
 void fetch_timers(Net* n, f64 now, f64* wake) {
     for (Fetch *f = n->trials ? n->fetches : NULL, *next; f; f = next) {
         next = f->next;
-        if (f->upgrade != UP_TRIAL || f->x.reached)
+        if (f->upgrade != UP_TRIAL || f->x.reached || f->parked)
             continue;
-        if (f->x.proxy && !proxy_for(n, false, cur(f)->host))
+        if (f->x.waits)
+            f->trial_end = now + TRIAL_MS;
+        else if (f->x.proxy && !plain_proxy(f))
             f->trial_end = INFINITY;
         if (now < f->trial_end) {
             *wake = MIN(*wake, f->trial_end);
@@ -1567,7 +1606,7 @@ static bool is_conditional(const Headers* h) {
 static void add_credentials(Fetch* f, Headers* h) {
     const Url* u = cur(f);
     f->creds     = f->cred == CRED_INCLUDE || (f->cred == CRED_SAME_ORIGIN && f->taint == T_BASIC &&
-                                           !(f->verdict && f->verdict->granted));
+                                               !(f->verdict && f->verdict->granted));
     f->creds &= !(f->embed == EMBED_UNSIGNED && f->taint == T_OPAQUE);
     if (!f->creds)
         return;
@@ -1694,9 +1733,7 @@ static u8 far_from(const Fetch* f, const Url* u) {
 static void start_xfer(Fetch* f, Str method, Str body) {
     Url* u = cur(f);
     Buf b  = {0};
-    buf_puts(&b, u->host);
-    if (u->port >= 0)
-        buf_printf(&b, ":%d", (int)u->port);
+    url_part_text(u, URL_HOST, &b);
     f->x.ops       = &fetch_ops;
     f->x.owner     = f;
     f->x.method    = method;
@@ -1988,37 +2025,18 @@ static void network_or_cache(Fetch* f) {
 }
 
 /**
- * Append the padded base64 form of s.
- * @param s (Str)
- * @param o (Buf*)
- * @return (void)
- */
-static void b64_put(Str s, Buf* o) {
-    static const char t[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    for (size_t i = 0; i < s.n; i += 3) {
-        u32 v = (u32)(u8)s.p[i] << 16 | (u32)(i + 1 < s.n ? (u8)s.p[i + 1] : 0) << 8 |
-                (i + 2 < s.n ? (u8)s.p[i + 2] : 0);
-        buf_putc(o, t[v >> 18]);
-        buf_putc(o, t[v >> 12 & 63]);
-        buf_putc(o, i + 1 < s.n ? t[v >> 6 & 63] : '=');
-        buf_putc(o, i + 2 < s.n ? t[v & 63] : '=');
-    }
-}
-
-/**
  * Append the Authorization value for the user name and password in a URL.
  * @param u (const Url*)
  * @param out (Buf*)
  * @return (void)
  */
 void basic_auth(const Url* u, Buf* out) {
-    Buf up = {0};
-    url_percent_decode(u->username, &up);
-    buf_putc(&up, ':');
-    url_percent_decode(u->password, &up);
-    buf_puts(out, S("Basic "));
-    b64_put(buf_str(&up), out);
-    buf_free(&up);
+    Buf user = {0}, password = {0};
+    url_percent_decode(u->username, &user);
+    url_percent_decode(u->password, &password);
+    basic_put(buf_str(&user), buf_str(&password), out);
+    buf_free(&user);
+    buf_free(&password);
 }
 
 /**
@@ -2131,7 +2149,7 @@ static void on_headers(Xfer* x, int status, Str reason, Headers* h) {
     *h         = (Headers){0};
     f->t_resp  = now_ms();
     f->plain.n = 0;
-    near_note(&f->rh, status == 304 ? 0 : x->near);
+    near_note(&f->rh, status == 304 ? 0 : x->reach);
     if (f->in_preflight) {
         if (!worth_draining(status, &f->rh)) {
             xfer_cancel(x);
@@ -2198,8 +2216,18 @@ static void on_data(Xfer* x, Str c) {
  */
 static void on_done(Xfer* x, const char* err) {
     Fetch* f = x->owner;
-    if (err && x->proxy && str_eq(str_c(err), S(NET_PROXY_ASKS)))
+    if (err && x->proxy && str_eq(str_c(err), S(NET_PROXY_ASKS))) {
         proxy_asked(f->net, x->proxy);
+        if (f->r && f->verdict && f->verdict->ask) {
+            f->proxy_waits  = true;
+            f->in_preflight = false;
+            f->status       = 407;
+            headers_free(&f->rh);
+            f->rh = (Headers){0};
+            park(f, false);
+            return;
+        }
+    }
     if (err && near_refused(err)) {
         near_stop(f, near_refused(err));
         return;
@@ -2218,8 +2246,8 @@ static void on_done(Xfer* x, const char* err) {
     else if (f->pending_redirect)
         do_redirect(f);
     else if (err) {
-        if (str_starts(str_c(err), S("dns:")) || str_starts(str_c(err), S("proxy:")) ||
-            !fall_back(f, UP_REFUSED))
+        const bool ours = str_starts(str_c(err), S("dns:")) || str_starts(str_c(err), S("proxy:"));
+        if (ours ? !refused_by_proxy(f, str_c(err)) : !fall_back(f, UP_REFUSED))
             finish(f, err);
     } else if (f->use_stored) {
         if (!serve_stored(f, f->stored))
@@ -2408,7 +2436,11 @@ static void do_redirect(Fetch* f) {
     if (pol.n)
         f->policy = pol;
     vec_push(&f->urls, next);
-    trial_settle(f, UP_NEW);
+    if (f->proxy_waits)
+        f->trial_end = now_ms() + TRIAL_MS;
+    else
+        trial_settle(f, UP_NEW);
+    f->proxy_waits = false;
     f->fresh_tried = f->preflighted = false;
     if (f->verdict && f->r)
         park(f, true);
@@ -2597,6 +2629,19 @@ static void once_more(Fetch* f) {
     f->status         = 307;
     headers_del(&f->rh, S("Location"));
     headers_add(&f->rh, S("Location"), cur(f)->href);
+}
+
+/**
+ * Go on once the host was asked what the proxy wants to know: with the same request, or not.
+ * @param f (Fetch*)
+ * @return (void)
+ */
+static void proxy_answered(Fetch* f) {
+    if (f->verdict && f->verdict->again) {
+        once_more(f);
+        do_redirect(f);
+    } else
+        finish(f, NET_PROXY_ASKS);
 }
 
 /**

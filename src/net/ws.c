@@ -545,9 +545,7 @@ static void set_target(WsConn* w) {
         buf_puts(b, u->query);
     }
     size_t target = b->n;
-    buf_puts(b, u->host);
-    if (u->port >= 0)
-        buf_printf(b, ":%d", (int)u->port);
+    url_part_text(u, URL_HOST, b);
     size_t authority = b->n;
     if (w->top.opaque)
         buf_puts(b, w->top.part);
@@ -944,7 +942,8 @@ void ws_timers(Net* n, f64 now, f64* wake) {
 void ws_proxy_changed(Net* n) {
     for (WsConn *w = n->ws_net, *next; w; w = next) {
         next = w->nnext;
-        if (w->x.net && w->x.proxy != proxy_for(n, str_eq(w->x.scheme, S("https")), w->x.host))
+        if (w->x.net && !w->x.waits &&
+            w->x.proxy != proxy_for(n, str_eq(w->x.scheme, S("https")), w->x.host, w->x.port))
             fail(w, 0, "proxy: the settings have changed");
     }
 }

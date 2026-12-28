@@ -119,38 +119,24 @@ static size_t head_size(Str p) {
 }
 
 /**
- * Write the start value of the counter for a packet in counter mode.
+ * Write the start of the counter for a packet in counter mode, or its nonce in Galois counter mode:
+ * the same numbers, 2 bytes further to the front.
  * @param s (const Srtp*)
  * @param ssrc (u32)
  * @param index (u64)
  * @param rtcp (bool)
- * @param iv (u8*) 16 bytes
+ * @param gcm (bool)
+ * @param iv (u8*) 16 bytes, for GCM 12 of them count
  * @return (void)
  */
-static void iv_ctr(const Srtp* s, u32 ssrc, u64 index, bool rtcp, u8* iv) {
+static void make_iv(const Srtp* s, u32 ssrc, u64 index, bool rtcp, bool gcm, u8* iv) {
+    const int at = gcm ? 2 : 4;
     memset(iv, 0, 16);
-    memcpy(iv, s->salt[rtcp], 14);
+    memcpy(iv, s->salt[rtcp], gcm ? 12 : 14);
     for (int i = 0; i < 4; i++)
-        iv[4 + i] ^= (u8)(ssrc >> (24 - 8 * i));
+        iv[at + i] ^= (u8)(ssrc >> (24 - 8 * i));
     for (int i = 0; i < 6; i++)
-        iv[8 + i] ^= (u8)(index >> (40 - 8 * i));
-}
-
-/**
- * Write the nonce for a packet in Galois counter mode: the same numbers, but at the end.
- * @param s (const Srtp*)
- * @param ssrc (u32)
- * @param index (u64)
- * @param rtcp (bool)
- * @param iv (u8*) 12 bytes
- * @return (void)
- */
-static void iv_gcm(const Srtp* s, u32 ssrc, u64 index, bool rtcp, u8* iv) {
-    memcpy(iv, s->salt[rtcp], 12);
-    for (int i = 0; i < 4; i++)
-        iv[2 + i] ^= (u8)(ssrc >> (24 - 8 * i));
-    for (int i = 0; i < 6; i++)
-        iv[6 + i] ^= (u8)(index >> (40 - 8 * i));
+        iv[at + 4 + i] ^= (u8)(index >> (40 - 8 * i));
 }
 
 /**
@@ -270,7 +256,7 @@ bool srtp_protect(Srtp* s, Buf* b, bool rtcp) {
         word[i] = (u8)((index | 0x80000000u) >> (24 - 8 * i));
     if (s->profile == SRTP_GCM) {
         buf_reserve(b, TAG_GCM + 4);
-        iv_gcm(s, ssrc, index, rtcp, iv);
+        make_iv(s, ssrc, index, rtcp, true, iv);
         galois(s, rtcp, iv, str_n(b->p, head), str_n((char*)word, rtcp ? 4 : 0), (u8*)b->p + head,
                n, true);
         b->n += TAG_GCM;
@@ -278,7 +264,7 @@ bool srtp_protect(Srtp* s, Buf* b, bool rtcp) {
             buf_put(b, word, 4);
         return true;
     }
-    iv_ctr(s, ssrc, index, rtcp, iv);
+    make_iv(s, ssrc, index, rtcp, false, iv);
     counter_mode(s, s->key[rtcp], iv, (u8*)b->p + head, n);
     if (rtcp)
         buf_put(b, word, 4);
@@ -315,7 +301,7 @@ bool srtp_open(Srtp* s, Buf* b, bool rtcp) {
     const size_t n = b->n - head - tail;
     u8 iv[16], mac[20];
     if (gcm) {
-        iv_gcm(s, ssrc, index, rtcp, iv);
+        make_iv(s, ssrc, index, rtcp, true, iv);
         const Str more = rtcp ? str_n(b->p + b->n - 4, 4) : S("");
         if (!galois(s, rtcp, iv, str_n(b->p, head), more, (u8*)b->p + head, n, false))
             return false;
@@ -323,7 +309,7 @@ bool srtp_open(Srtp* s, Buf* b, bool rtcp) {
         sign(s, str_n(b->p, b->n - TAG_SHA1), rtcp, (u32)(index >> 16), mac);
         if (CRYPTO_memcmp(mac, b->p + b->n - TAG_SHA1, TAG_SHA1))
             return false;
-        iv_ctr(s, ssrc, index, rtcp, iv);
+        make_iv(s, ssrc, index, rtcp, false, iv);
         counter_mode(s, s->key[rtcp], iv, (u8*)b->p + head, n);
     }
     Stream* t = stream_of(s, ssrc, rtcp);

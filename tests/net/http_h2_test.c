@@ -405,12 +405,10 @@ static void serve_h2(Peer* p) {
         if (type == SETTINGS && !(flags & 1)) {
             for (size_t i = 0; i + 6 <= d.n; i += 6)
                 if (d.p[i + 1] == 4)
-                    h.init_win = (u32)(u8)d.p[i + 2] << 24 | (u32)(u8)d.p[i + 3] << 16 |
-                                 (u32)(u8)d.p[i + 4] << 8 | (u8)d.p[i + 5];
+                    h.init_win = load_be32((const u8*)d.p + i + 2);
             frame(&h, SETTINGS, 1, 0, (Str){0});
         } else if (type == WINDOW) {
-            u32 inc =
-                (u32)(u8)d.p[0] << 24 | (u32)(u8)d.p[1] << 16 | (u32)(u8)d.p[2] << 8 | (u8)d.p[3];
+            u32 inc = load_be32((const u8*)d.p);
             if (!id)
                 h.win += inc;
             else if (s)
@@ -874,9 +872,9 @@ static void test_tls(void) {
     unsetenv("SSL_CERT_FILE");
     char* dir = str_dupz(str_c(temp_dir()));
     n         = net_new(&(NetConfig){.insecure_test_mode = true, .profile_dir = dir});
-    r         = get(n, nav(U("https://www.web-platform.test:%d/"
-                                     "resp?h=Strict-Transport-Security:max-age%%3D1000;includeSubDomains&body=x",
-                             s[0].port)));
+    r = get(n, nav(U("https://www.web-platform.test:%d/"
+                     "resp?h=Strict-Transport-Security:max-age%%3D1000;includeSubDomains&body=x",
+                     s[0].port)));
     OK(r);
     res_free(&r);
     r = get(n, nav(U("http://a.www.web-platform.test:%d/resp?body=y", s[0].port)));

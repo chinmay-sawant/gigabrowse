@@ -180,6 +180,7 @@ typedef struct NetResponse {
     bool raw_served;
     u8 raw_near;
     const char* protocol;
+    char* raw_proxy;
 } NetResponse;
 typedef struct NetRequest NetRequest;
 
@@ -284,6 +285,7 @@ typedef struct NetTap {
     Str status_text;
     bool cached;
     const char* error;
+    const char* proxy;
     bool cancel, granted;
     bool ask_answer, ask_done;
     bool ask_body;
@@ -313,6 +315,7 @@ bool cookies_tool_set(Net* n, const Url* u, Str top, Str line);
 
 typedef struct NetFill {
     int status;
+    Str reason;
     const Headers* headers;
     Str body;
 } NetFill;
@@ -385,11 +388,29 @@ bool net_dns_hides(Net* n, Str host);
 void net_set_dns(Net* n, Str url);
 
 void net_set_proxy(Net* n, Str how);
+bool net_set_proxy_past(Net* n, Str list);
 void net_proxy_start(Str how, Str login);
 bool net_proxy_ok(Str how);
 void net_proxy_login(Net* n, Str address, Str user, Str password);
 bool net_proxy_asks(Net* n, Buf* address);
+struct OsProxy;
+void net_system_proxy(bool tls, const char* host, struct OsProxy* out);
+void net_system_pretend(Str what);
+
+enum { NET_SCRIPT_MOST = 900 << 10 };
+typedef struct NetScripts NetScripts;
+
+struct NetScripts {
+    void* (*start)(Str script);
+    int (*ask)(void* s, Str url, Str host, void (*look)(void* ud, Str host, bool all, Buf* out),
+               void* ud, Buf* out);
+    void (*end)(void* s);
+};
+
+void net_use_scripts(const NetScripts* s);
+bool net_scripts_work(void);
 #define NET_PROXY_ASKS "proxy: it wants a name and a password"
+#define NET_PROXY_UNKNOWN "proxy: the one of the system is not known"
 
 typedef struct NetGate NetGate;
 NetGate* net_gate(Net* n);
@@ -500,6 +521,8 @@ typedef struct NetProcess {
     struct IpcChannel* (*channel)(void* p);
     i64 (*number)(void* p);
     void (*end)(void* p);
+    u64 (*settings)(void);
+    bool finds_less;
 } NetProcess;
 
 void net_use_process(const NetProcess* p);

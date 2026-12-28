@@ -20,7 +20,7 @@ enum {
     E_PROTOCOL    = 0x101,
     E_STREAM      = 0x103,
     E_CLOSED      = 0x104,
-    E_UNEXPECTED  = 0x105,
+    E_OUT_OF_TURN = 0x105,
     E_FRAME       = 0x106,
     E_LOAD        = 0x107,
     E_ID          = 0x108,
@@ -42,7 +42,8 @@ enum {
     MAX_CONTROL  = 16384,
     BODY_PIECE   = 16384,
     BODY_AHEAD   = 256 * 1024,
-    MAX_NOISE    = 10000
+    MAX_NOISE    = 10000,
+    MAX_UNTOLD   = 65536
 };
 
 typedef struct Req {
@@ -50,6 +51,7 @@ typedef struct Req {
     Xfer* x;
     int kind;
     Buf in;
+    size_t at;
     u64 left;
     bool in_data;
     bool blocked;
@@ -193,6 +195,21 @@ static void flush_tables(H3* h) {
     if (h->ours[S_DECODER])
         buf_puts(&h->ours[S_DECODER]->out.b, buf_str(&h->dec.out));
     h->enc.out.n = h->dec.out.n = 0;
+}
+
+/**
+ * Send what the tables say, and fail a server that lets confirmations pile up.
+ * @param c (Conn*)
+ * @return (bool) false when the connection is over
+ */
+static bool confirm(Conn* c) {
+    if (c->dead)
+        return false;
+    flush_tables(c->h3);
+    const QuicStream* s = c->h3->ours[S_DECODER];
+    if (s && s->out.base + s->out.b.n - s->out.next > MAX_UNTOLD)
+        fatal(c, E_LOAD, "http: the server does not take what it asks for");
+    return !c->dead;
 }
 
 /**
@@ -556,10 +573,10 @@ static bool on_headers(Conn* c, Req* r, Str block) {
     Headers raw = {0}, hs = {0};
     bool big;
     int status, ok = qpack_decode(&h->dec, r->s->id, block, &raw, &big);
-    if (ok > 0)
-        flush_tables(h);
     if (ok < 0)
         fatal(c, E_QPACK, "http: header compression error");
+    else if (ok && !confirm(c))
+        ok = -1;
     else if (ok && big)
         request_error(c, r, E_LOAD, "http: response headers too large");
     else if (ok && !r->x->got_head) {
@@ -592,6 +609,18 @@ static void on_body(Conn* c, Req* r, Str d) {
 }
 
 /**
+ * Count a frame, and fail the connection when too many came that were of no use.
+ * @param c (Conn*)
+ * @return (bool) false when it was one too many
+ */
+static bool count_frame(Conn* c) {
+    if (++c->h3->noise <= MAX_NOISE)
+        return true;
+    fatal(c, E_LOAD, "http: too many empty frames");
+    return false;
+}
+
+/**
  * Handle the next part of what came on the stream of a request.
  * @param c (Conn*)
  * @param r (Req*) may be gone afterwards
@@ -611,10 +640,6 @@ static bool request_step(Conn* c, Req* r, Str* p) {
     }
     if (!wire_varint(&rest, &type) || !wire_varint(&rest, &n))
         return false;
-    if (++c->h3->noise > MAX_NOISE) {
-        fatal(c, E_LOAD, "http: too many empty frames");
-        return false;
-    }
     if (type == T_HEADERS) {
         if (n > MAX_HEAD_BYTES) {
             request_error(c, r, E_LOAD, "http: response headers too large");
@@ -627,14 +652,16 @@ static bool request_step(Conn* c, Req* r, Str* p) {
             return false;
         }
         *p = rest;
-        return true;
+        return count_frame(c);
     }
+    if (!count_frame(c))
+        return false;
     if (type != T_DATA && type <= T_MAX_PUSH && type != 0xa && type != 0xb && type != 0xc) {
-        fatal(c, type == T_PUSH ? E_ID : E_UNEXPECTED, "http: a frame that may not be here");
+        fatal(c, type == T_PUSH ? E_ID : E_OUT_OF_TURN, "http: a frame that may not be here");
         return false;
     }
     if (type == T_DATA && !r->x->got_head) {
-        fatal(c, E_UNEXPECTED, "http: body before headers");
+        fatal(c, E_OUT_OF_TURN, "http: body before headers");
         return false;
     }
     if (n)
@@ -655,7 +682,7 @@ static void on_settings(Conn* c, Str p) {
     H3* h = c->h3;
     u64 id, v;
     if (h->got_settings) {
-        fatal(c, E_UNEXPECTED, "http: settings twice");
+        fatal(c, E_OUT_OF_TURN, "http: settings twice");
         return;
     }
     h->got_settings = true;
@@ -725,7 +752,7 @@ static bool control_step(Conn* c, Str* p) {
     } else if (type == T_CANCEL_PUSH)
         fatal(c, E_ID, "http: push was not allowed");
     else if (type <= T_MAX_PUSH && type != 0xa && type != 0xb && type != 0xc)
-        fatal(c, E_UNEXPECTED, "http: a frame that may not be here");
+        fatal(c, E_OUT_OF_TURN, "http: a frame that may not be here");
     return !c->dead;
 }
 
@@ -772,8 +799,28 @@ static bool uni_step(Conn* c, Req* r, Str* p) {
         fatal(c, E_QPACK_ENCODER, "http: header compression error");
     else if (r->kind == S_DECODER && !qpack_told(&h->enc, all))
         fatal(c, E_QPACK_DECODER, "http: header compression error");
-    flush_tables(h);
+    confirm(c);
     return false;
+}
+
+/**
+ * Keep what cannot be handled yet, and move it to the front only when that is little work.
+ * @param r (Req*)
+ * @param kept (Buf*) what rest is the end of, or empty; taken over
+ * @param rest (Str)
+ * @return (void)
+ */
+static void keep_rest(Req* r, Buf* kept, Str rest) {
+    r->at = kept->n ? kept->n - rest.n : 0;
+    if (!kept->n)
+        buf_puts(kept, rest);
+    else if (r->at >= rest.n) {
+        memmove(kept->p, kept->p + r->at, rest.n);
+        kept->n = rest.n;
+        r->at   = 0;
+    }
+    r->in = *kept;
+    *kept = (Buf){0};
 }
 
 /**
@@ -790,12 +837,12 @@ static void take(Conn* c, Req* r, Str data) {
     r->in               = (Buf){0};
     if (kept.n)
         buf_puts(&kept, data);
-    Str p = kept.n ? buf_str(&kept) : data;
+    Str p = kept.n ? str_sub(buf_str(&kept), r->at, kept.n) : data;
     while (p.n && !c->dead && find(h, s) == r && (r->x ? request_step : uni_step)(c, r, &p)) {
     }
     if (!c->dead && find(h, s) == r) {
         if (p.n)
-            buf_puts(&r->in, p);
+            keep_rest(r, &kept, p);
         else if (r->end && r->x) {
             if (r->left)
                 request_error(c, r, E_FRAME, "http: the answer was cut off");

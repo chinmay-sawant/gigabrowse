@@ -1015,6 +1015,21 @@ static void on_datagram(Quic* q, u8* d, size_t n, int fd) {
 }
 
 /**
+ * Read the packets that were kept back again; those whose keys still are not there are kept on.
+ * @param q (Quic*)
+ * @return (void)
+ */
+static void unpark(Quic* q) {
+    VEC(Str) again = {q->parked.p, q->parked.n, q->parked.cap};
+    memset(&q->parked, 0, sizeof q->parked);
+    for (size_t i = 0; i < again.n; i++) {
+        on_datagram(q, (u8*)again.p[i].p, again.p[i].n, q->c->fd);
+        str_free(&again.p[i]);
+    }
+    vec_free(&again);
+}
+
+/**
  * Go on after the handshake: the connection can carry everything now.
  * @param q (Quic*)
  * @return (void)
@@ -1025,13 +1040,7 @@ static void on_shook(Quic* q) {
     if (q->early_refused)
         quic_resend_all(q, true);
     h3_shook(q->c, q->early_refused);
-    VEC(Str) again = {q->parked.p, q->parked.n, q->parked.cap};
-    memset(&q->parked, 0, sizeof q->parked);
-    for (size_t i = 0; i < again.n; i++) {
-        on_datagram(q, (u8*)again.p[i].p, again.p[i].n, q->c->fd);
-        str_free(&again.p[i]);
-    }
-    vec_free(&again);
+    unpark(q);
 }
 
 /**
@@ -1054,7 +1063,10 @@ void quic_event(Conn* c, int fd) {
             quic_gone(q);
         if (n < 0)
             break;
+        const bool blind = !q->rx[QK_HANDSHAKE].aead;
         on_datagram(q, d, (size_t)n, fd);
+        if (blind && q->rx[QK_HANDSHAKE].aead)
+            unpark(q);
         if (q->shook && !q->told_shook && !c->dead)
             on_shook(q);
     }

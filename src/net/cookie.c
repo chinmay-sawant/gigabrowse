@@ -442,14 +442,6 @@ static bool is_ascii(Str s) {
 }
 
 /**
- * Tell whether s begins with prefix, ignoring ASCII case.
- * @param s (Str)
- * @param prefix (Str)
- * @return (bool)
- */
-static bool prefixed(Str s, Str prefix) { return str_ieq(str_sub(s, 0, prefix.n), prefix); }
-
-/**
  * Cut s at the first `c` and return what follows it, or an empty string.
  * @param s (Str*)
  * @param c (char)
@@ -554,13 +546,13 @@ static bool prefix_ok(Str name, Str value, const Attrs* a, bool host_only, bool 
     static const Str all[] = {S("__Secure-"), S("__Host-"), S("__Http-")};
     if (!name.n) {
         for (size_t i = 0; i < ARRAY_LEN(all); i++)
-            if (prefixed(value, all[i]))
+            if (str_istarts(value, all[i]))
                 return false;
         return true;
     }
-    bool host = prefixed(name, S("__Host-")),
-         http = prefixed(name, S("__Http-")) || prefixed(name, S("__Host-Http-"));
-    if ((host || http || prefixed(name, S("__Secure-"))) && !a->secure)
+    bool host = str_istarts(name, S("__Host-")),
+         http = str_istarts(name, S("__Http-")) || str_istarts(name, S("__Host-Http-"));
+    if ((host || http || str_istarts(name, S("__Secure-"))) && !a->secure)
         return false;
     if (host && !(host_only && a->explicit_path && str_eq(a->path, S("/"))))
         return false;
@@ -1375,7 +1367,7 @@ static bool is_partition(Str s) {
     CookieCtx c = {.partition = s};
     Url u       = {0};
     bool ok     = url_parse(s, NULL, &u) && u.host.n &&
-              (str_eq(u.scheme, S("https")) || str_eq(u.scheme, S("http")));
+                  (str_eq(u.scheme, S("https")) || str_eq(u.scheme, S("http")));
     url_free(&u);
     if (ok) {
         const Str key = partition_key(&c);

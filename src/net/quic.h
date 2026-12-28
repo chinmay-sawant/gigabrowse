@@ -95,6 +95,7 @@ typedef struct QuicStream {
     bool rx_done;
     bool paused, tell_max;
     bool reset, tell_reset, stop, tell_stop;
+    bool tell_blocked;
     u64 code;
 } QuicStream;
 
@@ -123,7 +124,8 @@ typedef enum {
     SF_MAX_STREAM_DATA,
     SF_RESET,
     SF_STOP,
-    SF_RETIRE
+    SF_RETIRE,
+    SF_BLOCKED
 } SentKind;
 
 typedef struct SentFrame {
@@ -190,12 +192,14 @@ struct Quic {
     char err[256];
     int alert;
     QuicLimits peer;
+    QuicLimits said;
     u64 tx_sent, rx_high, rx_used, rx_max;
     u64 next_bidi, next_uni;
     f64 idle_ms, idle_at;
     u64 ack_exp;
     f64 ack_delay;
-    bool tell_max;
+    bool tell_max, tell_blocked;
+    f64 blocked_at;
     VEC(QuicStream*) streams;
     size_t turn;
     f64 srtt, rttvar, min_rtt, latest_rtt;
@@ -233,6 +237,7 @@ int quic_hello_frames(Quic* q, size_t room, Buf* out, SentFrame* rec, int max);
 bool quic_tls_start(Quic* q, const char** err);
 bool quic_tls_run(Quic* q);
 bool quic_take_params(Quic* q, Str p);
+bool quic_forget_early(Quic* q);
 
 typedef struct QpDecoder {
     HpTable t;

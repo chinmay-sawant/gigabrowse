@@ -157,6 +157,23 @@ static void test_plain(const Cert* c) {
 }
 
 /**
+ * Let the start of the server's hello come after what is locked with the keys it brings, and never
+ * say that again.
+ * @param c (const Cert*)
+ * @return (void)
+ */
+static void test_overtaken(const Cert* c) {
+    for (int i = 1; i <= 3; i++) {
+        Origin3 o;
+        open_origin(&o, c, true);
+        atomic_store(&o.way.late, i);
+        atomic_store(&o.way.once, 1);
+        CHECK(switch_over(&o, SOON_MS));
+        close_origin(&o);
+    }
+}
+
+/**
  * Lose and turn around datagrams.
  * @param c (const Cert*)
  * @return (void)
@@ -164,11 +181,27 @@ static void test_plain(const Cert* c) {
 static void test_lossy(const Cert* c) {
     Origin3 o;
     open_origin(&o, c, true);
-    atomic_store(&o.way.lose, 30);
     atomic_store(&o.way.swap, 50);
+    for (int to_server = 0; to_server < 2; to_server++)
+        atomic_store(&o.way.drops[to_server], 1);
     CHECK(switch_over(&o, HANDSHAKE_MS));
+    atomic_store(&o.way.lose, 30);
     for (int i = 0; i < 5; i++)
         exchange(&o, 300000);
+    close_origin(&o);
+}
+
+/**
+ * Upload over a network that is gone for a moment now and then, also at the end.
+ * @param c (const Cert*)
+ * @return (void)
+ */
+static void test_gaps(const Cert* c) {
+    Origin3 o;
+    open_origin(&o, c, true);
+    CHECK(switch_over(&o, SOON_MS));
+    atomic_store(&o.way.gaps, 1);
+    exchange(&o, 4 << 20);
     close_origin(&o);
 }
 
@@ -266,7 +299,9 @@ int main(void) {
     Cert ca = make_cert("ca", NULL, NULL, -3600, 3600);
     Cert c  = make_cert("localhost", "DNS:localhost", &ca, -3600, 3600);
     test_plain(&c);
+    test_overtaken(&c);
     test_lossy(&c);
+    test_gaps(&c);
     test_blocked(&c);
     test_deaf(&c, false);
     test_deaf(&c, true);
