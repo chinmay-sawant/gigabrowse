@@ -1,13 +1,6 @@
 #include "shell.h"
 #include "objc.h"
 #include "capture_mac.h"
-#define Point MacPoint
-#define Rect MacRect
-#define FontVariation MacFontVariation
-#include <CoreMedia/CoreMedia.h>
-#undef Point
-#undef Rect
-#undef FontVariation
 #include <dlfcn.h>
 #include <math.h>
 #include <stdio.h>
@@ -355,25 +348,6 @@ static id device_class(void) {
 static id media_type(bool camera) { return NSSTRING(camera ? "vide" : "soun"); }
 
 /**
- * Find the largest size of the pictures of a camera.
- * @param device (id)
- * @param out (CaptureDevice*)
- * @return (void)
- */
-static void largest(id device, CaptureDevice* out) {
-    id formats = MSG(id, device, "formats");
-    for (unsigned long i = 0; i < MSG(unsigned long, formats, "count"); i++) {
-        id one                    = MSG(id, formats, "objectAtIndex:", i);
-        const CMVideoDimensions d = CMVideoFormatDescriptionGetDimensions(
-            MSG(CMVideoFormatDescriptionRef, one, "formatDescription"));
-        if (d.width * d.height > out->w * out->h) {
-            out->w = d.width;
-            out->h = d.height;
-        }
-    }
-}
-
-/**
  * Services.devices by AVFoundation; this asks nobody.
  * @param out (CaptureDevice*)
  * @param max (int)
@@ -392,8 +366,13 @@ static int devices(CaptureDevice* out, int max) {
             snprintf(out[n].id, sizeof out[n].id, "%s", id_ ? id_ : "");
             Str label = str_cut(str_c(say ? say : ""), sizeof out[n].label - 1);
             snprintf(out[n].label, sizeof out[n].label, STR_FMT, STR_ARG(label));
-            if (camera)
-                largest(d, &out[n]);
+            if (camera) {
+                const long side = MSG(long, d, "position");
+                out[n].facing   = side == 1   ? FACING_ENVIRONMENT
+                                  : side == 2 ? FACING_USER
+                                              : FACING_UNKNOWN;
+                mac_modes(d, &out[n]);
+            }
             n++;
         }
     }

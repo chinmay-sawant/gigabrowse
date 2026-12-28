@@ -176,7 +176,8 @@ void far_devices_give(Far* f, Buf* out) {
     memset(all, 0, sizeof all);
     const int n = h->devices ? h->devices(h->ud, all, DEVICES_MOST) : 0;
     for (int i = 0; i < n && i < DEVICES_MOST; i++) {
-        CaptureDevice d = {.camera = all[i].camera, .w = all[i].w, .h = all[i].h};
+        CaptureDevice d = all[i];
+        memset(d.label, 0, sizeof d.label);
         name_for(f, all[i].id, d.id);
         if (h->permission &&
             far_permission(f, d.camera ? PERM_CAMERA : PERM_MICROPHONE) == PERM_ALLOW)

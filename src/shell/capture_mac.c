@@ -23,7 +23,7 @@ typedef struct Recording {
     LiveSource* to;
     id awake;
     dispatch_queue_t queue;
-    id session, output, watcher;
+    id session, output, watcher, device;
     AudioComponentInstance unit;
     AudioBufferList* list;
     f32* pcm;
@@ -189,31 +189,96 @@ static id dictionary(const char* const* k, id const* v, unsigned long n) {
 static id number(int v) { return MSG(id, CLS("NSNumber"), "numberWithInt:", v); }
 
 /**
- * Choose the smallest size of a camera that is not smaller than what is wanted.
- * @param session (id)
- * @param w (int)
- * @param h (int)
+ * Read the size and the most pictures a second of a format of a camera.
+ * @param format (id) AVCaptureDeviceFormat
+ * @return (LiveFit)
+ */
+static LiveFit mode_of(id format) {
+    const CMVideoDimensions d = CMVideoFormatDescriptionGetDimensions(
+        MSG(CMVideoFormatDescriptionRef, format, "formatDescription"));
+    LiveFit mode = {d.width, d.height, 0};
+    id ranges    = MSG(id, format, "videoSupportedFrameRateRanges");
+    for (unsigned long i = 0; i < MSG(unsigned long, ranges, "count"); i++)
+        mode.fps = MAX(mode.fps, MSG(f64, MSG(id, ranges, "objectAtIndex:", i), "maxFrameRate"));
+    return mode;
+}
+
+/**
+ * List the modes of a camera, each size once.
+ * @param device (void*) AVCaptureDevice
+ * @param out (CaptureDevice*)
  * @return (void)
  */
-static void choose_size(id session, int w, int h) {
-    static const struct {
-        int w, h;
-        const char* name;
-    } all[] = {{640, 480, "AVCaptureSessionPreset640x480"},
-               {960, 540, "AVCaptureSessionPreset960x540"},
-               {1280, 720, "AVCaptureSessionPreset1280x720"},
-               {1920, 1080, "AVCaptureSessionPreset1920x1080"},
-               {3840, 2160, "AVCaptureSessionPreset3840x2160"}};
+void mac_modes(void* device, CaptureDevice* out) {
+    id formats = MSG(id, (id)device, "formats");
+    for (unsigned long i = 0; i < MSG(unsigned long, formats, "count"); i++) {
+        const LiveFit mode = mode_of(MSG(id, formats, "objectAtIndex:", i));
+        int at             = 0;
+        while (at < out->n_modes && (out->modes[at].w != mode.w || out->modes[at].h != mode.h))
+            at++;
+        if (at == CAPTURE_MODES)
+            continue;
+        if (at == out->n_modes)
+            out->modes[out->n_modes++] = mode;
+        out->modes[at].fps = MAX(out->modes[at].fps, mode.fps);
+    }
+}
 
-    const int n = (int)ARRAY_LEN(all);
-    int at      = 0;
-    while (at < n - 1 && (all[at].w < w || all[at].h < h))
-        at++;
-    for (; at >= 0; at--)
-        if (MSG(BOOL, session, "canSetSessionPreset:", NSSTRING(all[at].name))) {
-            MSG(void, session, "setSessionPreset:", NSSTRING(all[at].name));
-            return;
-        }
+/**
+ * Set the rate of a camera to what is wished, as near as the range of its format allows. A rate
+ * outside of the range would end the process.
+ * @param device (id) AVCaptureDevice, locked
+ * @param format (id) AVCaptureDeviceFormat
+ * @param fps (f64)
+ * @return (void)
+ */
+static void choose_rate(id device, id format, f64 fps) {
+    id ranges = MSG(id, format, "videoSupportedFrameRateRanges"), best = NULL;
+    for (unsigned long i = 0; i < MSG(unsigned long, ranges, "count"); i++) {
+        id range = MSG(id, ranges, "objectAtIndex:", i);
+        if (!best || MSG(f64, range, "maxFrameRate") > MSG(f64, best, "maxFrameRate"))
+            best = range;
+    }
+    if (!best)
+        return;
+    CMTime each;
+    if (fps >= MSG(f64, best, "maxFrameRate"))
+        each = MSG_BIG(CMTime, best, "minFrameDuration");
+    else if (fps <= MSG(f64, best, "minFrameRate"))
+        each = MSG_BIG(CMTime, best, "maxFrameDuration");
+    else
+        each = CMTimeMake(1000000, (int32_t)(fps * 1000000));
+    MSG(void, device, "setActiveVideoMinFrameDuration:", each);
+    MSG(void, device, "setActiveVideoMaxFrameDuration:", each);
+}
+
+/**
+ * Put a camera into the mode that covers what is wished, and have its pictures come at that size.
+ * The device has to be locked, and on macOS stays so until its session runs.
+ * @param r (Recording*)
+ * @param wish (const CaptureWish*)
+ * @return (void)
+ */
+static void choose_mode(Recording* r, const CaptureWish* wish) {
+    CaptureDevice has = {0};
+    mac_modes(r->device, &has);
+    const LiveFit need = {wish->w ? wish->w : 640, wish->h ? wish->h : 480,
+                          wish->fps > 0 ? wish->fps : 30};
+    const int at       = live_mode_pick(has.modes, has.n_modes, &need);
+    if (at < 0)
+        return;
+    id formats = MSG(id, r->device, "formats"), format = NULL;
+    for (unsigned long i = 0; !format && i < MSG(unsigned long, formats, "count"); i++) {
+        id one             = MSG(id, formats, "objectAtIndex:", i);
+        const LiveFit mode = mode_of(one);
+        if (mode.w == has.modes[at].w && mode.h == has.modes[at].h && mode.fps >= has.modes[at].fps)
+            format = one;
+    }
+    static const char* const k[] = {"PixelFormatType", "Width", "Height"};
+    id v[] = {number(kCVPixelFormatType_32BGRA), number(has.modes[at].w), number(has.modes[at].h)};
+    MSG(void, r->device, "setActiveFormat:", format);
+    choose_rate(r->device, format, need.fps);
+    MSG(void, r->output, "setVideoSettings:", dictionary(k, v, 3));
 }
 
 /**
@@ -236,6 +301,7 @@ static bool open_device(Recording* r) {
                       : NULL;
     if (!input)
         return false;
+    r->device  = MSG(id, device, "retain");
     r->session = NEW("AVCaptureSession");
     r->output  = NEW(sound ? "AVCaptureAudioDataOutput" : "AVCaptureVideoDataOutput");
     r->watcher = watcher_new((id)class, r);
@@ -256,9 +322,6 @@ static bool open_device(Recording* r) {
                                         number(0)};
         MSG(void, r->output, "setAudioSettings:", dictionary(k, v, 7));
     } else {
-        static const char* const k[] = {"PixelFormatType"};
-        id v[]                       = {number(kCVPixelFormatType_32BGRA)};
-        MSG(void, r->output, "setVideoSettings:", dictionary(k, v, 1));
         MSG(void, r->output, "setAlwaysDiscardsLateVideoFrames:", (BOOL)YES);
     }
     MSG(void, r->output, "setSampleBufferDelegate:queue:", r->watcher, r->queue);
@@ -267,9 +330,14 @@ static bool open_device(Recording* r) {
         return false;
     MSG(void, r->session, "addInput:", input);
     MSG(void, r->session, "addOutput:", r->output);
-    if (!sound)
-        choose_size(r->session, r->wish.w, r->wish.h);
+    const bool locked = !sound && MSG(BOOL, device, "lockForConfiguration:", (id*)NULL);
+    if (!sound && !locked)
+        return false;
+    if (locked)
+        choose_mode(r, &r->wish);
     MSG(void, r->session, "startRunning");
+    if (locked)
+        MSG(void, device, "unlockForConfiguration");
     return MSG(BOOL, r->session, "isRunning");
 }
 
@@ -607,14 +675,17 @@ void* mac_record(const CaptureWish* wish, LiveSource* to) {
  * @return (void)
  */
 void mac_resize(void* recording, const CaptureWish* wish) {
-    Recording* r = recording;
-    const int w = wish->w, h = wish->h;
-    const bool film = r->wish.what == PERM_CAMERA;
-    if (!film)
+    Recording* r           = recording;
+    const CaptureWish more = *wish;
+    if (r->wish.what != PERM_CAMERA)
         return;
     dispatch_async(r->queue, ^{
-      if (r->session)
-          choose_size(r->session, w, h);
+      void* pool = objc_autoreleasePoolPush();
+      if (r->session && MSG(BOOL, r->device, "lockForConfiguration:", (id*)NULL)) {
+          choose_mode(r, &more);
+          MSG(void, r->device, "unlockForConfiguration");
+      }
+      objc_autoreleasePoolPop(pool);
     });
 }
 
@@ -648,6 +719,7 @@ void mac_stop(void* recording) {
           objc_setAssociatedObject(r->watcher, &recording_key, NULL, OBJC_ASSOCIATION_RETAIN);
       MSG(void, r->session, "release");
       MSG(void, r->output, "release");
+      MSG(void, r->device, "release");
       MSG(void, r->watcher, "release");
       live_unref(r->to);
       free(r->pcm);
@@ -677,7 +749,10 @@ int mac_record_missing(void) {
         bool own;
     } all[] = {{"AVCaptureDevice", "deviceWithUniqueID:", true},
                {"AVCaptureDeviceInput", "deviceInputWithDevice:error:", true},
-               {"AVCaptureSession", "canSetSessionPreset:", false},
+               {"AVCaptureDevice", "lockForConfiguration:", false},
+               {"AVCaptureDevice", "setActiveFormat:", false},
+               {"AVCaptureDevice", "setActiveVideoMinFrameDuration:", false},
+               {"AVCaptureDevice", "setActiveVideoMaxFrameDuration:", false},
                {"AVCaptureVideoDataOutput", "setSampleBufferDelegate:queue:", false},
                {"AVCaptureAudioDataOutput", "setAudioSettings:", false},
                {"SCContentSharingPicker", "sharedPicker", true},

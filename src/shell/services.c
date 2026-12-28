@@ -173,6 +173,21 @@ static void pretend_unnotify(u32 key) {
     pretended.taken++;
 }
 
+static const CaptureDevice pretend_all[] = {
+    {.id      = "test-camera",
+     .label   = "Test Camera",
+     .camera  = true,
+     .facing  = FACING_USER,
+     .n_modes = 4,
+     .modes   = {{640, 480, 30}, {1280, 720, 60}, {1920, 1080, 30}, {320, 240, 30}}},
+    {.id      = "test-camera-2",
+     .label   = "Second Camera",
+     .camera  = true,
+     .facing  = FACING_ENVIRONMENT,
+     .n_modes = 2,
+     .modes   = {{640, 480, 30}, {1280, 720, 15}}},
+    {.id = "test-microphone", .label = "Test Microphone"}};
+
 /**
  * Services.devices for tests: two cameras and a microphone.
  * @param out (CaptureDevice*)
@@ -180,13 +195,29 @@ static void pretend_unnotify(u32 key) {
  * @return (int)
  */
 static int pretend_devices(CaptureDevice* out, int max) {
-    static const CaptureDevice all[] = {
-        {.id = "test-camera", .label = "Test Camera", .camera = true, .w = 1920, .h = 1080},
-        {.id = "test-camera-2", .label = "Second Camera", .camera = true, .w = 1280, .h = 720},
-        {.id = "test-microphone", .label = "Test Microphone"}};
-    const int n = MIN(max, (int)ARRAY_LEN(all));
-    memcpy(out, all, (size_t)n * sizeof *all);
+    const int n = MIN(max, (int)ARRAY_LEN(pretend_all));
+    memcpy(out, pretend_all, (size_t)n * sizeof *out);
     return n;
+}
+
+/**
+ * Choose what a pretended device records for a wish: a mode of its own when it is one of ours,
+ * else the size that is wished.
+ * @param wish (const CaptureWish*)
+ * @return (LiveFit)
+ */
+static LiveFit pretend_mode(const CaptureWish* wish) {
+    const LiveFit need = {wish->w ? wish->w : 640, wish->h ? wish->h : 480,
+                          wish->fps > 0 ? wish->fps : 30};
+    for (size_t i = 0; i < ARRAY_LEN(pretend_all); i++) {
+        const CaptureDevice* d = &pretend_all[i];
+        if (!d->camera || strcmp(d->id, wish->device))
+            continue;
+        LiveFit mode = d->modes[live_mode_pick(d->modes, d->n_modes, &need)];
+        mode.fps     = MIN(mode.fps, need.fps);
+        return mode;
+    }
+    return (LiveFit){CLAMP(need.w, 64, 1920), CLAMP(need.h, 48, 1080), CLAMP(need.fps, 1, 60)};
 }
 
 /**
@@ -206,6 +237,7 @@ typedef struct Pretence {
     LiveSource* to;
     CaptureWish wish;
     _Atomic int w, h;
+    _Atomic f64 fps;
     _Atomic bool over;
 } Pretence;
 
@@ -244,7 +276,6 @@ static void test_picture(Pretence* x, int turn) {
 static void* pretence_run(void* ud) {
     Pretence* x      = ud;
     const bool sound = x->wish.what == PERM_MICROPHONE;
-    const f64 step   = sound ? 10 : 1000 / (x->wish.fps > 0 ? CLAMP(x->wish.fps, 1, 60) : 30);
     f64 due          = now_ms();
     for (int turn = 0; !x->over; turn++) {
         f32 pcm[480];
@@ -254,11 +285,25 @@ static void* pretence_run(void* ud) {
             live_sound(x->to, pcm, 480, 1);
         else
             test_picture(x, turn);
-        due = MAX(due + step, now_ms() - 200);
+        due = MAX(due + (sound ? 10 : 1000 / MAX(x->fps, 1)), now_ms() - 200);
         while (!x->over && now_ms() < due)
             os_sleep(MAX(MIN(due - now_ms(), 5), 0));
     }
     return NULL;
+}
+
+/**
+ * Services.resize for tests.
+ * @param recording (void*)
+ * @param wish (const CaptureWish*)
+ * @return (void)
+ */
+static void pretend_resize(void* recording, const CaptureWish* wish) {
+    Pretence* x     = recording;
+    const LiveFit m = pretend_mode(wish);
+    x->w            = m.w;
+    x->h            = m.h;
+    x->fps          = m.fps;
 }
 
 /**
@@ -274,26 +319,13 @@ static void* pretend_record(const CaptureWish* wish, LiveSource* to) {
     Pretence* x = xcalloc(1, sizeof *x);
     x->to       = to;
     x->wish     = *wish;
-    x->w        = wish->w ? CLAMP(wish->w, 64, 1920) : 640;
-    x->h        = wish->h ? CLAMP(wish->h, 48, 1080) : 480;
+    pretend_resize(x, wish);
     if (pthread_create(&x->thread, NULL, pretence_run, x)) {
         free(x);
         return NULL;
     }
     pretended.recording++;
     return x;
-}
-
-/**
- * Services.resize for tests.
- * @param recording (void*)
- * @param wish (const CaptureWish*)
- * @return (void)
- */
-static void pretend_resize(void* recording, const CaptureWish* wish) {
-    Pretence* x = recording;
-    x->w        = CLAMP(wish->w, 64, 1920);
-    x->h        = CLAMP(wish->h, 48, 1080);
 }
 
 /**

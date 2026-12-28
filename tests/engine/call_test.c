@@ -534,6 +534,18 @@ static void recorder(void) {
         CHECK_STR(later(p, js), buf_str(&want));
         buf_free(&want);
     }
+    CHECK_STR(
+        later(p, "const s = await navigator.mediaDevices.getUserMedia({audio: true}), found = []; "
+                 "for (const mimeType of ['audio/webm', 'audio/mp4']) { const r = new "
+                 "MediaRecorder(s, {mimeType}), l = []; r.ondataavailable = e => l.push(e.data); "
+                 "const over = new Promise(k => r.onstop = k); r.start(); await new Promise(k => "
+                 "setTimeout(k, 1000)); r.stop(); await over; const c = new "
+                 "OfflineAudioContext(1, 1, 48000); const f = (await c.decodeAudioData(await new "
+                 "Blob(l).arrayBuffer())).getChannelData(0); let n = 0, most = 0; for (let i = "
+                 "9600; i < 33600; i++) { n += f[i - 1] < 0 && f[i] >= 0; most = Math.max(most, "
+                 "Math.abs(f[i])) } found.push(n > 210 && n < 230 && most > .2 && most < .45) } "
+                 "s.getTracks()[0].stop(); return found.join()"),
+        S("true,true"));
     CHECK_STR(ev(p, "[MediaRecorder.isTypeSupported('video/webm;codecs=vp9'), "
                     "MediaRecorder.isTypeSupported('audio/webm;codecs=opus'), "
                     "MediaRecorder.isTypeSupported('audio/ogg'), "
@@ -637,6 +649,58 @@ static void made_here(void) {
 }
 
 /**
+ * Check two cameras at once, the size and the rate of each as constraints choose them, and what
+ * the tracks say they got.
+ * @return (void)
+ */
+static void cameras(void) {
+    state[PERM_CAMERA] = PERM_ALLOW;
+    Page* p            = go("localhost");
+    ev(p, HELP "window.get = async v => (await navigator.mediaDevices.getUserMedia({video: v}))"
+               ".getVideoTracks()[0]; window.say = t => { const s = t.getSettings(); return "
+               "[t.label, s.width, s.height, s.frameRate, s.facingMode].join() }; 1");
+    CHECK_STR(later(p, "return say(await get(true))"), S("Test Camera,640,480,30,user"));
+    CHECK_STR(later(p, "return say(await get({width: 1280, height: 720, frameRate: 60}))"),
+              S("Test Camera,1280,720,60,user"));
+    CHECK_STR(later(p, "return say(await get({width: {exact: 800}, height: {exact: 600}}))"),
+              S("Test Camera,800,600,30,user"));
+    CHECK_STR(later(p, "return say(await get({width: {max: 320}, frameRate: {max: 10}}))"),
+              S("Test Camera,320,240,10,user"));
+    CHECK_STR(later(p, "return say(await get({facingMode: 'environment'}))"),
+              S("Second Camera,640,480,30,environment"));
+    CHECK_STR(later(p, "return say(await get({facingMode: {exact: 'environment'}, width: 1280, "
+                       "height: 720}))"),
+              S("Second Camera,1280,720,15,environment"));
+    CHECK_STR(later(p, "return say(await get({width: {min: 1600}}))"),
+              S("Test Camera,1600,900,30,user"));
+    CHECK_STR(later(p, "return get({width: {min: 1920}, frameRate: {min: 60}}).then(() => 'had', "
+                       "e => e.constraint)"),
+              S("width"));
+    CHECK_STR(later(p, "return get({frameRate: {exact: 120}}).then(() => 'had', e => "
+                       "e.constraint)"),
+              S("frameRate"));
+    CHECK_STR(later(p, "const c = (await get(true)).getCapabilities(); return [c.width.max, "
+                       "c.height.max, c.frameRate.max, c.facingMode].join()"),
+              S("1920,1080,60,user"));
+    CHECK_STR(later(p, "const t = await get(true); await t.applyConstraints({width: 1920, height: "
+                       "1080}); const v = document.createElement('video'); v.muted = true; "
+                       "v.srcObject = new MediaStream([t]); await v.play(); await until(() => "
+                       "v.videoWidth == 1920); return say(t)"),
+              S("Test Camera,1920,1080,30,user"));
+    CHECK_STR(later(p,
+                    "const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => "
+                    "d.kind == 'videoinput'); const seen = []; for (const d of all) { const t = "
+                    "await get({deviceId: {exact: d.deviceId}}); const v = "
+                    "document.createElement('video'); v.muted = true; v.srcObject = new "
+                    "MediaStream([t]); await v.play(); await until(() => v.videoWidth); const k = "
+                    "document.createElement('canvas').getContext('2d'); k.drawImage(v, 0, 0); "
+                    "seen.push([t.readyState, t.getSettings().deviceId == d.deviceId, "
+                    "k.getImageData(5, 5, 1, 1).data[0] > 128]) } return seen.join(' ')"),
+              S("live,true,true live,true,false"));
+    page_free(p);
+}
+
+/**
  * Run them.
  * @return (int)
  */
@@ -656,6 +720,7 @@ int main(void) {
     recorder();
     copies();
     made_here();
+    cameras();
     browser_free(B);
     CHECK(!pretended.recording);
     TEST_DONE();

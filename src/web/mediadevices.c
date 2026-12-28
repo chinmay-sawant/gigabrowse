@@ -196,23 +196,103 @@ static Str wanted_name(const WVal* v, bool* must) {
 }
 
 /**
+ * Return the most that any mode of a camera has of each: width, height and pictures a second.
+ * @param c (const CaptureDevice*)
+ * @return (LiveFit) zero: not known
+ */
+static LiveFit most_of(const CaptureDevice* c) {
+    LiveFit most = {0};
+    for (int i = 0; i < c->n_modes; i++) {
+        most.w   = MAX(most.w, c->modes[i].w);
+        most.h   = MAX(most.h, c->modes[i].h);
+        most.fps = MAX(most.fps, c->modes[i].fps);
+    }
+    return most;
+}
+
+/**
+ * Return what a constraint insists on having at least.
+ * @param x (const Wanted*)
+ * @return (f64)
+ */
+static f64 needed(const Wanted* x) {
+    return !isnan(x->exact) ? x->exact : !isnan(x->min) ? x->min : 0;
+}
+
+/**
+ * Tell whether script said which number it would like.
+ * @param x (const Wanted*)
+ * @return (bool)
+ */
+static bool said(const Wanted* x) { return !isnan(x->exact) || !isnan(x->ideal) || !isnan(x->min); }
+
+/**
+ * Say what a camera gives when script says nothing: 640 by 480 at 30, or less where it insists.
+ * @param w (Wanted*) width
+ * @param h (Wanted*) height
+ * @param r (Wanted*) frameRate
+ * @return (void)
+ */
+static void usual(Wanted* w, Wanted* h, Wanted* r) {
+    if (!said(w) && !said(h)) {
+        const f64 k =
+            MIN(MIN(1, isnan(w->max) ? 1 : w->max / 640), isnan(h->max) ? 1 : h->max / 480);
+        w->ideal = 640 * k;
+        h->ideal = 480 * k;
+    }
+    if (!said(r))
+        r->ideal = 30;
+}
+
+/**
+ * Tell whether one mode of a camera has all that is insisted on at once.
+ * @param c (const CaptureDevice*)
+ * @param need (const LiveFit*)
+ * @return (bool)
+ */
+static bool one_mode(const CaptureDevice* c, const LiveFit* need) {
+    const int at = live_mode_pick(c->modes, c->n_modes, need);
+    return at < 0 || (c->modes[at].w >= need->w && c->modes[at].h >= need->h &&
+                      c->modes[at].fps >= need->fps - .5);
+}
+
+/**
+ * Tell how far a number is from the one that would be liked.
+ * @param x (const Wanted*)
+ * @param got (f64)
+ * @return (f64) 0 to 1
+ */
+static f64 off_by(const Wanted* x, f64 got) {
+    const f64 want = !isnan(x->exact) ? x->exact : x->ideal;
+    return isnan(want) || (want <= 0 && got <= 0) ? 0 : fabs(got - want) / MAX(fabs(want), got);
+}
+
+/**
  * Read the size and the rate of pictures into a wish.
- * @param d (const WVal*) of MediaTrackConstraints
- * @param most (const CaptureDevice*) the camera; w 0: not known
+ * @param d (const WVal*) of MediaTrackConstraints, or NULL: nothing was said
+ * @param camera (const CaptureDevice*) NULL: a screen
  * @param wish (CaptureWish*)
+ * @param far_off (f64*) gets how far the wish is from the ideal, or NULL
  * @return (const char*) the constraint that cannot be met, or NULL
  */
-static const char* read_size(const WVal* d, const CaptureDevice* most, CaptureWish* wish) {
-    const Wanted w = wanted_number(&d[WD_MediaTrackConstraints_width], true),
-                 h = wanted_number(&d[WD_MediaTrackConstraints_height], true),
-                 r = wanted_number(&d[WD_MediaTrackConstraints_frameRate], false),
-                 a = wanted_number(&d[WD_MediaTrackConstraints_aspectRatio], false);
+static const char* read_size(const WVal* d, const CaptureDevice* camera, CaptureWish* wish,
+                             f64* far_off) {
+    static const WVal none[WD_MediaTrackConstraints_width + 1];
+    d                    = d ? d : none;
+    Wanted w             = wanted_number(&d[WD_MediaTrackConstraints_width], true),
+           h             = wanted_number(&d[WD_MediaTrackConstraints_height], true),
+           r             = wanted_number(&d[WD_MediaTrackConstraints_frameRate], false);
+    const Wanted a       = wanted_number(&d[WD_MediaTrackConstraints_aspectRatio], false);
+    const Wanted asked[] = {w, h, r};
+    const LiveFit most   = camera ? most_of(camera) : (LiveFit){0};
     f64 width, height, rate, shape;
-    if (!settle_number(&w, most->w, &width))
+    if (camera)
+        usual(&w, &h, &r);
+    if (!settle_number(&w, most.w, &width))
         return "width";
-    if (!settle_number(&h, most->h, &height))
+    if (!settle_number(&h, most.h, &height))
         return "height";
-    if (!settle_number(&r, 60, &rate))
+    if (!settle_number(&r, most.fps > 0 ? most.fps : 60, &rate))
         return "frameRate";
     if (!settle_number(&a, 0, &shape))
         return "aspectRatio";
@@ -222,42 +302,64 @@ static const char* read_size(const WVal* d, const CaptureDevice* most, CaptureWi
         height = width / shape;
     else if (height > 0 && width <= 0)
         width = height * shape;
-    wish->w   = (int)lround(CLAMP(width, 0, 7680));
-    wish->h   = (int)lround(CLAMP(height, 0, 4320));
-    wish->fps = rate;
+    wish->w            = (int)lround(CLAMP(width, 0, 7680));
+    wish->h            = (int)lround(CLAMP(height, 0, 4320));
+    wish->fps          = rate;
+    const LiveFit need = {(int)needed(&asked[0]), (int)needed(&asked[1]), needed(&asked[2])};
+    if (camera && !one_mode(camera, &need))
+        return "width";
+    const LiveFit got = {wish->w, wish->h, wish->fps};
+    const int at      = camera ? live_mode_pick(camera->modes, camera->n_modes, &got) : -1;
+    if (at >= 0)
+        wish->fps = MIN(wish->fps, camera->modes[at].fps);
+    if (far_off)
+        *far_off =
+            off_by(&asked[0], wish->w) + off_by(&asked[1], wish->h) + off_by(&asked[2], wish->fps);
     return NULL;
 }
 
 /**
- * Choose a device by its name for this site.
- * @param w (Web*)
- * @param camera (bool)
- * @param name (const WVal*) ConstrainDOMString
- * @param out (CaptureDevice*)
- * @return (bool) false: there is none, or not the one that was insisted on
+ * Tell which way a camera looks, as constraints name it.
+ * @param c (const CaptureDevice*)
+ * @return (Str)
  */
-static bool choose(Web* w, bool camera, const WVal* name, CaptureDevice* out) {
-    CaptureDevice all[DEVICES];
-    const int n = page_devices(w->page, all, DEVICES);
-    bool must, any = false;
-    const Str want = wanted_name(name, &must);
-    for (int i = 0; i < n; i++) {
-        char id[40];
-        if (all[i].camera != camera)
-            continue;
-        web_site_device(w, all[i].id, id);
-        const bool this = want.n && str_eq(str_c(id), want);
-        if (this || (!any && (!must || !want.n)))
-            *out = all[i];
-        any |= !must || !want.n || this;
-        if (this)
-            break;
-    }
-    return any;
+static Str facing_of(const CaptureDevice* c) {
+    return c->facing == FACING_ENVIRONMENT ? S("environment") : S("user");
 }
 
 /**
- * Turn what script asked for into a wish.
+ * Judge one device by what script asked for.
+ * @param w (Web*)
+ * @param c (const CaptureDevice*)
+ * @param d (const WVal*) of MediaTrackConstraints, or NULL
+ * @param wish (CaptureWish*)
+ * @param far_off (f64*) gets how far it is from the ideal
+ * @return (const char*) the constraint that it cannot meet, or NULL
+ */
+static const char* judge(Web* w, const CaptureDevice* c, const WVal* d, CaptureWish* wish,
+                         f64* far_off) {
+    bool must_name = false, must_face = false;
+    Str name = S(""), facing = S("");
+    char id[40];
+    if (d) {
+        name   = wanted_name(&d[WD_MediaTrackConstraints_deviceId], &must_name);
+        facing = wanted_name(&d[WD_MediaTrackConstraints_facingMode], &must_face);
+    }
+    web_site_device(w, c->id, id);
+    const bool named = !name.n || str_eq(str_c(id), name);
+    const bool faces = !c->camera || !facing.n || str_eq(facing, facing_of(c));
+    *far_off         = 0;
+    if (must_name && !named)
+        return "deviceId";
+    if (must_face && !faces)
+        return "facingMode";
+    const char* bad = c->camera ? read_size(d, c, wish, far_off) : NULL;
+    *far_off += (named ? 0 : 10) + (faces ? 0 : 1);
+    return bad;
+}
+
+/**
+ * Turn what script asked for into a wish, for the device that comes nearest to it.
  * @param w (Web*)
  * @param camera (bool)
  * @param v (const WVal*) boolean or MediaTrackConstraints
@@ -266,25 +368,31 @@ static bool choose(Web* w, bool camera, const WVal* name, CaptureDevice* out) {
  * @return (const char*) the constraint that cannot be met, "" when there is no device; NULL: fine
  */
 static const char* read_wish(Web* w, bool camera, const WVal* v, CaptureWish* wish, char* label) {
-    static const WVal none;
+    CaptureDevice all[DEVICES];
+    const int n     = page_devices(w->page, all, DEVICES);
     const WVal* d   = v->kind == WT_DICT ? v->dict : NULL;
-    CaptureDevice c = {0};
-    bool must       = false;
+    const char* bad = "";
+    f64 best        = INFINITY;
     *wish           = (CaptureWish){.what = camera ? PERM_CAMERA : PERM_MICROPHONE};
-    if (!choose(w, camera, d ? &d[WD_MediaTrackConstraints_deviceId] : &none, &c))
-        return choose(w, camera, &none, &c) ? "deviceId" : "";
-    memcpy(wish->device, c.id, sizeof wish->device);
-    memcpy(label, c.label, sizeof c.label);
-    if (!d)
-        return NULL;
-    if (!camera) {
-        wish->raw = turned_off(&d[WD_MediaTrackConstraints_echoCancellation]);
-        return NULL;
+    for (int i = 0; i < n; i++) {
+        CaptureWish trial = *wish;
+        f64 far_off;
+        if (all[i].camera != camera)
+            continue;
+        const char* why = judge(w, &all[i], d, &trial, &far_off);
+        if (why && !*bad)
+            bad = why;
+        if (why || far_off >= best)
+            continue;
+        best  = far_off;
+        *wish = trial;
+        memcpy(wish->device, all[i].id, sizeof wish->device);
+        memcpy(label, all[i].label, sizeof all[i].label);
     }
-    const Str facing = wanted_name(&d[WD_MediaTrackConstraints_facingMode], &must);
-    if (must && facing.n && !str_eq(facing, S("user")))
-        return "facingMode";
-    return read_size(d, &c, wish);
+    if (best == INFINITY)
+        return bad;
+    wish->raw = !camera && d && turned_off(&d[WD_MediaTrackConstraints_echoCancellation]);
+    return NULL;
 }
 
 /**
@@ -341,10 +449,12 @@ static JSValue abilities(Web* w, const CaptureDevice* c) {
     web_site_device(w, "group", id);
     js_set(w->cx, o, S("groupId"), web_str(w, str_c(id)));
     if (c->camera) {
-        put_range(w, o, "width", 1, c->w ? c->w : 1920);
-        put_range(w, o, "height", 1, c->h ? c->h : 1080);
-        put_range(w, o, "frameRate", 1, 30);
-        js_set(w->cx, o, S("facingMode"), js_array(w->cx, NULL, 0));
+        const LiveFit most   = most_of(c);
+        const JSValue facing = c->facing ? web_str(w, facing_of(c)) : JS_UNDEFINED;
+        put_range(w, o, "width", 1, most.w ? most.w : 1920);
+        put_range(w, o, "height", 1, most.h ? most.h : 1080);
+        put_range(w, o, "frameRate", 1, most.fps > 0 ? most.fps : 30);
+        js_set(w->cx, o, S("facingMode"), js_array(w->cx, &facing, c->facing ? 1 : 0));
     } else {
         put_either(w, o, "echoCancellation");
         put_either(w, o, "noiseSuppression");
@@ -360,18 +470,32 @@ WEB_OP(InputDeviceInfo, getCapabilities) {
 }
 
 /**
+ * Find the device that a track records.
+ * @param w (Web*)
+ * @param t (const Track*)
+ * @param out (CaptureDevice*)
+ * @return (bool) false: it records none, or the device is gone
+ */
+static bool device_of(Web* w, const Track* t, CaptureDevice* out) {
+    CaptureDevice all[DEVICES];
+    const int n = t->device[0] ? page_devices(w->page, all, DEVICES) : 0;
+    for (int i = 0; i < n; i++)
+        if (!strcmp(all[i].id, t->device)) {
+            *out = all[i];
+            return true;
+        }
+    return false;
+}
+
+/**
  * MediaStreamTrack.getCapabilities.
  * @param w (Web*)
  * @param t (const Track*)
  * @return (JSValue)
  */
 JSValue web_track_abilities(Web* w, const Track* t) {
-    CaptureDevice all[DEVICES];
-    const int n = t->device[0] ? page_devices(w->page, all, DEVICES) : 0;
-    for (int i = 0; i < n; i++)
-        if (!strcmp(all[i].id, t->device))
-            return abilities(w, &all[i]);
-    return js_object(w->cx);
+    CaptureDevice c;
+    return device_of(w, t, &c) ? abilities(w, &c) : js_object(w->cx);
 }
 
 /**
@@ -399,6 +523,9 @@ JSValue web_track_settings(Web* w, const Track* t) {
         js_set(w->cx, o, S("frameRate"), js_number(t->wish.fps > 0 ? t->wish.fps : 30));
         js_set(w->cx, o, S("resizeMode"), web_str(w, S("crop-and-scale")));
     }
+    CaptureDevice c;
+    if (t->video && device_of(w, t, &c) && c.facing)
+        js_set(w->cx, o, S("facingMode"), web_str(w, facing_of(&c)));
     if (t->what == PERM_SCREEN)
         js_set(w->cx, o, S("displaySurface"),
                web_str(w, t->wish.self ? S("browser") : S("monitor")));
@@ -421,17 +548,13 @@ JSValue web_track_settings(Web* w, const Track* t) {
  * @return (JSValue)
  */
 JSValue web_track_constrain(WCall* w, Track* t) {
-    const WVal* d      = w->a[0].dict;
-    CaptureWish wish   = t->wish;
-    CaptureDevice most = {0};
-    CaptureDevice all[DEVICES];
-    const int n = t->device[0] ? page_devices(w->w->page, all, DEVICES) : 0;
-    for (int i = 0; i < n; i++)
-        if (!strcmp(all[i].id, t->device))
-            most = all[i];
+    const WVal* d    = w->a[0].dict;
+    CaptureWish wish = t->wish;
+    CaptureDevice c;
     if (t->ended || !w->a[0].has)
         return web_resolved(w->w, JS_UNDEFINED);
-    const char* bad = t->video ? read_size(d, &most, &wish) : NULL;
+    const bool known = t->what == PERM_CAMERA && device_of(w->w, t, &c);
+    const char* bad  = t->video ? read_size(d, known ? &c : NULL, &wish, NULL) : NULL;
     if (bad)
         return not_met(w, bad);
     wish.raw = turned_off(&d[WD_MediaTrackConstraints_echoCancellation]);
@@ -618,7 +741,7 @@ WEB_OP(MediaDevices, getDisplayMedia) {
     const f64 active    = w->w->page ? page_last_activation(w->w->page) : 0;
     Request r[2]        = {
         {.wish  = {.what = PERM_SCREEN, .self = d[WD_DisplayMediaStreamOptions_preferCurrentTab].b},
-                .label = "Screen"}};
+         .label = "Screen"}};
     if (video->kind == WT_BOOL && !video->b)
         return web_type_error(w, "video must be requested");
     if (web_permission(w->w, PERM_SCREEN) == PERM_BLOCK)
@@ -627,7 +750,7 @@ WEB_OP(MediaDevices, getDisplayMedia) {
         return web_rejected(w->w, web_dom_exception(w->w, S("InvalidStateError"),
                                                     S("It needs a click of the user")));
     const char* bad =
-        video->kind == WT_DICT ? read_size(video->dict, &(CaptureDevice){0}, &r[0].wish) : NULL;
+        video->kind == WT_DICT ? read_size(video->dict, NULL, &r[0].wish, NULL) : NULL;
     if (bad)
         return not_met(w, bad);
     return request(w, r, (bool[]){true, false}, want, NULL);

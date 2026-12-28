@@ -45,7 +45,7 @@ static LiveSource* media_record(void* ud, const CaptureWish* wish) {
     MediaOpen* o = xcalloc(1, sizeof *o);
     o->src       = live_new(wish->what == PERM_MICROPHONE ? MEDIA_AUDIO : MEDIA_VIDEO, NULL, NULL);
     o->recording = services.record(wish, o->src);
-    return live_fitted(o->src, &(LiveFit){0}, media_closed, o);
+    return live_fitted(o->src, &(LiveFit){wish->w, wish->h, wish->fps}, media_closed, o);
 }
 
 #endif

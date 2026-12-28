@@ -430,6 +430,32 @@ LiveSource* live_behind(const LiveSource* s) { return ((const Fitted*)s->ud)->fr
 void live_shut(LiveSource* s, bool shut) { ((Fitted*)s->ud)->shut = shut; }
 
 /**
+ * Choose the mode of a device that gives what is needed with the least to spare, else the one that
+ * comes nearest to it.
+ * @param modes (const LiveFit*)
+ * @param n (int)
+ * @param need (const LiveFit*)
+ * @return (int) index; -1: there are none
+ */
+int live_mode_pick(const LiveFit* modes, int n, const LiveFit* need) {
+    int best = -1;
+    f64 score[3];
+    for (int i = 0; i < n; i++) {
+        const LiveFit* m = &modes[i];
+        const f64 now[3] = {(f64)MAX(need->w - m->w, 0) + MAX(need->h - m->h, 0),
+                            MAX(need->fps - .5 - m->fps, 0), (f64)m->w * m->h};
+        int k            = 0;
+        while (best >= 0 && k < 2 && now[k] == score[k])
+            k++;
+        if (best < 0 || now[k] < score[k]) {
+            best = i;
+            memcpy(score, now, sizeof score);
+        }
+    }
+    return best;
+}
+
+/**
  * Make a source with what another sends, no larger and no more pictures than asked for.
  * @param from (LiveSource*) gets a reference
  * @param fit (const LiveFit*)

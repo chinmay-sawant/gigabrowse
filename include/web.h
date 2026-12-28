@@ -4,6 +4,7 @@
 #include "paint.h"
 #include "net.h"
 #include "image.h"
+#include "livemedia.h"
 struct Page;
 struct Browser;
 
@@ -345,10 +346,16 @@ typedef struct WebNotice {
 
 typedef enum { NOTICE_SHOWN, NOTICE_FAILED, NOTICE_CLICKED, NOTICE_CLOSED } NoticeEvent;
 
+enum { CAPTURE_MODES = 32 };
+
+typedef enum { FACING_UNKNOWN, FACING_USER, FACING_ENVIRONMENT } CaptureFacing;
+
 typedef struct CaptureDevice {
     char id[80], label[80];
     bool camera;
-    int w, h;
+    u8 facing;
+    int n_modes;
+    LiveFit modes[CAPTURE_MODES];
 } CaptureDevice;
 
 typedef struct CaptureWish {

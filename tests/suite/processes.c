@@ -457,6 +457,11 @@ static void camera(void) {
     js("a = new AudioContext(); n = a.createAnalyser(); a.createMediaStreamSource(s).connect(n); "
        "f = new Uint8Array(n.fftSize)");
     expect("n.getByteTimeDomainData(f), Math.max(...f) > 140", "true");
+    js("navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: 1280, "
+       "height: 720}}).then(x => { t = x.getVideoTracks()[0]; const g = t.getSettings(); got = "
+       "[g.width, g.height, g.frameRate, g.facingMode, t.getCapabilities().width.max].join(); "
+       "t.stop() }, e => got = e.name)");
+    expect("window.got", "1280,720,15,environment,1280");
     see("recording=");
     js("s.getTracks().forEach(t => t.stop())");
     for (int i = 0; has(ask("state"), "recording="); i++) {

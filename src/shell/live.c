@@ -112,7 +112,7 @@ static void live_free(LiveFolder* l) {
  * @param name (Str)
  * @return (LiveFolder*)
  */
-static LiveFolder* live_new(int id, Str url, Str name) {
+static LiveFolder* live_folder_new(int id, Str url, Str name) {
     LiveFolder* l = xcalloc(1, sizeof *l);
     *l            = (LiveFolder){.id       = id,
                                  .url      = str_dupz(url),
@@ -152,7 +152,7 @@ LiveFolder* live_follow(Win* w, Str url, Str name) {
     folder_show(w, f);
     f->vx         = f->x;
     f->vy         = f->y;
-    LiveFolder* l = live_new(id, url, str_c(f->name));
+    LiveFolder* l = live_folder_new(id, url, str_c(f->name));
     for (size_t i = 0; i < app.live->v.n; i++)
         if (str_eq(url_host_of(str_c(app.live->v.p[i]->url)), url_host_of(url)))
             l->hold = MAX(l->hold, app.live->v.p[i]->hold);
@@ -623,7 +623,7 @@ static LiveFolder* read_first(const Str* f) {
     LiveFolder* l = NULL;
     if (id && !live_by_id(id) && app.live->v.n < LIVE_FOLDERS &&
         text_address(f[5], S(""), true, &url)) {
-        l         = live_new(id, buf_str(&url), f[6]);
+        l         = live_folder_new(id, buf_str(&url), f[6]);
         l->every  = (u8)CLAMP(to_num(f[2]), 0, LIVE_EVERY__N - 1);
         l->show   = (int)CLAMP(to_num(f[3]), 1, LIVE_SHOWN);
         l->filled = str_eq(f[4], S("1"));

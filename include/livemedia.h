@@ -32,6 +32,8 @@ typedef struct LiveFit {
     f64 fps;
 } LiveFit;
 
+int live_mode_pick(const LiveFit* modes, int n, const LiveFit* need);
+
 LiveSource* live_fitted(LiveSource* from, const LiveFit* fit, void (*gone)(void* ud), void* ud);
 
 void live_refit(LiveSource* s, LiveSource* from, const LiveFit* fit);

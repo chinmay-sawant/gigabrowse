@@ -22,10 +22,11 @@
                                                                     s __VA_OPT__(, ) __VA_ARGS__)
 #define PICKN_(a, b, c, d, N, ...) N
 #ifdef __x86_64__
-#define MSG_RECT(o, ...) MSG_X(objc_msgSend_stret, CGRect, o, __VA_ARGS__)
+#define MSG_BIG(R, o, ...) MSG_X(objc_msgSend_stret, R, o, __VA_ARGS__)
 #else
-#define MSG_RECT(o, ...) MSG_X(objc_msgSend, CGRect, o, __VA_ARGS__)
+#define MSG_BIG(R, o, ...) MSG_X(objc_msgSend, R, o, __VA_ARGS__)
 #endif
+#define MSG_RECT(o, ...) MSG_BIG(CGRect, o, __VA_ARGS__)
 #define CLS(n) ((id)objc_getClass(n))
 #define NEW(n) MSG(id, MSG(id, CLS(n), "alloc"), "init")
 void* objc_autoreleasePoolPush(void);
