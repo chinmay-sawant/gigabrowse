@@ -337,6 +337,12 @@ static void formats(void) {
         CHECK_STR(str_c(im.marks.p[1].url), S("https://two.example/"));
         CHECK_STR(str_c(im.marks.p[2].title), S("Title of the page"));
     }
+    CHECK(im.dirs.n == 2 && im.marks.p[0].folder == 1 && im.marks.p[2].folder == 2);
+    if (im.dirs.n == 2) {
+        CHECK_STR(str_c(im.dirs.p[0].name), S("Bookmarks Menu"));
+        CHECK_STR(str_c(im.dirs.p[1].name), S("Folder"));
+        CHECK(!im.dirs.p[1].up);
+    }
     CHECK(im.hist.n == 2 && im.hist.p[0].last == T0 + 1 && im.hist.p[0].visits == 1);
     import_free(&im);
     buf_free(&db);
