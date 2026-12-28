@@ -100,7 +100,7 @@ Cross-origin answers without CORS are passed only as pictures, sound, fonts, scr
 
 **Linux.** Namespaces (user, pid, network, mount, ipc, uts, cgroup), empty read-only root, no capabilities, `no_new_privs`, Landlock and seccomp (20 calls for a decoder). Where mounts are not allowed (Ubuntu without an AppArmor profile; a package should ship one with `userns,`), Landlock and seccomp hold alone. A kernel with neither is refused.
 
-**Windows.** Less privileged app container, restricted token, untrusted integrity (not for the network process), job object and process mitigation policies. **Only compiled and run under Wine, which cannot show that anything holds.**
+**Windows.** Less privileged app container, restricted token, untrusted integrity (not for the network process), job object and process mitigation policies. **Only checked under Wine, which cannot show that anything holds.**
 
 **Android.** Pictures, media and PDF readers run in children held by the system call list, no new privileges and limits, under the app's user ID. No namespaces or Landlock. The network process does not run. Tried only in a container on Android 14, without SELinux.
 

@@ -56,6 +56,7 @@ What the browser does, mostly on macOS. Keys: [SHORTCUTS.md](SHORTCUTS.md). Gaps
 - Extensions: [EXTENSIONS.md](EXTENSIONS.md). Sync: [SYNC.md](SYNC.md).
 - Import (`about:import`, `about:signins`): bookmarks, history and, if chosen, cookies from other browsers on this computer; also spaces, favorites and pinned tabs where the other browser has them. Exported bookmark and password files.
 - AI agents on this computer can use pages over MCP (`browser --mcp`). Off until turned on at `about:agents`; each right is asked for; no access to private windows, locked spaces or password and card fields.
+- Downloads of large files run in up to four parts at once, and can be paused and resumed.
 - Interface in English, Hindi, Spanish, German, French, Portuguese, Japanese and Arabic.
 - Screen reader support (VoiceOver; parts only on Linux and Windows), keyboard access, contrast held to WCAG 2.2 AA by tests.
 - Crash reports and updates exist only in builds that name a server.

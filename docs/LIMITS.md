@@ -14,6 +14,7 @@ What is missing or weak. Sandbox gaps: [SANDBOX.md](SANDBOX.md). Other systems: 
 
 ## Platform features
 
+- Windows: on a real PC images do not load, and there is no video or sound.
 - Absent: protected video (DRM), translation, Payment Request, WebTransport, background sync, static service worker routes.
 - Push messages are off: no server is set.
 - Service workers do not see synchronous XMLHttpRequest. Push messages over 4 KB do not arrive.

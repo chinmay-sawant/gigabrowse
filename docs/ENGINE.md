@@ -77,7 +77,7 @@ One `turn`: network, history, commits, then for all views parse, sheets and imag
 
 ## Not done
 
-- CSP reports are never sent (on purpose). Trusted Types policy names are not checked in workers. Of a redirect chain the policy sees the first and last address. Animation finish and cancel events are missing.
+- CSP reports are never sent (on purpose). Trusted Types policy names are not checked in workers. Of a redirect chain the policy sees the first and last address.
 - Documents with workers, sockets, a passkey request, open requests, a lock, an `unload` listener, an opener, a sandboxed tab or `Cache-Control: no-store` do not rest for Back.
 - No TLS early data or 103 Early Hints. Inline scripts report line 1. A blank iframe's load event is not synchronous.
 

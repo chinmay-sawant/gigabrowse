@@ -98,7 +98,8 @@ Android 11 (API 30) or later, arm64, all in C (`NativeActivity` and JNI), window
 - The default browser is registered only when you press the button.
 - DLLs load from the system folder only.
 - `make OS=windows ARCH=x86_64 package` makes an unsigned `.zip`; there is no installer.
-- Only tried under Wine.
+- Mostly tried under Wine. On a real Windows PC images do not load, and there is no video or sound.
+- Its own dialogs are English only.
 
 ## Missing outside macOS
 
@@ -128,7 +129,7 @@ Shared helpers: `layers.h` (painting), `keydown.h` (keys and shortcuts), `drive_
 ## Differences
 
 - Certificates: system store on each; Windows asks the system about unexplained chains (up to 4 s).
-- Proxy: system settings (macOS, Windows) or `https_proxy`, `all_proxy`, `no_proxy`; desktop settings on Linux are not read.
+- Proxy: system settings (macOS, Windows); on Linux `https_proxy`, `all_proxy`, `no_proxy`, then KDE's settings, then the desktop portal ([PRIVACY.md](PRIVACY.md)).
 - Time zones: Windows uses tables in `tz_win.c` (`tools/gen_tzdata.c`).
 - Files: UTF-8 with `/`. Windows refuses UNC paths unless home is on one, and file modes mean nothing there. `os_safe_name` defuses reserved names.
 - Folders: XDG on Linux, LocalAppData on Windows, `$HOME` on Android; `HOME` wins everywhere.
