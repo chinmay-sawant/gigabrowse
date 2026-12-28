@@ -878,6 +878,12 @@ static void rest(void) {
                 "padding:0 10px}input::-webkit-slider-thumb{margin-top:4px}</style>"
                 "<input type=range value=100>",
            {5, 14, B}, {5, 30, B}, {69, 18, B}, {71, 18, R}, {89, 27, R}, {95, 22, B}, {80, 14, B});
+    EXPECT(
+        "<style>input{-webkit-appearance:none;display:block;margin:20px 0;width:100px;height:4px;"
+        "background:transparent}input::-webkit-slider-runnable-track{height:4px;background:blue}"
+        "input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;"
+        "margin-top:-8px;border-radius:50%;background:red}</style><input type=range value=50>",
+        {50, 22, R}, {50, 14, R}, {50, 29, R}, {41, 13, W}, {10, 22, B}, {90, 22, B}, {10, 17, W});
 #undef KNOB
 }
 

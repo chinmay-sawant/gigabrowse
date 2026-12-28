@@ -375,6 +375,28 @@ static void test_crowded_class(void) {
 }
 
 /**
+ * A page's own rules style the track and the knob of a slider, over ours.
+ * @return (void)
+ */
+static void test_slider_parts(void) {
+    T t =
+        load(HTML "<input id=r type=range><input id=o type=range>",
+             "#r::-webkit-slider-runnable-track { height: 4px; background-color: blue } "
+             "#r::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; margin-top: -6px; "
+             "background-color: red }");
+    PIS("r", PSEUDO_SLIDER_TRACK, "height", "4px");
+    PIS("r", PSEUDO_SLIDER_TRACK, "background-color", "rgb(0, 0, 255)");
+    PIS("r", PSEUDO_SLIDER_THUMB, "appearance", "none");
+    PIS("r", PSEUDO_SLIDER_THUMB, "width", "24px");
+    PIS("r", PSEUDO_SLIDER_THUMB, "height", "16px");
+    PIS("r", PSEUDO_SLIDER_THUMB, "margin-top", "-6px");
+    PIS("r", PSEUDO_SLIDER_THUMB, "background-color", "rgb(255, 0, 0)");
+    PIS("o", PSEUDO_SLIDER_THUMB, "appearance", "auto");
+    PIS("o", PSEUDO_SLIDER_THUMB, "width", "16px");
+    done(&t);
+}
+
+/**
  * Check pseudo-element styles and the properties that apply to each.
  * @return (void)
  */
@@ -408,9 +430,9 @@ static void test_pseudo(void) {
  * @return (void)
  */
 static void test_shadow(void) {
-    T t        = load(HTML "<div id=h class=o><b id=s slot=n></b><i id=u></i></div>",
-                      ".o { color: red; width: 5px !important } #s { color: rgb(1,1,1); height: 1px } "
-                             "::part(pp) { color: rgb(9,9,9) } .in { color: red }");
+    T t = load(HTML "<div id=h class=o><b id=s slot=n></b><i id=u></i></div>",
+               ".o { color: red; width: 5px !important } #s { color: rgb(1,1,1); height: 1px } "
+               "::part(pp) { color: rgb(9,9,9) } .in { color: red }");
     Element* h = id(&t, "h");
     Node* r    = shadow_attach(h, false);
     Node* f    = html_parse_fragment(
@@ -676,10 +698,10 @@ static void test_env(void) {
  * @return (void)
  */
 static void test_text_scale(void) {
-    T t        = load(HTML "<div id=a><p id=b><i id=c></i></p><p id=d></p><p id=e></p></div>",
-                      "#a { font-size: 10px; width: 100px; line-height: 20px } #b { font-size: 2em } "
-                             "#c { font-size: 1rem; line-height: 1.5 } #d { font-size: medium; width: 10rem } "
-                             "#e { font: inherit; margin: 0 1em }");
+    T t = load(HTML "<div id=a><p id=b><i id=c></i></p><p id=d></p><p id=e></p></div>",
+               "#a { font-size: 10px; width: 100px; line-height: 20px } #b { font-size: 2em } "
+               "#c { font-size: 1rem; line-height: 1.5 } #d { font-size: medium; width: 10rem } "
+               "#e { font: inherit; margin: 0 1em }");
     MediaEnv m = {.width = 800, .height = 600, .dpr = 1, .page_zoom = 1, .text_scale = 1.5f};
     style_set_env(t.se, &m);
     IS("a", "font-size", "15px");
@@ -727,10 +749,10 @@ static void test_container(void) {
     t.se = style_engine_new(t.d, NULL, &(StyleHooks){.container_size = size_of});
     t.s  = sheet_parse(
         S("#a { container: box / inline-size; --t: dark } @container box (width >= 300px) { #b { "
-            "width: 1px } } @container (height > 1px) { #b { width: 2px } } @container (min-width: "
-            "200px) and (max-width: 299px) { #b { height: 7px } }"
-            "#c { width: 10cqw; } @container style(--t: dark) { #c { height: 5px } } @container nope "
-            "(width > 1px) { #c { height: 6px } }"),
+          "width: 1px } } @container (height > 1px) { #b { width: 2px } } @container (min-width: "
+          "200px) and (max-width: 299px) { #b { height: 7px } }"
+          "#c { width: 10cqw; } @container style(--t: dark) { #c { height: 5px } } @container nope "
+          "(width > 1px) { #c { height: 6px } }"),
         S(""), ORIGIN_AUTHOR);
     style_set_sheets(t.se, &t.d->n, &t.s, 1);
     IS("b", "width", "1px");
@@ -860,6 +882,7 @@ int main(void) {
     test_value_prefix();
     test_crowded_class();
     test_pseudo();
+    test_slider_parts();
     test_shadow();
     test_part_change();
     test_hints();
