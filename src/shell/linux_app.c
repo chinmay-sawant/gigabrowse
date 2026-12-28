@@ -957,9 +957,10 @@ int plat_open_panel(Win* w, bool multiple, bool dirs, Str accept, void (*each)(v
         return n;
     Buf typed = {0}, path = {0};
     OsStat st;
-    bool ok = ask_dialog(w, 2, dirs ? "Open a folder" : "Open a file",
-                         S("Type its path, or drop it on the window."), S(""), &typed, NULL) &&
-              typed_path(buf_str(&typed), &path);
+    bool ok =
+        ask_dialog(w, 2, dirs ? "Open a folder" : "Open a file",
+                   str_c(tr("Type its path, or drop it on the window.")), S(""), &typed, NULL) &&
+        typed_path(buf_str(&typed), &path);
     if (ok) {
         buf_putc(&path, 0);
         ok = os_stat(path.p, &st) && st.dir == dirs;
@@ -1003,14 +1004,14 @@ bool plat_save_panel(Win* w, const char* name, Buf* path) {
     bool ok = n > 0;
     if (n < 0) {
         buf_printf(&first, "%s/%s", os_folder(OS_DOWNLOADS), name);
-        ok = ask_dialog(w, 2, "Save as", S("The path of the new file:"), buf_str(&first), &typed,
-                        NULL) &&
+        ok = ask_dialog(w, 2, "Save as", str_c(tr("The path of the new file:")), buf_str(&first),
+                        &typed, NULL) &&
              typed_path(buf_str(&typed), &got);
         buf_putc(&got, 0);
         got.n--;
         if (ok && os_exists(got.p))
-            ok = ask_dialog(w, 1, "Replace the file?", S("Something with this name is there."),
-                            S(""), NULL, NULL);
+            ok = ask_dialog(w, 1, "Replace the file?",
+                            str_c(tr("Something with this name is there.")), S(""), NULL, NULL);
     }
     if (ok)
         buf_puts(path, buf_str(&got));

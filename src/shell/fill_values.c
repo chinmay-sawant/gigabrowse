@@ -56,7 +56,7 @@ Str card_brand(Str d) {
         if (d.n >= (size_t)all[i].digits && v >= all[i].from && v <= all[i].to)
             return str_c(all[i].name);
     }
-    return S("Card");
+    return str_c(tr("Card"));
 }
 
 /**
@@ -299,7 +299,7 @@ bool fill_is_news(const FillDraft* d, bool card, u32* old) {
         if (card) {
             Buf whole = {0};
             same      = str_ends(number, str_c(s->f[SET_NUMBER])) && fills_number(s->id, &whole) &&
-                   str_eq(buf_str(&whole), number);
+                        str_eq(buf_str(&whole), number);
             secret_free(&whole);
         }
         for (int k = card ? SET_HOLDER : 0; k < (card ? SET__N : SET_CARD); k++) {

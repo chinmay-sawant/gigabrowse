@@ -227,7 +227,7 @@ bool danger_accept(int list, DangerTable* t, size_t bad) {
 static void on_headers(void* ud, const NetResponse* r) {
     bool from_it = (str_eq(r->raw_url.scheme, S("https")) || has_signed()) &&
                    str_eq(r->raw_url.host, str_c(danger_source(g_up.at - 1)->host));
-    g_up.status = from_it ? r->raw_status : -1;
+    g_up.status  = from_it ? r->raw_status : -1;
 }
 
 /**
@@ -329,7 +329,7 @@ static void list_end(const char* trouble) {
     Buf why          = {0};
     const char* host = danger_source(list)->host;
     if (trouble)
-        buf_printf(&why, "%s %s.", trouble, host);
+        buf_printf(&why, "%s %s.", tr(trouble), host);
     if (g_up.refused)
         LOGW("shell", "%s: %s", sources[list].file, g_up.refused);
     g_up.refused = NULL;

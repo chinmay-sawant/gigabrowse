@@ -1,6 +1,7 @@
 #define FAKE_ENGINE_NO_MAIN
 #include "rows.h"
 #include "../scratch.h"
+#include "../../src/shell/autofill.h"
 #include "../../src/shell/filekind.h"
 #include "../../src/shell/keys.h"
 #include "os.h"
@@ -89,6 +90,17 @@ static void kinds_of_files(void) {
 }
 
 /**
+ * A card of no known brand is called one in the language of the window.
+ * @return (void)
+ */
+static void unknown_card(void) {
+    language_choose("ar");
+    CHECK_STR(card_brand(S("1")), S("بطاقة"));
+    language_choose("en");
+    CHECK_STR(card_brand(S("1")), S("Card"));
+}
+
+/**
  * Another language keeps the region of the system: English in Germany has the day first.
  * @return (void)
  */
@@ -115,6 +127,7 @@ int main(void) {
     in_turn(w);
     shortcuts();
     kinds_of_files();
+    unknown_card();
     region_stays();
     own_names(w);
     profile_save_settings(&app.prof);

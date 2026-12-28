@@ -169,7 +169,7 @@ static void on_headers(void* ud, const NetResponse* r) {
     UNUSED(ud);
     const bool from_it = str_eq(r->raw_url.scheme, S("https")) &&
                          str_eq(r->raw_url.host, url_host_of(str_c(sources[g_up.at - 1].url)));
-    g_up.status = from_it ? r->raw_status : -1;
+    g_up.status        = from_it ? r->raw_status : -1;
 }
 
 /**
@@ -253,7 +253,7 @@ static void list_end(void) {
         Buf why       = {0};
         const Str who = url_host_of(str_c(sources[i].url));
         buf_free(b);
-        buf_printf(&why, "%s " STR_FMT ".", trouble, STR_ARG(who));
+        buf_printf(&why, "%s " STR_FMT ".", tr(trouble), STR_ARG(who));
         set_z(&g_up.error, buf_str(&why));
         buf_free(&why);
     }

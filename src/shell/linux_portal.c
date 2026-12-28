@@ -306,7 +306,7 @@ static void put_filter(DBusIter* options, Str accept) {
     for (int all = 0; all < 2; all++) {
         Str left = all ? S("*") : accept;
         g_dbus.message_iter_open_container(&list, T_STRUCT, NULL, &one);
-        bus_put_text(&one, all ? "All files" : "Files for this page");
+        bus_put_text(&one, tr(all ? "All files" : "Files for this page"));
         g_dbus.message_iter_open_container(&one, T_ARRAY, "(us)", &rules);
         while (left.n) {
             ptrdiff_t comma = str_find_ch(left, ',');
@@ -365,7 +365,7 @@ int portal_choose(PWin* p, const AskFile* f, const char* name, Str accept, void 
     u32 yes        = 1;
     g_dbus.message_iter_init_append(m, &it);
     bus_put_text(&it, g_screen->parent(p));
-    bus_put_text(&it, f->save ? "Save as" : f->dirs ? "Open a folder" : "Open a file");
+    bus_put_text(&it, tr(f->save ? "Save as" : f->dirs ? "Open a folder" : "Open a file"));
     g_dbus.message_iter_open_container(&it, T_ARRAY, "{sv}", &options);
     if (f->multiple)
         put_option(&options, "multiple", T_BOOL, &yes);
