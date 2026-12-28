@@ -77,7 +77,7 @@ AR       := $(TOOLBIN)/llvm-ar
 CFLAGS   += -D_GNU_SOURCE -D_WIN32_WINNT=0x0A00 -include src/base/libc_win.h -mguard=cf
 # The flag 0x800: DLLs come from the system's folder, never from that of the program, which may be Downloads.
 LDFLAGS  += -static -mguard=cf -Wl,--stack,8388608,--dynamicbase,--high-entropy-va,--nxcompat -Wl,-Xlink=-dependentloadflag:0x800
-BASELIBS += -lws2_32 -lbcrypt -lcrypt32 -lwinhttp -lole32 -luuid -lshell32 -luser32 -lgdi32 -ladvapi32
+BASELIBS += -lws2_32 -liphlpapi -lbcrypt -lcrypt32 -lwinhttp -lole32 -luuid -lshell32 -luser32 -lgdi32 -ladvapi32
 SYSLIBS  := -ldwmapi -limm32 -luxtheme -ldxguid -loleaut32 -lcredui -lwtsapi32 -lshlwapi
 SANITIZE := undefined
 EXE      := .exe
@@ -130,13 +130,12 @@ OTHERS  := $(filter-out $(MINE),mac linux win android posix none) $(filter-out $
 # The window layer of Linux is several files, linux_*.c, and has the store for passwords.
 LAYERS  := $(if $(filter linux,$(PLAT)),src/shell/keychain_none.c,$(wildcard src/shell/linux_*.c tests/shell/linux_*.c))
 # These tests start processes, or replace calls, in ways of POSIX.
-POSIX   := tests/shell/test_drive.c tests/shell/test_quiet.c tests/shell/test_bench_serve.c tests/shell/test_private.c tests/shell/test_crash.c tests/net/lookup_test.c tests/net/proxy_test.c tests/net/h3_test.c tests/net/quic_test.c tests/net/quic_fuzz_test.c \
-           tests/shell/test_archive.c tests/shell/test_live.c tests/shell/test_resume.c tests/shell/test_saving.c tests/shell/test_print.c tests/shell/test_native.c tests/shell/test_dl_login.c tests/engine/av_test.c tests/sandbox/test_hostile.c tests/sandbox/test_work.c tests/sandbox/test_network.c \
+POSIX   := tests/shell/test_drive.c tests/shell/test_quiet.c tests/shell/test_bench_serve.c tests/shell/test_private.c tests/shell/test_crash.c tests/net/lookup_test.c tests/net/proxy_test.c tests/net/h3_test.c tests/net/quic_test.c tests/net/quic_fuzz_test.c tests/net/doh_test.c tests/net/apart_test.c \
+           tests/shell/test_archive.c tests/shell/test_live.c tests/shell/test_resume.c tests/shell/test_saving.c tests/shell/test_print.c tests/shell/test_native.c tests/shell/test_dl_login.c tests/shell/test_ranges.c tests/shell/test_dev_data.c tests/shell/test_heads.c tests/engine/av_test.c tests/sandbox/test_hostile.c tests/sandbox/test_work.c tests/sandbox/test_network.c tests/sandbox/test_demuxer.c tests/sandbox/test_far_media.c tests/sandbox/test_frames.c tests/sandbox/test_pages.c tests/sandbox/test_pdffile.c tests/sandbox/test_phones.c tests/sandbox/test_pac.c \
            tests/rtc/test_relay.c tests/shell/test_call.c tests/base/shrink_test.c tests/base/simd_test.c tests/base/simd_plain_test.c tests/sandbox/test_slow_start.c
 # These have the window layer of macOS in them, a browser that only macOS has, or its PDF reader to check ours with.
 MACTESTS := tests/gpu/gpu_test.c tests/engine/webgl_test.c tests/engine/webgpu_test.c tests/engine/print_test.c tests/shell/test_fullpage.c tests/shell/test_arc.c tests/shell/test_first.c tests/shell/test_keys.c tests/shell/test_reveal.c \
-            tests/shell/test_webax_mac.c \
-            tests/net/doh_test.c tests/net/apart_test.c
+            tests/shell/test_webax_mac.c
 FILLED  := $(foreach f,$(wildcard src/*/*_none.c),$(if $(wildcard $(foreach m,$(filter-out none,$(MINE)),$(f:_none.c=_$(m).c))),$(f)))
 here = $(filter-out $(LAYERS) $(FILLED) $(if $(filter mac,$(OS)),,$(MACTESTS)) $(foreach o,$(OTHERS),%/$(o).c %_$(o).c) $(if $(filter windows,$(OS)),$(POSIX)),$(1))
 srcs = $(call here,$(wildcard src/$(1)/*.c))
@@ -149,7 +148,7 @@ libs = $(foreach m,$(1),$(if $(call srcs,$(m)),$(OUT)/lib$(m).a))
 # make test-css TESTLIBS="base unicode dom css"
 # Only on macOS: other systems link all archives into each program.
 # Tests in ALONE replace functions below TOP or of the system, or run confined, so they get all archives.
-ALONE   := $(basename $(call here,tests/shell/test_quiet.c tests/shell/test_first.c tests/shell/test_motion_mac.c tests/engine/rest_ui.c tests/engine/apart_test.c tests/net/lookup_test.c tests/net/doh_test.c tests/net/proxy_test.c tests/net/quic_fuzz_test.c tests/net/quic_test.c $(wildcard tests/sandbox/*.c)))
+ALONE   := $(basename $(call here,tests/shell/test_quiet.c tests/shell/test_first.c tests/shell/test_motion_mac.c tests/shell/test_trouble.c tests/engine/rest_ui.c tests/engine/apart_test.c tests/net/lookup_test.c tests/net/doh_test.c tests/net/proxy_test.c tests/net/quic_fuzz_test.c tests/net/quic_test.c $(wildcard tests/sandbox/*.c)))
 TOP     := web engine shell
 CORE    := $(if $(filter mac,$(OS)),$(OUT)/libcore.dylib)
 MAINLIBS := $(if $(CORE),$(TOP),$(MODULES))
@@ -264,22 +263,23 @@ endif
 CHILDLIBS := $(if $(filter mac,$(OS)),$(SSL)/lib/libssl.a $(SSL)/lib/libcrypto.a -lm -lpthread -Wl$(comma)-dead_strip$(comma)-S -lsandbox,$(SSL)/lib/libssl.a $(SSL)/lib/libcrypto.a $(BASELIBS))
 # The graphics chip has a program of its own, on macOS only.
 GPUCHILD  := $(if $(filter mac,$(OS)),$(OUT)/browser-child-gpu)
-# So have the connections of a Net, in use on macOS only.
-NETCHILD  := $(if $(filter mac,$(OS)),$(OUT)/browser-child-net)
+# So have the connections of a Net and what phones send, on macOS and Linux.
+NETCHILD  := $(if $(filter mac linux,$(OS)),$(OUT)/browser-child-net)
 $(OUT)/browser-child-gpu: CHILDLIBS += -lobjc -framework CoreFoundation
 CONFINED  := $(OUT)/browser-child$(EXE) $(OUT)/browser-child-jit$(EXE) $(GPUCHILD) $(NETCHILD) $(OUT)/sandbox-probe$(EXE)
 HARDEN    := $(if $(filter mac,$(OS)),$(OUT)/harden)
 $(CONFINED): LDLIBS := $(CHILDLIBS)
-# The renderer has the look of controls from the shell, and with it a window layer that it never calls.
-$(OUT)/browser-child-jit: LDLIBS += $(if $(filter android,$(OS)),$(SYSLIBS))
+# The renderer has the look of controls from the shell, and with it a window layer that it never calls. On Windows that is not even loaded.
+$(OUT)/browser-child-jit$(EXE): LDLIBS += $(if $(filter android windows,$(OS)),$(SYSLIBS))
+$(OUT)/browser-child-jit$(EXE): LDFLAGS += $(if $(filter windows,$(OS)),$(foreach d,gdi32 dwmapi imm32 uxtheme oleaut32 credui wtsapi32 shlwapi,-Wl$(comma)-Xlink=-delayload:$(d).dll))
 # shell32 and ole32 need user32, which does not start in a process without win32k. A child calls none of these, so they are not loaded.
-$(CONFINED): LDFLAGS += $(if $(filter windows,$(OS)),$(foreach d,shell32 ole32 winhttp crypt32,-Wl$(comma)-Xlink=-delayload:$(d).dll) -ldelayimp)
+$(CONFINED): LDFLAGS += $(if $(filter windows,$(OS)),$(foreach d,user32 shell32 ole32 winhttp crypt32,-Wl$(comma)-Xlink=-delayload:$(d).dll) -ldelayimp)
 $(CONFINED): $(OUT)/%$(EXE): $(OUT)/tools/%.o $(call libs,$(MODULES)) $(HARDEN) | langcheck
 	$(call link,$< $(call libs,$(MODULES)))
-	$(if $(findstring probe,$@),cp $@ $(@:$(EXE)=)-child$(EXE) && cp $@ $(@:$(EXE)=)-child-jit$(EXE)$(if $(GPUCHILD), && cp $@ $@-child-gpu && cp $@ $@-child-net))
+	$(if $(findstring probe,$@),cp $@ $(@:$(EXE)=)-child$(EXE) && cp $@ $(@:$(EXE)=)-child-jit$(EXE)$(if $(GPUCHILD), && cp $@ $@-child-gpu)$(if $(NETCHILD), && cp $@ $@-child-net))
 	$(if $(and $(HARDEN),$(filter release app train,$(CFG))),$(if $(findstring probe,$@),$(HARDEN) $@-child && $(HARDEN) $@-child-gpu && $(HARDEN) $@-child-net && $(HARDEN) $@-child-jit --jit,$(HARDEN) $@ $(if $(findstring jit,$@),--jit)))
 test-sandbox test-gpu test-engine test-net: | $(CONFINED) $(HARDEN)
-$(OUT)/tests/shell/test_blocking $(OUT)/tests/shell/test_ranges $(OUT)/tests/shell/test_dev_far $(OUT)/tests/shell/test_dev_data: | $(OUT)/browser-child$(EXE) $(OUT)/browser-child-jit$(EXE) $(NETCHILD)
+$(OUT)/tests/shell/test_blocking $(OUT)/tests/shell/test_ranges $(OUT)/tests/shell/test_dev_far $(OUT)/tests/shell/test_dev_data $(OUT)/tests/sandbox/test_network: | $(OUT)/browser-child$(EXE) $(OUT)/browser-child-jit$(EXE) $(NETCHILD)
 # The browser stands alone, but for the program of its children. On Windows it opens no console; started from one it writes there.
 $(OUT)/browser.exe: LDFLAGS += -mwindows
 $(OUT)/browser$(EXE): | $(OUT)/browser-child$(EXE) $(OUT)/browser-child-jit$(EXE) $(GPUCHILD) $(NETCHILD)
@@ -356,7 +356,7 @@ package: $(OUT)/browser.exe
 	@$(HERE)/pack_zip $(OUT)/packed-browser.exe $(OUT)/packed-browser-child.exe $(BUILD)/dist
 else
 package: $(PACK) $(OUT)/pack_linux
-	@$(STRIP) -o $(OUT)/packed $< && $(STRIP) -o $(OUT)/packed-child $<-child && $(OUT)/pack_linux $(OUT)/packed $(OUT)/packed-child $(BUILD)/dist
+	@$(STRIP) -o $(OUT)/packed $< && $(STRIP) -o $(OUT)/packed-child $<-child && $(STRIP) -o $(OUT)/packed-child-net $<-child-net && $(OUT)/pack_linux $(OUT)/packed $(OUT)/packed-child $(OUT)/packed-child-net $(BUILD)/dist
 endif
 # The app for Android: the browser as a library, which the system's own NativeActivity starts, and the program of its children under a name that is
 # unpacked with the libraries. APK_KEY is the key it is signed with; a new one is made where there is none, and updates have to have the same.
