@@ -114,7 +114,7 @@ static Column column_of(Str s) {
 }
 
 /**
- * Parse a time in milliseconds, as Firefox writes them.
+ * Parse a time in milliseconds.
  * @param s (Str)
  * @return (f64) 0 when it is none
  */
@@ -280,7 +280,7 @@ static void put_cell(Buf* b, Str s, bool last) {
 }
 
 /**
- * Append a row of a table as Chrome writes it, which all others can read.
+ * Append a row of a table in the form that others can read.
  * @param b (Buf*)
  * @param r (const LoginRow*) or NULL for the headings
  * @param codes (bool) with a column for the keys of one-time codes, called as Apple and 1Password

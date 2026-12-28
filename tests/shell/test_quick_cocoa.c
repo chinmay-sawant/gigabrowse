@@ -49,11 +49,11 @@ static void links(Win* w) {
     hand_over(first, 4);
     CHECK(w->tabs.n == tabs);
     links_start();
-    CHECK(w->tabs.n == tabs + 1);
+    CHECK(tabs == 1 && w->tabs.n == tabs);
     CHECK_STR(tab_url(win_tab(w)), S("https://early.example/a"));
     link_site_place(w, S("https://quick.example/"), LINK_QUICK, 0);
     hand_over(next, 2);
-    CHECK(app.wins.n == 2 && w->tabs.n == tabs + 2);
+    CHECK(app.wins.n == 2 && w->tabs.n == tabs + 1);
     CHECK_STR(tab_url(win_tab(w)), S("file:///tmp/none.html"));
     Win* q = app.wins.p[1];
     CHECK(q->quick && str_eq(tab_url(win_tab(q)), S("https://quick.example/")));

@@ -9,8 +9,8 @@
 #define CARD_KEEPER "GigaBrowse Cards"
 #define SYNC_KEEPER "GigaBrowse Sync"
 #define LOCK_KEEPER "GigaBrowse Locked Spaces"
+#define PHONE_KEEPER APP_NAME " Phones"
 
-SecretStandIn secret_stand_in = {.owner = true};
 static bool live;
 static SecKeychainRef other;
 
@@ -48,10 +48,11 @@ static CFStringRef text(const char* z) {
  */
 static const char* title(const char* name) {
     const SecretKind kind = secret_kind(name, NULL);
-    return kind == SECRET_CARDS   ? CARD_KEEPER
-           : kind == SECRET_SYNC  ? SYNC_KEEPER
-           : kind == SECRET_LOCKS ? LOCK_KEEPER
-                                  : KEEPER;
+    return kind == SECRET_CARDS    ? CARD_KEEPER
+           : kind == SECRET_SYNC   ? SYNC_KEEPER
+           : kind == SECRET_LOCKS  ? LOCK_KEEPER
+           : kind == SECRET_PHONES ? PHONE_KEEPER
+                                   : KEEPER;
 }
 
 /**
@@ -131,12 +132,8 @@ static SecretState fetch(CFMutableDictionaryRef d, Buf* out) {
  * @return (SecretState)
  */
 SecretState secret_read(const char* name, Buf* out) {
-    if (!live && !other) {
-        if (secret_stand_in.state != SECRET_OK)
-            return secret_stand_in.state;
-        buf_puts(out, buf_str(secret_stand_for(name)));
-        return out->n ? SECRET_OK : SECRET_NONE;
-    }
+    if (!live && !other)
+        return secret_stand_read(name, out);
     void* pool               = objc_autoreleasePoolPush();
     CFMutableDictionaryRef d = item(name);
     const SecretState s      = fetch(d, out);
@@ -152,13 +149,8 @@ SecretState secret_read(const char* name, Buf* out) {
  * @return (SecretState)
  */
 SecretState secret_write(const char* name, Str data) {
-    if (!live && !other) {
-        if (secret_stand_in.state == SECRET_OK) {
-            secret_free(secret_stand_for(name));
-            buf_puts(secret_stand_for(name), data);
-        }
-        return secret_stand_in.state;
-    }
+    if (!live && !other)
+        return secret_stand_write(name, data);
     void* pool               = objc_autoreleasePoolPush();
     CFMutableDictionaryRef d = item(name);
     CFDataRef bytes =
@@ -280,8 +272,8 @@ bool secret_copy(Str s) {
     static const char plain[]        = "public.utf8-plain-text";
     void* pool                       = objc_autoreleasePoolPush();
     id board                         = the_board();
-    id value                         = MSG(id, MSG(id, CLS("NSString"), "alloc"),
-                                           "initWithBytes:length:encoding:", (const void*)s.p, (unsigned long)s.n, 4ul);
+    id value = MSG(id, MSG(id, CLS("NSString"), "alloc"),
+                   "initWithBytes:length:encoding:", (const void*)s.p, (unsigned long)s.n, 4ul);
     if (!value) {
         objc_autoreleasePoolPop(pool);
         return false;
@@ -335,11 +327,8 @@ void secret_await(const volatile int* is) {
 bool secret_owner(const char* why) {
     enum { OWNER = 2, NO_PASSCODE = -5 };
 
-    if (!live) {
-        secret_stand_in.asked++;
-        snprintf(secret_stand_in.why, sizeof secret_stand_in.why, "%s", why);
-        return secret_stand_in.owner;
-    }
+    if (!live)
+        return secret_stand_ask(why);
     void* pool = objc_autoreleasePoolPush();
     dlopen("/System/Library/Frameworks/LocalAuthentication.framework/LocalAuthentication",
            RTLD_LAZY);

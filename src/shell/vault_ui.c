@@ -1,5 +1,6 @@
 #include "autofill.h"
 #include "otp.h"
+#include "phones.h"
 #include "passkey_ask.h"
 #include "window_priv.h"
 #include <math.h>
@@ -123,8 +124,10 @@ static bool list(LoginCard* c, const Tab* t, bool all) {
     enum { MANY = 200 };
 
     const Login* l[MANY];
-    const size_t n   = vault_serving(str_c(c->spot.origin), l, MANY);
-    const bool asked = all;
+    const size_t n        = vault_serving(str_c(c->spot.origin), l, MANY);
+    const bool asked      = all;
+    const PhoneItem* sent = c->spot.code ? phones_code(str_c(c->spot.origin), str_c(t->url)) : NULL;
+    c->phone              = sent ? sent->id : 0;
     c->n = c->more = 0;
     if (c->spot.code) {
         c->waits = c->others = false;
@@ -143,7 +146,7 @@ static bool list(LoginCard* c, const Tab* t, bool all) {
         else
             c->more++;
     }
-    return c->n || c->spot.fresh || c->nkeys || (c->waits && asked);
+    return c->n || c->phone || c->spot.fresh || c->nkeys || (c->waits && asked);
 }
 
 /**
@@ -156,6 +159,8 @@ static bool follow(Win* w, Tab* t) {
     LoginCard* c = w->login;
     LoginSpot s;
     bool there;
+    if (c->phone && !phones_item_by(c->phone))
+        return false;
     PG(there = page_login_at(t->page, &s));
     if (!there || s.barred || s.page != c->spot.page || s.doc != c->spot.doc ||
         s.at != c->spot.at || strcmp(s.origin, c->spot.origin))
@@ -279,7 +284,11 @@ static void look(Win* w, bool asked) {
     if (s.fresh)
         make_password(c);
     if (asked)
-        c->sel = c->nkeys ? LC_PASSKEY : s.fresh ? LC_MADE : c->n ? LC_ROW : LC_OTHER_KEY;
+        c->sel = c->phone   ? LC_PHONE
+                 : c->nkeys ? LC_PASSKEY
+                 : s.fresh  ? LC_MADE
+                 : c->n     ? LC_ROW
+                            : LC_OTHER_KEY;
 }
 
 /**
@@ -359,6 +368,30 @@ static LoginFilled fill_code(Win* w, Tab* t, const LoginSpot* s, Str key) {
     if (!w->closing)
         win_toast(w, did ? "One-time code filled" : NOTHING, 0);
     return did;
+}
+
+/**
+ * Fill the field with the one-time code that a phone has sent.
+ * @param w (Win*)
+ * @return (void)
+ */
+static void fill_sent_code(Win* w) {
+    const LoginSpot s  = w->login->spot;
+    const PhoneItem* i = phones_item_by(w->login->phone);
+    const int id       = w->login->phone;
+    Tab* t             = login_still(w, w->login->tab);
+    char code[PHONE_CODE + 1];
+    LoginFilled did = FILLED_NOTHING;
+    login_show(w, LOGIN_OFF);
+    if (!i || !t)
+        return;
+    memcpy(code, i->code, sizeof code);
+    PG(did = page_code_fill(t->page, &s, str_c(code)));
+    OPENSSL_cleanse(code, sizeof code);
+    if (did)
+        phones_item_done(id);
+    if (!w->closing)
+        win_toast(w, did ? "One-time code filled" : NOTHING, 0);
 }
 
 /**
@@ -475,10 +508,10 @@ void login_sent(void* ud, const LoginSent* s) {
         return;
     const bool goes_on = was && !s->http && !strcmp(was->sent.origin, s->origin) &&
                          wall_ms() - was->at < STEP_MS && was->sent.user.n;
-    LoginOffer* now = xcalloc(1, sizeof *now);
-    const Str user  = s->user.n || !goes_on ? s->user : was->sent.user;
-    now->sent       = *s;
-    now->at         = wall_ms();
+    LoginOffer* now    = xcalloc(1, sizeof *now);
+    const Str user     = s->user.n || !goes_on ? s->user : was->sent.user;
+    now->sent          = *s;
+    now->at            = wall_ms();
     buf_reserve(&now->text, user.n + s->pass.n + 1);
     buf_puts(&now->text, user);
     buf_puts(&now->text, s->pass);
@@ -652,6 +685,22 @@ static void choose_who(Win* w, LoginOffer* o) {
 }
 
 /**
+ * Sign in with a passkey of the list, or with another one.
+ * @param w (Win*)
+ * @param i (int)
+ * @return (void)
+ */
+static void press_passkey(Win* w, int i) {
+    const LoginCard* c = w->login;
+    u8 id[sizeof c->keys[0]];
+    const bool listed = i < c->nkeys;
+    if (listed)
+        memcpy(id, c->keys[i], sizeof id);
+    login_show(w, LOGIN_OFF);
+    passkey_use(w, listed ? str_n((char*)id, sizeof id) : S(""));
+}
+
+/**
  * Do what a control of the card is for, unless it came up or moved just now: then the click was
  * meant for the page.
  * @param w (Win*)
@@ -668,13 +717,11 @@ void login_press(Win* w, int control) {
         fill_press(w, control);
         return;
     }
-    if (control >= LC_PASSKEY && control <= LC_OTHER_KEY) {
-        u8 id[sizeof c->keys[0]];
-        const int i = control - LC_PASSKEY;
-        if (i < c->nkeys)
-            memcpy(id, c->keys[i], sizeof id);
-        login_show(w, LOGIN_OFF);
-        passkey_use(w, i < c->nkeys ? str_n((char*)id, sizeof id) : S(""));
+    if (control >= LC_PASSKEY) {
+        if (control == LC_PHONE)
+            fill_sent_code(w);
+        else
+            press_passkey(w, control - LC_PASSKEY);
         return;
     }
     if (control >= LC_ROW && control < LC_ROW + c->n)
@@ -718,6 +765,8 @@ void login_press(Win* w, int control) {
 static void step(Win* w, int by) {
     LoginCard* c = w->login;
     int there[LC__N], n = 0, at = by > 0 ? -1 : 0;
+    if (!rect_empty(c->item[LC_PHONE]))
+        there[n++] = LC_PHONE;
     for (int i = LC_PASSKEY; i <= LC_OTHER_KEY; i++)
         if (!rect_empty(c->item[i]))
             there[n++] = i;

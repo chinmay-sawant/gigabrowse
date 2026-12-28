@@ -324,8 +324,7 @@ void permits_free(Profile* p) {
  */
 Str permit_origin(Str url, Buf* out) {
     Url u;
-    if ((!str_starts(url, S("http://")) && !str_starts(url, S("https://"))) ||
-        !url_parse(url, NULL, &u))
+    if (!url_of_web(url) || !url_parse(url, NULL, &u))
         return S("");
     url_origin(&u, out);
     url_free(&u);
@@ -999,13 +998,11 @@ static void s_unnotify(void* ud, u32 id) {
  * @return (PermState)
  */
 static PermState s_permission(void* ud, Str origin, Permission what) {
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if (jar_open(t->jar) == ud && t->permits && t->permits->origin &&
-                str_eq(str_c(t->permits->origin), origin))
-                return h_permission(t, origin, what);
-        }
+    EACH_TAB(t) {
+        if (jar_open(t->jar) == ud && t->permits && t->permits->origin &&
+            str_eq(str_c(t->permits->origin), origin))
+            return h_permission(t, origin, what);
+    }
     int jar = 0;
     for (size_t i = 0; i < app.jars.n; i++)
         jar = app.jars.p[i].b == ud ? app.jars.p[i].id : jar;

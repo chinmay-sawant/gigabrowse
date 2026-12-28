@@ -55,10 +55,15 @@ typedef struct PWin {
     id last_equiv;
     f64 last_equiv_t;
     bool marked;
+    bool wants_code;
     NSRange_ marked_sel;
     f64 ticked, period;
     bool awake, silent;
 } PWin;
+
+extern id const NSTextContentTypeOneTimeCode;
+BOOL handoff_arrived(id self, SEL c, id app_, id activity, id restore);
+static void look_for_code(PWin* p);
 
 static bool running, launched, show_windows = true;
 static id ns_app, delegate;
@@ -624,6 +629,7 @@ static void tick(id self, SEL c, id link) {
         return;
     p->ticked = now_ms();
     beat(p);
+    look_for_code(p);
     if (link) {
         p->silent = false;
         frame_log.linked++;
@@ -678,11 +684,11 @@ int plat_user_waits(void) {
 
     typedef id (*Next)(id, SEL, unsigned long, id, id, BOOL);
     void* pool = objc_autoreleasePoolPush();
-    id e       = ((Next)objc_msgSend)(ns_app,
+    id e = ((Next)objc_msgSend)(ns_app,
                                 sel_registerName("nextEventMatchingMask:untilDate:inMode:dequeue:"),
                                 1UL << LEFT_DOWN | 1UL << KEY_PRESSED,
                                 MSG(id, CLS("NSDate"), "distantPast"), ns("cbrowser.look"), NO);
-    int waits  = e ? WAITS : WAITS_NOT;
+    int waits = e ? WAITS : WAITS_NOT;
     if (e && MSG(unsigned long, e, "type") == KEY_PRESSED && leaves(e))
         waits = WAITS_TO_LEAVE;
     objc_autoreleasePoolPop(pool);
@@ -1828,6 +1834,41 @@ static id attr_substring(id self, SEL c, NSRange_ r, NSRange_* actual) {
 static unsigned long char_index(id self, SEL c, CGPoint pt) { return NOT_FOUND; }
 
 /**
+ * Turn a rect of a window into one on the screen, as AppKit counts there.
+ * @param p (const PWin*)
+ * @param r (Rect)
+ * @return (CGRect)
+ */
+static CGRect on_screen(const PWin* p, Rect r) {
+    return MSG_RECT(p->window,
+                    "convertRectToScreen:", CGRectMake(r.x, p->w->h - r.y - r.h, r.w, r.h));
+}
+
+/**
+ * NSTextInputClient: return where the selection is on the screen: at the caret.
+ * @param self (id)
+ * @param c (SEL)
+ * @return (CGRect)
+ */
+static CGRect selected_rect(id self, SEL c) {
+    const PWin* p = pw_of(self);
+    return p && p->w ? on_screen(p, win_caret_rect(p->w)) : CGRectZero;
+}
+
+/**
+ * NSTextInputClient: return the part of the screen that shows what is written in.
+ * @param self (id)
+ * @param c (SEL)
+ * @return (CGRect)
+ */
+static CGRect writing_rect(id self, SEL c) {
+    const PWin* p = pw_of(self);
+    if (!p || !p->w)
+        return CGRectZero;
+    return on_screen(p, win_field(p->w) ? (Rect){0, 0, p->w->w, p->w->h} : p->w->g.page);
+}
+
+/**
  * NSTextInputClient: return the caret on the screen, where input methods open their window.
  * @param self (id)
  * @param c (SEL)
@@ -1841,9 +1882,7 @@ static CGRect first_rect(id self, SEL c, NSRange_ r, NSRange_* actual) {
         return CGRectZero;
     if (actual)
         *actual = r;
-    Rect q = win_caret_rect(p->w);
-    return MSG_RECT(p->window,
-                    "convertRectToScreen:", CGRectMake(q.x, p->w->h - q.y - q.h, q.w, q.h));
+    return selected_rect(self, c);
 }
 
 /**
@@ -1865,6 +1904,52 @@ static void do_command(id self, SEL c, SEL cmd) {
     win_edit(p->w, z);
     free(z);
     plat_wake();
+}
+
+/**
+ * Tell whether the user writes in a field of a page that takes a one-time code.
+ * @param p (const PWin*)
+ * @return (bool)
+ */
+static bool writes_code(const PWin* p) {
+    const Tab* t =
+        p && p->w && !win_field(p->w) && p->w->focus == FOCUS_PAGE ? win_tab(p->w) : NULL;
+    return t && t->page && !app.in_page && !t->reader && !t->print && page_writes_code(t->page);
+}
+
+/**
+ * NSTextContent: say that a one-time code is wanted, so that macOS offers it.
+ * @param self (id)
+ * @param c (SEL)
+ * @return (id) NULL: nothing of the kind
+ */
+static id content_type(id self, SEL c) {
+    return writes_code(pw_of(self)) ? NSTextContentTypeOneTimeCode : NULL;
+}
+
+/**
+ * NSTextContent: do nothing, as the page alone says what a field is for.
+ * @param self (id)
+ * @param c (SEL)
+ * @param type (id)
+ * @return (void)
+ */
+static void keep_content_type(id self, SEL c, id type) {}
+
+/**
+ * Have macOS look again at what the text input is about when a field for a code gets the focus.
+ * @param p (PWin*)
+ * @return (void)
+ */
+static void look_for_code(PWin* p) {
+    const bool now = writes_code(p);
+    if (now == p->wants_code)
+        return;
+    p->wants_code = now;
+    id input      = MSG(id, p->view, "inputContext");
+    if (input && MSG(BOOL, input,
+                     "respondsToSelector:", sel_registerName("textInputClientDidUpdateSelection")))
+        MSG(void, input, "textInputClientDidUpdateSelection");
 }
 
 /**
@@ -2248,8 +2333,8 @@ void plat_window_open(Win* w, const Rect* frame) {
         r.origin.y -= k;
     }
     unsigned long mask = 1UL | 2 | 4 | 8 | 1UL << 15 | (w->quick ? QUICK_MASK : 0);
-    p->window          = MSG(id, MSG(id, CLS(w->quick ? "NSPanel" : "NSWindow"), "alloc"),
-                             "initWithContentRect:styleMask:backing:defer:", r, mask, 2UL, (BOOL)NO);
+    p->window = MSG(id, MSG(id, CLS(w->quick ? "NSPanel" : "NSWindow"), "alloc"),
+                    "initWithContentRect:styleMask:backing:defer:", r, mask, 2UL, (BOOL)NO);
     MSG(void, p->window, "setReleasedWhenClosed:", (BOOL)NO);
     MSG(void, p->window, "setTitlebarAppearsTransparent:", (BOOL)YES);
     MSG(void, p->window, "setTitleVisibility:", 1L);
@@ -3106,7 +3191,8 @@ static const MI m_file[] = {{"New Tab", "t", CM_, CMD_NEW_TAB, 0},
                             {"Extensions", "", 0, CMD_EXTENSIONS, 0},
                             {0},
                             {"Take Picture of Page\xE2\x80\xA6", "", 0, CMD_PICTURE, 0},
-                            {"Share\xE2\x80\xA6", "", 0, CMD_SHARE, 0}};
+                            {"Share\xE2\x80\xA6", "", 0, CMD_SHARE, 0},
+                            {"Send Page to Phone", "", 0, CMD_PHONE_SEND, 0}};
 static const MI m_edit[] = {{"Undo", "z", CM_, 0, "undo:"},
                             {"Redo", "z", CM_ | SH_, 0, "redo:"},
                             {0},
@@ -3190,6 +3276,7 @@ static const MI m_hist[] = {{"Back", "[", CM_, CMD_BACK, 0},
                             {"Archive of Closed Tabs", "", 0, CMD_ARCHIVE, 0},
                             {"Backups of Your Tabs", "", 0, CMD_BACKUPS, 0},
                             {"Sync With Your Other Devices", "", 0, CMD_SYNC, 0},
+                            {"Connect a Phone", "", 0, CMD_PHONE, 0},
                             {"Clear History\xE2\x80\xA6", "", 0, CMD_CLEAR_HISTORY, 0},
                             {"Clear Sign-ins of This Space\xE2\x80\xA6", "", 0, CMD_CLEAR_SPACE, 0},
                             {0}};
@@ -4562,7 +4649,11 @@ static void add_text_methods(Class v) {
       "@@:" RANGE_ "^" RANGE_);
     M(v, "characterIndexForPoint:", char_index, "Q@:{CGPoint=dd}");
     M(v, "firstRectForCharacterRange:actualRange:", first_rect, RECT_ "@:" RANGE_ "^" RANGE_);
+    M(v, "unionRectInVisibleSelectedRange", selected_rect, RECT_ "@:");
+    M(v, "documentVisibleRect", writing_rect, RECT_ "@:");
     M(v, "doCommandBySelector:", do_command, "v@::");
+    M(v, "contentType", content_type, "@@:");
+    M(v, "setContentType:", keep_content_type, "v@:@");
 }
 
 /**
@@ -4594,8 +4685,8 @@ static void add_action_methods(Class v) {
 static void make_view_class(void) {
     Class v = objc_allocateClassPair((Class)CLS("NSView"), "CBView", 0);
     class_addIvar(v, "cb", sizeof(void*), 3, "^v");
-    static const char* const protos[] = {"NSTextInputClient", "NSDraggingDestination",
-                                         "NSDraggingSource"};
+    static const char* const protos[] = {"NSTextInputClient", "NSTextContent",
+                                         "NSDraggingDestination", "NSDraggingSource"};
     for (size_t i = 0; i < ARRAY_LEN(protos); i++) {
         Protocol* p = objc_getProtocol(protos[i]);
         if (p)
@@ -4678,6 +4769,7 @@ static void make_delegate_class(void) {
         M(d, notes[i], win_note, "v@:@");
     M(d, "applicationDidFinishLaunching:", did_launch, "v@:@");
     M(d, "application:openURLs:", open_urls, "v@:@@");
+    M(d, "application:continueUserActivity:restorationHandler:", handoff_arrived, "B@:@@@?");
     M(d, "applicationShouldHandleReopen:hasVisibleWindows:", reopen, "B@:@B");
     M(d, "windowShouldClose:", should_close, "B@:@");
     M(d, "applicationShouldTerminate:", should_quit, "Q@:@");
@@ -4764,8 +4856,10 @@ int plat_run(void) {
     headstart_begin();
     plat_media_init();
     media_set_silent(drive_file != NULL);
-    if (!drive_file)
+    if (!drive_file) {
         plat_playing_init();
+        plat_handoff_init();
+    }
     plat_start();
     MSG(BOOL, ns_app, "setActivationPolicy:", drive_file ? 1L : 0L);
     MSG(void, ns_app, "run");

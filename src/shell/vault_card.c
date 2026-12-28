@@ -1,5 +1,6 @@
 #include "autofill.h"
 #include "passkey_ask.h"
+#include "phones.h"
 #include "kit.h"
 #include <stdio.h>
 
@@ -37,7 +38,7 @@ static void layout_pick(Win* w, LoginCard* c) {
     const f32 bw  = MIN(CLAMP(at.w, PICK_W, PICK_W_MOST), page.w - 12);
     const f32 top = page.y + at.y, low = top + at.h, base = HEAD_H + FOOT_H + PAD + 3;
     const f32 room  = MAX(page.y + page.h - 6 - low - 4, top - 4 - page.y);
-    const f32 above = (c->spot.fresh ? MADE_H : 0) + (f32)(c->nkeys + c->waits) * ROW_H;
+    const f32 above = (c->spot.fresh || c->phone ? MADE_H : 0) + (f32)(c->nkeys + c->waits) * ROW_H;
     c->rows         = c->n;
     while (c->rows > 1 && base + above + (f32)c->rows * ROW_H > room)
         c->rows--;
@@ -53,7 +54,10 @@ static void layout_pick(Win* w, LoginCard* c) {
     y = c->box.y + HEAD_H;
     for (int i = 0; i < c->nkeys + c->waits; i++, y += ROW_H)
         c->item[i < c->nkeys ? LC_PASSKEY + i : LC_OTHER_KEY] = (Rect){x, y, rw, ROW_H - 2};
-    if (c->spot.fresh) {
+    if (c->phone) {
+        c->item[LC_PHONE] = (Rect){x, y, rw, MADE_H - 2};
+        y += MADE_H;
+    } else if (c->spot.fresh) {
         c->item[LC_MADE] = (Rect){x, y, rw, MADE_H - 2};
         y += MADE_H;
     }
@@ -232,6 +236,47 @@ static Str offered(const LoginOffer* o) {
 }
 
 /**
+ * Append who has sent a code, and over which phone.
+ * @param t (const PhoneItem*)
+ * @param out (Buf*)
+ * @return (void)
+ */
+static void sent_by(const PhoneItem* t, Buf* out) {
+    if (*t->from)
+        buf_printf(out, "%s, ", t->from);
+    phones_put_name(t->phone, out);
+}
+
+/**
+ * Append what assistive technology calls the row with a code that a phone has sent.
+ * @param c (const LoginCard*)
+ * @param out (Buf*)
+ * @return (void)
+ */
+static void code_name(const LoginCard* c, Buf* out) {
+    const PhoneItem* t = phones_item_by(c->phone);
+    buf_puts(out, tr_text(S("Fill the code from ")));
+    if (t)
+        sent_by(t, out);
+}
+
+/**
+ * Append the question whether to keep a password.
+ * @param o (const LoginOffer*)
+ * @param out (Buf*)
+ * @return (void)
+ */
+static void offer_name(const LoginOffer* o, Buf* out) {
+    buf_puts(out, o->from    ? tr_text(S("Move the password of "))
+                  : o->known ? tr_text(S("Update the password of "))
+                             : tr_text(S("Save the password of ")));
+    buf_puts(out, offered(o));
+    buf_puts(out, o->from ? tr_text(S(" to the encrypted site of ")) : tr_text(S(" for ")));
+    vault_origin_shown(str_c(o->sent.origin), out);
+    buf_putc(out, '?');
+}
+
+/**
  * Append what assistive technology calls a control of the card, or all that the card says.
  * @param w (const Win*)
  * @param i (int) a LoginControl
@@ -243,8 +288,11 @@ void login_name(const Win* w, int i, Buf* out) {
     const LoginOffer* o = login_offer(w);
     if (!c)
         return;
-    if (c->mode >= LOGIN_FILL) {
-        fill_name(w, i, out);
+    if (c->mode >= LOGIN_FILL || i == LC_PHONE) {
+        if (i == LC_PHONE)
+            code_name(c, out);
+        else
+            fill_name(w, i, out);
         return;
     }
     if (i >= LC_ROW && i < LC_ROW + c->n) {
@@ -266,15 +314,9 @@ void login_name(const Win* w, int i, Buf* out) {
     else if (o && i == LC_WHO) {
         buf_puts(out, tr_text(S("Account: ")));
         buf_puts(out, offered(o));
-    } else if (o && i == LC_NONE) {
-        buf_puts(out, o->from    ? tr_text(S("Move the password of "))
-                      : o->known ? tr_text(S("Update the password of "))
-                                 : tr_text(S("Save the password of ")));
-        buf_puts(out, offered(o));
-        buf_puts(out, o->from ? tr_text(S(" to the encrypted site of ")) : tr_text(S(" for ")));
-        vault_origin_shown(str_c(o->sent.origin), out);
-        buf_putc(out, '?');
-    } else if (o && i < LC__N && buttons[i])
+    } else if (o && i == LC_NONE)
+        offer_name(o, out);
+    else if (o && i < LC__N && buttons[i])
         buf_puts(out, str_c(i == LC_SAVE ? yes_label(o) : buttons[i]));
 }
 
@@ -326,6 +368,29 @@ static void paint_keys(Win* w, Canvas* c, const Theme* t) {
 }
 
 /**
+ * Draw the code that a phone has sent, with who sent it.
+ * @param w (Win*)
+ * @param c (Canvas*)
+ * @param t (const Theme*)
+ * @return (void)
+ */
+static void paint_phone(Win* w, Canvas* c, const Theme* t) {
+    const PhoneItem* sent = phones_item_by(w->login->phone);
+    const Rect r          = w->login->item[LC_PHONE];
+    Color dim;
+    Buf b = {0};
+    if (!sent || rect_empty(r))
+        return;
+    const Color ink = ground(w, c, t, LC_PHONE, &dim);
+    ui_icon(c, IC_KEY, r.x + 18, r.y + r.h / 2, 16, w->login->sel == LC_PHONE ? ink : t->link);
+    const Rect line = {r.x + 36, r.y + 6, r.w - 44, 18};
+    ui_text(c, line, str_c(sent->code), T_TAB_ON, ink, TX_FADE);
+    sent_by(sent, &b);
+    ui_text(c, (Rect){line.x, line.y + 18, line.w, 17}, buf_str(&b), T_SMALL, dim, TX_FADE);
+    buf_free(&b);
+}
+
+/**
  * Draw the accounts, and the password that was made.
  * @param w (Win*)
  * @param c (Canvas*)
@@ -345,7 +410,8 @@ static void paint_pick(Win* w, Canvas* c, const Theme* t) {
             T_SMALL, t->dim, TX_FADE);
     buf_free(&b);
     paint_keys(w, c, t);
-    if (k->spot.fresh) {
+    paint_phone(w, c, t);
+    if (k->spot.fresh && !k->phone) {
         const Rect r    = k->item[LC_MADE];
         const Color ink = ground(w, c, t, LC_MADE, &dim);
         ui_icon(c, IC_KEY, r.x + 18, r.y + r.h / 2, 16, k->sel == LC_MADE ? ink : t->link);

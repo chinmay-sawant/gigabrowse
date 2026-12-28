@@ -60,8 +60,7 @@ static void sets_free(Sets* l) {
  * @return (const char*)
  */
 static const char* store_name(char* out, size_t cap) {
-    snprintf(out, cap, "cards %s", owner && owner->dir ? owner->dir : "in memory");
-    return out;
+    return secret_named(SECRET_CARDS, owner ? owner->dir : NULL, out, cap);
 }
 
 /**

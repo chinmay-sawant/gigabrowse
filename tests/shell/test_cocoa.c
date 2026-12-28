@@ -86,10 +86,10 @@ static void page_keys(Win* w) {
 static void release(Win* w, int vk, const char* chars) {
     PWin* p = w->plat;
     id e    = ((id (*)(id, SEL, unsigned long, CGPoint, unsigned long, f64, long, id, id, id, BOOL,
-                    unsigned short))objc_msgSend)(
+                       unsigned short))objc_msgSend)(
         CLS("NSEvent"),
         sel_registerName("keyEventWithType:location:modifierFlags:timestamp:windowNumber:context:"
-                               "characters:charactersIgnoringModifiers:isARepeat:keyCode:"),
+                         "characters:charactersIgnoringModifiers:isARepeat:keyCode:"),
         vk == 59 ? 12UL : 11UL, CGPointZero, 0, now_ms() / 1000,
         MSG(long, p->window, "windowNumber"), NULL, ns(chars), ns(chars), NO, (unsigned short)vk);
     MSG(void, p->view, vk == 59 ? "flagsChanged:" : "keyUp:", e);
@@ -625,6 +625,50 @@ static void split_video(Win* w) {
 }
 
 /**
+ * A page that another device hands over opens like a link; what macOS is told about text fields.
+ * @param w (Win*)
+ * @return (void)
+ */
+static void from_phone(Win* w) {
+    static const struct {
+        const char *kind, *url;
+        bool opens;
+    } of[] = {{"NSUserActivityTypeBrowsingWeb", "https://phone.test/page", true},
+              {"NSUserActivityTypeBrowsingWeb", NULL, false},
+              {"com.example.notes", "https://phone.test/other", false}};
+
+    links_start();
+    for (size_t i = 0; i < ARRAY_LEN(of); i++) {
+        const size_t n = w->tabs.n;
+        id a           = MSG(id, MSG(id, CLS("NSUserActivity"), "alloc"),
+                             "initWithActivityType:", ns(of[i].kind));
+        if (of[i].url)
+            MSG(void, a, "setWebpageURL:", MSG(id, CLS("NSURL"), "URLWithString:", ns(of[i].url)));
+        CHECK(MSG(BOOL, delegate, "application:continueUserActivity:restorationHandler:", ns_app, a,
+                  (id)NULL) == of[i].opens);
+        CHECK(w->tabs.n == n + of[i].opens);
+        if (of[i].opens)
+            CHECK_STR(str_c(win_tab(w)->url), str_c(of[i].url));
+        MSG(void, a, "release");
+    }
+    id view = ((PWin*)w->plat)->view;
+    CHECK(MSG(BOOL, view, "conformsToProtocol:", (id)objc_getProtocol("NSTextInputClient")));
+    fake.code = false;
+    win_focus(w, FOCUS_PAGE);
+    CHECK(!MSG(id, view, "contentType"));
+    fake.code = true;
+    CHECK(MSG(id, view, "contentType") == NSTextContentTypeOneTimeCode);
+    look_for_code(w->plat);
+    CHECK(((PWin*)w->plat)->wants_code);
+    CHECK(MSG_RECT(view, "documentVisibleRect").size.width > 100);
+    CHECK(MSG_RECT(view, "unionRectInVisibleSelectedRange").size.height > 0);
+    win_focus(w, FOCUS_ADDR);
+    CHECK(!MSG(id, view, "contentType"));
+    fake.code = false;
+    win_focus(w, FOCUS_PAGE);
+}
+
+/**
  * Test the AppKit layer with hidden windows and the fake engine.
  * @return (int)
  */
@@ -652,6 +696,7 @@ int main(void) {
     bar_key(w);
     drops(w);
     split_video(w);
+    from_phone(w);
     private_windows(w);
     theme_and_windows(w);
     hid_run(50);

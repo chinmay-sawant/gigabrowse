@@ -1,7 +1,6 @@
 #include "vault.h"
 #include <stdio.h>
 
-SecretStandIn secret_stand_in = {.owner = true};
 static bool live;
 
 /**
@@ -31,10 +30,7 @@ bool secret_proves(void) { return !live; }
 SecretState secret_read(const char* name, Buf* out) {
     if (live)
         return SECRET_NO_STORE;
-    if (secret_stand_in.state != SECRET_OK)
-        return secret_stand_in.state;
-    buf_puts(out, buf_str(secret_stand_for(name)));
-    return out->n ? SECRET_OK : SECRET_NONE;
+    return secret_stand_read(name, out);
 }
 
 /**
@@ -46,11 +42,7 @@ SecretState secret_read(const char* name, Buf* out) {
 SecretState secret_write(const char* name, Str data) {
     if (live)
         return SECRET_NO_STORE;
-    if (secret_stand_in.state == SECRET_OK) {
-        secret_free(secret_stand_for(name));
-        buf_puts(secret_stand_for(name), data);
-    }
-    return secret_stand_in.state;
+    return secret_stand_write(name, data);
 }
 
 /**
@@ -87,9 +79,7 @@ bool secret_copy(Str s) {
 bool secret_owner(const char* why) {
     if (live)
         return false;
-    secret_stand_in.asked++;
-    snprintf(secret_stand_in.why, sizeof secret_stand_in.why, "%s", why);
-    return secret_stand_in.owner;
+    return secret_stand_ask(why);
 }
 
 /**

@@ -38,7 +38,6 @@ static const GUID iid_hello        = {0xaf4f3f91,
                   iid_async_info   = {
                       0x00000036, 0x0000, 0x0000, {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
 
-SecretStandIn secret_stand_in = {.owner = true};
 static bool live;
 static char* other;
 static void (*on_lock)(void);
@@ -68,8 +67,8 @@ bool secret_proves(void) { return true; }
  * @return (void)
  */
 static void file_of(const char* name, Buf* out) {
-    static const char* const files[SECRET__N] = {FILE_NAME, "Cards", "Passkeys", "Sync Key",
-                                                 "Lock Key"};
+    static const char* const files[SECRET__N] = {FILE_NAME,  "Cards",    "Passkeys",
+                                                 "Sync Key", "Lock Key", "Phones"};
     if (other)
         buf_printf(out, "%s.%s", other, name);
     else {
@@ -87,12 +86,8 @@ static void file_of(const char* name, Buf* out) {
  * @return (SecretState)
  */
 SecretState secret_read(const char* name, Buf* out) {
-    if (!live && !other) {
-        if (secret_stand_in.state != SECRET_OK)
-            return secret_stand_in.state;
-        buf_puts(out, buf_str(secret_stand_for(name)));
-        return out->n ? SECRET_OK : SECRET_NONE;
-    }
+    if (!live && !other)
+        return secret_stand_read(name, out);
     Buf path = {0}, file = {0};
     file_of(name, &path);
     SecretState s = file_read(path.p, &file) ? SECRET_OK
@@ -122,13 +117,8 @@ SecretState secret_read(const char* name, Buf* out) {
  * @return (SecretState)
  */
 SecretState secret_write(const char* name, Str data) {
-    if (!live && !other) {
-        if (secret_stand_in.state == SECRET_OK) {
-            secret_free(secret_stand_for(name));
-            buf_puts(secret_stand_for(name), data);
-        }
-        return secret_stand_in.state;
-    }
+    if (!live && !other)
+        return secret_stand_write(name, data);
     Buf path     = {0};
     DATA_BLOB in = {(DWORD)data.n, (BYTE*)data.p}, sealed = {0};
     file_of(name, &path);
@@ -448,11 +438,8 @@ static bool ask_password(HWND us, const WCHAR* why) {
  * @return (bool) false also where nothing can be asked for
  */
 bool secret_owner(const char* why) {
-    if (!live) {
-        secret_stand_in.asked++;
-        snprintf(secret_stand_in.why, sizeof secret_stand_in.why, "%s", why);
-        return secret_stand_in.owner;
-    }
+    if (!live)
+        return secret_stand_ask(why);
     Buf b = {0};
     buf_printf(&b, APP_NAME " is trying to %s.", why);
     WCHAR* text = xcalloc(utf8_to_utf16_len(buf_str(&b)) + 1, sizeof *text);

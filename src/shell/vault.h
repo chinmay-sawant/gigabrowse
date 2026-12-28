@@ -9,6 +9,7 @@ typedef struct SecretStandIn {
     Buf keys;
     Buf sync;
     Buf locks;
+    Buf phones;
     Buf others;
     SecretState state;
     bool owner;
@@ -25,16 +26,24 @@ typedef enum {
     SECRET_PASSKEYS,
     SECRET_SYNC,
     SECRET_LOCKS,
+    SECRET_PHONES,
     SECRET__N
 } SecretKind;
 
 SecretKind secret_kind(const char* name, const char** folder);
 Buf* secret_stand_for(const char* name);
+SecretState secret_stand_read(const char* name, Buf* out);
+SecretState secret_stand_write(const char* name, Str data);
+bool secret_stand_ask(const char* why);
 void secrets_go_live(void);
 bool secrets_live(void);
 SecretState secret_read(const char* name, Buf* out);
 SecretState secret_write(const char* name, Str data);
 bool secret_drop(const char* name);
+SecretState secret_file_read(const char* name, Buf* out);
+SecretState secret_file_write(const char* name, Str data);
+typedef bool SecretSeal(bool open, Str in, Buf* out);
+extern SecretSeal* secret_seal;
 const char* secret_named(SecretKind kind, const char* folder, char* out, size_t cap);
 bool secret_shares(void);
 SecretState secret_of_app(const char* service, const char* account, Buf* out);
@@ -164,6 +173,7 @@ typedef enum {
     LC_NEVER,
     LC_PASSKEY,
     LC_OTHER_KEY = LC_PASSKEY + PASSKEY_MAX,
+    LC_PHONE,
     LC__N
 } LoginControl;
 
@@ -176,6 +186,7 @@ typedef struct LoginCard {
     int n, more;
     u8 keys[PASSKEY_MAX][32];
     int nkeys;
+    int phone;
     bool waits, others;
     bool fills;
     int rows;
