@@ -1,10 +1,12 @@
 #include "internal.h"
+#include "simd.h"
 
 enum {
     TICK       = 1 << 20,
     MAX_TICKS  = 1 << 11,
     MAX_STACK  = 32 << 20,
     KEEP_STACK = 16 << 10,
+    SHORT_RUN  = 12,
 };
 
 enum {
@@ -80,6 +82,20 @@ static bool rset_high(const RSet* s, u32 c) {
  */
 static inline bool rset_has(const RSet* s, u32 c) {
     return c < 256 ? s->lat[c >> 5] >> (c & 31) & 1 : rset_high(s, c);
+}
+
+/**
+ * Mark the bytes that a set contains.
+ * @param s (const RSet*)
+ * @param v (U8x16)
+ * @return (U8x16) 255 or 0
+ */
+static inline U8x16 rset_bytes(const RSet* s, U8x16 v) {
+    const U8x16 bit = {1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128};
+    U8x16 low = simd_load(s->lat), high = simd_load(s->lat + 4), at = v >> 3 & simd_all(15);
+    U8x16 upper = (U8x16)(v >= simd_all(128));
+    U8x16 row   = (simd_lookup(low, at) & ~upper) | (simd_lookup(high, at) & upper);
+    return (U8x16)((row & simd_lookup(bit, v & simd_all(7))) != simd_all(0));
 }
 
 /**

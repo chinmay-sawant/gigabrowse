@@ -579,7 +579,7 @@ static void fuzz(void) {
         size_t np = utf8_to_utf16(buf_str(&p), up), n = utf8_to_utf16(buf_str(&s), us);
         int flags = (int)rnd(2) * RE_ICASE | (int)rnd(2) * RE_MULTILINE | (int)rnd(2) * RE_DOTALL |
                     (rnd(4) ? 0 : RE_STICKY);
-        u32 mode = rnd(3);
+        u32 mode  = rnd(3);
         flags |= mode == 1 ? RE_UNICODE : mode == 2 ? RE_SETS : 0;
         run_case(up, np, flags, us, n, rnd((u32)n + 2), &out);
         compiled += out.p[0] != 'E';
@@ -589,6 +589,94 @@ static void fuzz(void) {
         buf_free(&out);
     }
     CHECK(compiled > ran / 50);
+}
+
+/**
+ * Compare a search with one that starts the matcher at every place, for text of many lengths.
+ * @param pat (const char*)
+ * @param flags (int)
+ * @param wide (bool) the text has characters above Latin-1
+ * @return (void)
+ */
+static void check_search(const char* pat, int flags, bool wide) {
+    static const u16 bank[] = {'0', '1', '2', '3', '4',  '5',  '6',   '7',    '8',    '9',
+                               '-', '-', ' ', '@', '.',  ';',  '"',   '\'',   'a',    'A',
+                               'b', 'Z', 'z', '_', 0xE9, 0xFF, 0x100, 0x4E2D, 0xD83D, 0xDE00};
+    const char* err;
+    Regexp *re = compile(pat, flags, &err), *plain = compile(pat, flags, &err);
+    CHECK(re && plain);
+    plain->nheads = plain->nprefix = 0;
+    plain->run                     = NULL;
+    plain->has_first               = false;
+    for (u32 n = 0; n < 90; n++) {
+        u16* s = xmalloc(n * 2 + !n);
+        u8* s8 = xmalloc(n + !n);
+        u32 of = 1 + rnd(ARRAY_LEN(bank)), few = wide ? of : MIN(of, 26);
+        for (u32 i = 0; i < n; i++)
+            s[i] = bank[rnd(4) ? rnd(few) : few - 1];
+        for (u32 i = 0; i < n; i++)
+            s8[i] = (u8)s[i];
+        for (u32 start = 0; start <= n; start += 1 + rnd(9)) {
+            i32 a[8], b[8];
+            int found = re_exec(re, s, 2, n, start, a, NULL, NULL);
+            CHECK(found == re_exec(plain, s, 2, n, start, b, NULL, NULL));
+            CHECK(!memcmp(a, b, 2 * re->ncaps * sizeof *a));
+            if (wide)
+                continue;
+            CHECK(found == re_exec(re, s8, 1, n, start, b, NULL, NULL));
+            CHECK(!memcmp(a, b, 2 * re->ncaps * sizeof *a));
+        }
+        free(s);
+        free(s8);
+    }
+    re_free(re);
+    re_free(plain);
+}
+
+/**
+ * Check that what the search passes over could not have matched, and runs of a set against the same
+ * set taken one by one.
+ * @return (void)
+ */
+static void test_search(void) {
+    static const char* const patterns[] = {
+        "(\\d{4})-(\\d\\d)",
+        "[\\w.]+@[\\w.]+\\b",
+        "([0-9]+)-",
+        "\\w+(?=;)",
+        "[^\"]\"([^\"]*)\"",
+        "[a-z]b\\d*",
+        "\\b\\w\\w-",
+        "[^0-9]{3}\\d",
+        "(?:\\d-){2}",
+        "(\\w+)\\1",
+        "\\w{2,}?-",
+        "[\\u0100-\\uffff]\\d",
+        "[^\\u4e2d]+\\u4e2d",
+        "\\s*;",
+        "[A-Z\\xff]+[a-z]",
+        "(?<=-)\\d+$",
+        "[^a]+",
+        "[\\d\\u4e2d]+a",
+        "\\d\\d|--",
+        "[@-Z]..",
+    };
+    for (size_t i = 0; i < ARRAY_LEN(patterns); i++)
+        for (int k = 0; k < 40; k++)
+            check_search(patterns[i], k % 5 == 4 ? RE_ICASE : k % 5 == 3 ? RE_UNICODE : 0, k & 1);
+    const char* err;
+    Regexp *run   = compile("[^\\d\\u4e2d]*", 0, &err),
+           *plain = compile("(?:(?:[^\\d\\u4e2d])|(?!))*", 0, &err);
+    for (u32 n = 0; n < 200; n++) {
+        u16 s[200];
+        i32 a[2], b[2];
+        for (u32 i = 0; i < n; i++)
+            s[i] = rnd(50) ? u"ab \u00ff\u0101\u4e2e"[rnd(6)] : u"7\u4e2d"[rnd(2)];
+        CHECK(re_exec(run, s, 2, n, 0, a, NULL, NULL) == 1 &&
+              re_exec(plain, s, 2, n, 0, b, NULL, NULL) == 1 && a[1] == b[1]);
+    }
+    re_free(run);
+    re_free(plain);
 }
 
 /**
@@ -605,6 +693,7 @@ int main(int argc, char** argv) {
     test_api();
     test_canon();
     test_limits();
+    test_search();
     fuzz();
     TEST_DONE();
 }

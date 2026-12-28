@@ -140,6 +140,8 @@ typedef struct RSet {
     bool all;
 } RSet;
 
+void re_plan_search(Regexp* re, bool refers);
+
 enum Op {
     OP_FAIL,
     OP_MATCH,
@@ -179,6 +181,8 @@ enum Op {
 
 enum { REF_ICASE = 1, REF_UNICODE = 2, REF_BACK = 4 };
 
+enum { MAX_HEADS = 3 };
+
 struct Regexp {
     int flags;
     u32 ncaps, nregs;
@@ -198,6 +202,10 @@ struct Regexp {
     u8* first_map;
     u16 prefix[16];
     u32 nprefix;
+    u8 nheads, head_at[MAX_HEADS], head_all, head_high;
+    u8 head_map[256], head_low[16], head_top[16];
+    u32 least;
+    const RSet* run;
     u32* stack;
     size_t stack_cap;
     i32* regs;

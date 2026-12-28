@@ -12,9 +12,34 @@ static inline u32 FN(prev_cp)(const CH* s, i32* p) {
     return c;
 }
 
+static inline U8x16 FN(load_units)(const CH* s) {
+#if WIDE
+    U16x8 v[2];
+    memcpy(v, s, sizeof v);
+    return simd_narrow(v[0], v[1]) | simd_narrow((U16x8)(v[0] > 255), (U16x8)(v[1] > 255));
+#else
+    return simd_load(s);
+#endif
+}
+
 static inline i32 FN(scan_set)(const RSet* set, const CH* s, i32 p, i32 lim) {
     if (set->all)
         return lim;
+    if (lim - p > SHORT_RUN) {
+        for (i32 end = p + SHORT_RUN; p < end; p++)
+            if (!rset_has(set, s[p]))
+                return p;
+        while (lim - p >= 16) {
+            U8x16 v = FN(load_units)(s + p), out = ~rset_bytes(set, v);
+            if (WIDE)
+                out |= simd_is(v, 255);
+            unsigned n = simd_first(out);
+            p += (i32)n;
+            if (n < 16 && !rset_has(set, s[p]))
+                return p;
+            p += n < 16;
+        }
+    }
     while (p < lim && rset_has(set, s[p]))
         p++;
     return p;
@@ -510,6 +535,35 @@ static i32 FN(find_unit)(const CH* s, i32 p, i32 n, u16 c) {
 #endif
 }
 
+static inline bool FN(heads_fit)(const Regexp* re, const CH* s, i32 p) {
+    u8 bits = re->head_all;
+    for (u32 k = 0; k < re->nheads; k++) {
+        u32 u = s[p + re->head_at[k]];
+        bits &= (u8)((WIDE && u > 255 ? re->head_high : re->head_map[u]) | ~(1u << k));
+    }
+    return bits == re->head_all;
+}
+
+static i32 FN(find_heads)(const Regexp* re, const CH* s, i32 n, i32 p) {
+    const i32 last  = n - (i32)re->least;
+    const U8x16 low = simd_load(re->head_low), top = simd_load(re->head_top);
+    for (; last - p >= 15; p += 16) {
+        U8x16 miss = {0};
+        for (u32 k = 0; k < re->nheads; k++) {
+            U8x16 v = FN(load_units)(s + p + re->head_at[k]);
+            U8x16 m = simd_lookup(low, v & simd_all(15)) & simd_lookup(top, v >> 4);
+            miss |= (U8x16)((m & simd_all((u8)(1 << k))) == simd_all(0));
+        }
+        for (unsigned i; (i = simd_first(~miss)) < 16; miss[i] = 255)
+            if (FN(heads_fit)(re, s, p + (i32)i))
+                return p + (i32)i;
+    }
+    for (; p <= last; p++)
+        if (FN(heads_fit)(re, s, p))
+            return p;
+    return -1;
+}
+
 static i32 FN(candidate)(const Regexp* re, const CH* s, i32 n, i32 p) {
     if (re->nprefix) {
         u32 len = re->nprefix;
@@ -524,6 +578,8 @@ static i32 FN(candidate)(const Regexp* re, const CH* s, i32 n, i32 p) {
                 return p;
         }
     }
+    if (re->nheads)
+        return FN(find_heads)(re, s, n, p);
     if (re->has_first) {
         const u8* map  = re->first_map;
         const First* f = &re->first;
@@ -562,7 +618,11 @@ static int FN(search)(Run* r, const CH* s, i32 n, i32 p) {
             memset(r->regs, 0xFF, re->nregs * sizeof *r->regs);
             r->dirty = false;
         }
-        if (uni && is_lead(s[p]) && p + 1 < n && is_trail(s[p + 1]))
+        if (re->run) {
+            p = FN(scan_set)(re->run, s, p, n);
+            if (p == n)
+                return 0;
+        } else if (uni && is_lead(s[p]) && p + 1 < n && is_trail(s[p + 1]))
             p++;
     }
 }

@@ -15,6 +15,7 @@ typedef struct Compiler {
     size_t set_words;
     u32 nregs;
     bool uni, back;
+    bool refers;
     u16 run[256];
     const char* err;
 } Compiler;
@@ -532,7 +533,7 @@ static NOINLINE void gen_loop(Compiler* c, const Node* nd, const Follow* after) 
     u32 pos = kid->nullable ? c->nregs++ : RE_INF, start, skip = RE_INF;
     bool counted = !(nd->min == 0 && (nd->max == 1 || nd->max == RE_INF)) &&
                    !(nd->min == 1 && nd->max == RE_INF && !kid->nullable);
-    u32 count = counted ? c->nregs++ : 0;
+    u32 count    = counted ? c->nregs++ : 0;
     if (counted)
         emit(c, OP_ZERO, count);
     start = here(c);
@@ -641,6 +642,7 @@ static void gen(Compiler* c, const Node* nd, const Follow* after) {
         emit(c, OP_WORDB, (u32)nd->neg | (u32)(nd->icase && c->uni) << 1);
         break;
     case N_BACKREF:
+        c->refers = true;
         emit(c, OP_BACKREF,
              (nd->icase ? REF_ICASE : 0) | (c->uni ? REF_UNICODE : 0) | (c->back ? REF_BACK : 0));
         word(c, nd->ch);
@@ -846,6 +848,8 @@ Regexp* re_compile(const u16* pat, size_t n, int flags, const char** err) {
     re->ncode   = (u32)c->code.n;
     re->firsts  = c->firsts.p;
     re->nfirsts = (u32)c->firsts.n;
+    if (!c->err)
+        re_plan_search(re, c->refers);
     map_free(&c->set_ids);
     vec_free(&c->sets);
     if (!c->err) {
