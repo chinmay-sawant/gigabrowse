@@ -20,6 +20,17 @@ Temporal* tm_this(JSCall* c, TemporalKind k, const char* method) {
     return NULL;
 }
 
+/**
+ * Implement toLocaleString; magic is the kind.
+ * @param c (JSCall*)
+ * @return (JSValue)
+ */
+JSValue tm_to_locale(JSCall* c) {
+    return tm_this(c, (TemporalKind)c->magic, "toLocaleString")
+               ? dtf_format_temporal(c->cx, c->this_val, ARG(0), ARG(1))
+               : JS_EXCEPTION;
+}
+
 #define THIS(kind, name)                                                                           \
     Temporal* t   = tm_this(c, kind, name);                                                        \
     JSContext* cx = c->cx;                                                                         \
@@ -295,17 +306,6 @@ static bool cal_same(JSContext* cx, const Temporal* t, Cal c) {
 static JSValue value_of(JSCall* c) {
     return jerr_type(c->cx, "Use Temporal.%s.%s to compare", class_names[c->magic],
                      c->magic == TK_MONTHDAY ? "prototype.equals()" : "compare()");
-}
-
-/**
- * Implement toLocaleString; magic is the kind.
- * @param c (JSCall*)
- * @return (JSValue)
- */
-static JSValue to_locale(JSCall* c) {
-    return tm_this(c, (TemporalKind)c->magic, "toLocaleString")
-               ? dtf_format_temporal(c->cx, c->this_val, ARG(0), ARG(1))
-               : JS_EXCEPTION;
 }
 
 /**
@@ -1199,7 +1199,7 @@ static JSValue md_equals(JSCall* c) {
 void tm_plain_init(JSContext* cx, JSValue ns) {
 #define COMMON(k, str, json, js)                                                                   \
     JS_METHOD("toString", str, 0, js), JS_METHOD("toJSON", str, 0, json),                          \
-        JS_METHOD("toLocaleString", to_locale, 0, k), JS_METHOD("valueOf", value_of, 0, k)
+        JS_METHOD("toLocaleString", tm_to_locale, 0, k), JS_METHOD("valueOf", value_of, 0, k)
 #define STATICS(from, compare)                                                                     \
     {                                                                                              \
         JS_METHOD("from", from, 1, 0), JS_METHOD("compare", compare, 2, 0)                         \

@@ -238,17 +238,6 @@ static JSValue in_to_string(JSCall* c) {
 }
 
 /**
- * Implement toLocaleString of Instant and ZonedDateTime; magic is the kind.
- * @param c (JSCall*)
- * @return (JSValue)
- */
-static JSValue to_locale(JSCall* c) {
-    return tm_this(c, (TemporalKind)c->magic, "toLocaleString")
-               ? dtf_format_temporal(c->cx, c->this_val, ARG(0), ARG(1))
-               : JS_EXCEPTION;
-}
-
-/**
  * Implement valueOf, which always throws; magic is the kind.
  * @param c (JSCall*)
  * @return (JSValue)
@@ -666,7 +655,7 @@ void js_init_temporal(JSContext* cx) {
                                      JS_METHOD("equals", in_equals, 1, 0),
                                      JS_METHOD("toString", in_to_string, 0, 0),
                                      JS_METHOD("toJSON", in_to_string, 0, 1),
-                                     JS_METHOD("toLocaleString", to_locale, 0, TK_INSTANT),
+                                     JS_METHOD("toLocaleString", tm_to_locale, 0, TK_INSTANT),
                                      JS_METHOD("valueOf", value_of, 0, TK_INSTANT),
                                      JS_METHOD("toZonedDateTimeISO", in_to_zoned, 1, 0)};
     static const JSPropDef zds[]  = {JS_METHOD("from", zd_from, 1, 0),
@@ -694,7 +683,7 @@ void js_init_temporal(JSContext* cx) {
                                      JS_METHOD("equals", zd_equals, 1, 0),
                                      JS_METHOD("toString", zd_to_string, 0, 0),
                                      JS_METHOD("toJSON", zd_to_string, 0, 1),
-                                     JS_METHOD("toLocaleString", to_locale, 0, TK_ZONED),
+                                     JS_METHOD("toLocaleString", tm_to_locale, 0, TK_ZONED),
                                      JS_METHOD("valueOf", value_of, 0, TK_ZONED),
                                      JS_METHOD("startOfDay", zd_start_of_day, 0, 0),
                                      JS_METHOD("getTimeZoneTransition", zd_transition, 1, 0),

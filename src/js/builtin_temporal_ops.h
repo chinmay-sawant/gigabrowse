@@ -261,6 +261,7 @@ enum {
         JS_GETTER("nanosecond", tm_get, G(k, G_TIME + 5))
 JSValue tm_get(JSCall* c);
 Temporal* tm_this(JSCall* c, TemporalKind k, const char* method);
+JSValue tm_to_locale(JSCall* c);
 JSValue tm_unit_or_options(JSContext* cx, JSValue v, const char* key);
 bool tm_int(JSContext* cx, JSValue v, f64 dflt, f64* out);
 bool tm_calendar_arg(JSContext* cx, JSValue v, Cal* c);
