@@ -126,6 +126,47 @@ static Sock* sock_service(const Sock* s, const WsCallbacks* cb) {
 }
 
 /**
+ * Close the connection that a worker has by way of the thread this runs on.
+ * @param s (Sock*) of the worker
+ * @return (void)
+ */
+static void sock_down(Sock* s) {
+    s->dead = true;
+    if (s->up)
+        sock_free(s->up);
+    s->up = NULL;
+}
+
+/**
+ * Close what a worker that ends keeps open for the workers below it.
+ * @param w (Web*)
+ * @return (void)
+ */
+void web_socks_stop(Web* w) {
+    while (w->socks.n) {
+        Sock* s = vec_pop(&w->socks);
+        sock_down(s);
+        sock_unref(s);
+    }
+    vec_free(&w->socks);
+}
+
+/**
+ * Forget a socket of a worker below this one.
+ * @param w (Web*)
+ * @param s (Sock*)
+ * @return (void)
+ */
+static void sock_forget(Web* w, Sock* s) {
+    for (size_t i = 0; i < w->socks.n; i++)
+        if (w->socks.p[i] == s) {
+            vec_remove(&w->socks, i);
+            sock_unref(s);
+            return;
+        }
+}
+
+/**
  * Run a message between a worker and the thread that has its connection, then free it.
  * @param w (Web*)
  * @param p (void*)
@@ -153,6 +194,9 @@ static void mail_run(Web* w, void* p) {
         if (!s->up) {
             to_home_error(s);
             to_home_closed(s, 1006, S(""), false);
+        } else if (w && w->worker) {
+            atomic_fetch_add(&s->refs, 1);
+            vec_push(&w->socks, s);
         }
     } else if (m->kind == M_SEND) {
         atomic_fetch_sub(&s->queued, b.n);
@@ -164,10 +208,9 @@ static void mail_run(Web* w, void* p) {
         if (s->up && !s->dead)
             sock_close(s->up, m->code, b);
     } else if (m->kind == M_FREE) {
-        s->dead = true;
-        if (s->up)
-            sock_free(s->up);
-        s->up = NULL;
+        sock_down(s);
+        if (w)
+            sock_forget(w, s);
     }
     mail_free(m);
 }
@@ -539,6 +582,8 @@ WEB_CTOR(WebSocket) {
     static _Atomic u32 made;
     x->id = ++made;
     tell(x, me, (WebSocketNews){.what = SOCKET_NEW, .text = x->url});
+    if (me->worker)
+        web_worker_breaches(me, S(""), x->url);
     if (!insecure_blocked(me, x->url))
         x->s = sock_open(me, me->worker ? web_worker_rules(me->worker) : NULL, x->url, protos,
                          (int)n, buf_str(&o), &cb);

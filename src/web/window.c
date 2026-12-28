@@ -271,6 +271,7 @@ void web_free(Web* w) {
     web_authn_shutdown(w);
     web_workers_stop(w);
     web_relays_stop(w);
+    web_socks_stop(w);
     web_inbox_close(w);
     w->dead = true;
     for (size_t i = rt->docs.n; i-- > 0;)
@@ -727,6 +728,16 @@ WEB_GET(WindowOrWorkerGlobalScope, isSecureContext) { return js_bool(w->w->secur
 
 WEB_GET(WindowOrWorkerGlobalScope, crossOriginIsolated) { return js_bool(w->w->isolated); }
 
+WEB_GET(WindowOrWorkerGlobalScope, crossOriginEmbedderPolicy) {
+    const Web* me  = w->w;
+    const u8 embed = me->worker ? web_worker_rules(me->worker)->embed
+                     : me->page ? (u8)page_embeds(me->page)
+                                : EMBED_ALL;
+    return web_str(w->w, embed == EMBED_AGREED     ? S("require-corp")
+                         : embed == EMBED_UNSIGNED ? S("credentialless")
+                                                   : S("unsafe-none"));
+}
+
 WEB_OP(WindowOrWorkerGlobalScope, reportError) {
     js_throw_error(w->cx, JS_ERROR, "");
     web_report_from(w->w, w->a[0].v, js_take_exception(w->cx));
@@ -749,8 +760,8 @@ WEB_OP(WindowOrWorkerGlobalScope, btoa) {
         buf_putc(&in, (char)c);
     }
     for (size_t i = 0; i < in.n; i += 3) {
-        u32 v = (u32)(u8)in.p[i] << 16 | (i + 1 < in.n ? (u32)(u8)in.p[i + 1] << 8 : 0) |
-                (i + 2 < in.n ? (u8)in.p[i + 2] : 0);
+        u32 v     = (u32)(u8)in.p[i] << 16 | (i + 1 < in.n ? (u32)(u8)in.p[i + 1] << 8 : 0) |
+                    (i + 2 < in.n ? (u8)in.p[i + 2] : 0);
         char o[4] = {b64[v >> 18], b64[v >> 12 & 63], i + 1 < in.n ? b64[v >> 6 & 63] : '=',
                      i + 2 < in.n ? b64[v & 63] : '='};
         buf_put(&out, o, 4);

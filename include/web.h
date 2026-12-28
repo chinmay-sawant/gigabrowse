@@ -168,6 +168,8 @@ typedef struct MouseInfo {
     f32 wheel_x, wheel_y;
 } MouseInfo;
 
+enum { MOUSE_DRAG_HELD = -1, MOUSE_DRAG_ENTERS = -2 };
+
 bool web_fullscreen_escape(Web* w);
 
 void web_pads_look(Web* w);
@@ -384,6 +386,7 @@ void web_sw_end(struct Browser* b);
 void web_sw_start(struct Browser* b);
 
 void web_sw_permits(struct Browser* b);
+void web_sw_more(struct Browser* b);
 
 NetRequest* web_sw_ask(Web* w, const NetFetch* f, const NetCallbacks* cb);
 

@@ -753,10 +753,10 @@ static void on_headers(void* ud, const NetResponse* r) {
     const bool held = web_worker_headers(m->w, m->url, r);
     bool file       = str_starts(m->url, S("file:"));
     m->bad          = !held || (!file && (r->status < 200 || r->status > 299)) ||
-             !(file || str_eq(m->type, S("text")) ||
-               (typed && (str_eq(m->type, S("json"))  ? mime_is_json(t.essence)
-                          : str_eq(m->type, S("css")) ? str_ieq(t.essence, S("text/css"))
-                                                      : mime_is_javascript(t.essence))));
+                      !(file || str_eq(m->type, S("text")) ||
+                        (typed && (str_eq(m->type, S("json"))  ? mime_is_json(t.essence)
+                                   : str_eq(m->type, S("css")) ? str_ieq(t.essence, S("text/css"))
+                                                               : mime_is_javascript(t.essence))));
     if (typed)
         mime_free(&t);
     if (r->url.href.n && !r->url.has_fragment)
@@ -1180,7 +1180,7 @@ static void import_meta(JSContext* cx, JSValue mod, Str url, JSValue meta) {
 static bool allow_eval(JSContext* cx, const JSEvalAsk* ask) {
     Web* w = web_of(cx);
     if (w && w->worker)
-        return web_trusted_eval(w, ask) && web_worker_evals(w->worker);
+        return web_trusted_eval(w, ask) && web_worker_evals(w);
     if (!w || !w->page)
         return true;
     return w->home

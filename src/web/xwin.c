@@ -265,7 +265,7 @@ static JSValue perform(Web* w, XWin* x, JSValue self, int magic, int argc, const
     JSValue arg = argc ? argv[0] : JS_UNDEFINED;
     switch (magic >> 2) {
     case X_CLOSE:
-        if (t && !page_parent(q))
+        if (q && !page_parent(q))
             page_close(q);
         return JS_UNDEFINED;
     case X_POST:

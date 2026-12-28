@@ -650,6 +650,13 @@ Point page_screen(Page* p) { return (Point){800, 600}; }
 bool page_isolated(Page* p) { return false; }
 
 /**
+ * Tell that every page may have what it likes of others.
+ * @param p (const Page*)
+ * @return (EmbedMode)
+ */
+EmbedMode page_embeds(const Page* p) { return EMBED_ALL; }
+
+/**
  * Tell that no page is in an <iframe credentialless>.
  * @param p (const Page*)
  * @return (bool)
@@ -1976,6 +1983,18 @@ Csp* csp_ref(Csp* c) { return c; }
  * @return (void)
  */
 void csp_unref(Csp* c) {}
+
+/**
+ * Tell of no policy.
+ * @param who (const CspWorker*)
+ * @param dest (Str)
+ * @param url (Str)
+ * @param tell (void (*)(void* ud, const CspBreach* b))
+ * @param ud (void*)
+ * @return (void)
+ */
+void csp_breaches(const CspWorker* who, Str dest, Str url,
+                  void (*tell)(void* ud, const CspBreach* b), void* ud) {}
 
 /**
  * Return no limits: no content security policy here.

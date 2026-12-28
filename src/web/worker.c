@@ -614,11 +614,14 @@ bool web_worker_shared(const WorkerThread* th) { return th->shared; }
 u64 web_worker_service(const WorkerThread* th) { return th ? th->service : 0; }
 
 /**
- * Tell whether a worker may turn strings into code.
- * @param th (const WorkerThread*)
+ * Tell whether a worker may turn strings into code, reporting violations.
+ * @param w (Web*) of the worker
  * @return (bool)
  */
-bool web_worker_evals(const WorkerThread* th) { return th->csp.evals; }
+bool web_worker_evals(Web* w) {
+    web_worker_breaches(w, S("eval"), S(""));
+    return w->worker->csp.evals;
+}
 
 /**
  * Tell what the policy of a worker asks of strings that become code.
@@ -1351,6 +1354,8 @@ static NetRequest* start_fetch(Web* w, const CspWorker* who, const NetFetch* f,
  */
 NetRequest* web_fetch(Web* w, const NetFetch* f, const NetCallbacks* cb) {
     const CspWorker* who = w->worker ? &w->worker->csp : NULL;
+    if (who)
+        web_worker_breaches(w, f->dest, f->url);
     if ((!w->page && !w->worker) || web_blob_url_mine(w, f->url))
         return start_fetch(w, who, f, cb);
     NetFetch refused = *f;

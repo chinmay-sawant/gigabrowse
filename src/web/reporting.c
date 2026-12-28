@@ -1,4 +1,4 @@
-#include "internal.h"
+#include "fetch.h"
 #include "web.h"
 
 typedef struct Watcher {
@@ -180,4 +180,54 @@ void web_report_violation(Web* w, JSValue event) {
     JSValue all = kept(w, &watchers_key);
     for (u32 i = 0, n = (u32)js_length(cx, all); i < n; i++)
         hand(w, web_unwrap(js_get_index(cx, all, i), WI_ReportingObserver), report);
+}
+
+/**
+ * Task: fire securitypolicyviolation at the global of a worker.
+ * @param w (Web*)
+ * @param props (JSValue) what the event has, by name
+ * @param ud (void*) unused
+ * @return (void)
+ */
+static void breach_fire(Web* w, JSValue props, void* ud) {
+    UNUSED(ud);
+    web_report_violation(w, props);
+    web_dispatch_custom(w, NULL, S("SecurityPolicyViolationEvent"), S("securitypolicyviolation"),
+                        (EventInit){.bubbles = true, .composed = true}, props);
+    HOLD(props);
+}
+
+/**
+ * Queue the event for a policy that a worker went against.
+ * @param ud (void*) its Web
+ * @param b (const CspBreach*)
+ * @return (void)
+ */
+static void breach(void* ud, const CspBreach* b) {
+    Web* w              = ud;
+    JSContext* cx       = w->cx;
+    JSValue o           = js_object(cx);
+    const JSValue which = js_string(cx, str_c(b->directive));
+    js_set(cx, o, S("documentURI"), js_string(cx, web_url(w)));
+    js_set(cx, o, S("referrer"), js_string(cx, S("")));
+    js_set(cx, o, S("sample"), js_string(cx, S("")));
+    js_set(cx, o, S("blockedURI"), js_string(cx, b->blocked));
+    js_set(cx, o, S("violatedDirective"), which);
+    js_set(cx, o, S("effectiveDirective"), which);
+    js_set(cx, o, S("originalPolicy"), js_string(cx, b->policy));
+    js_set(cx, o, S("disposition"), js_string(cx, b->report_only ? S("report") : S("enforce")));
+    js_set(cx, o, S("statusCode"), js_number(200));
+    web_post_task(w, breach_fire, o, NULL, 0);
+}
+
+/**
+ * Tell a worker which of its own policies a request that it is about to make goes against, or a
+ * string that it is about to turn into code.
+ * @param w (Web*)
+ * @param dest (Str) as for csp_breaches
+ * @param url (Str)
+ * @return (void)
+ */
+void web_worker_breaches(Web* w, Str dest, Str url) {
+    csp_breaches(web_worker_rules(w->worker), dest, url, breach, w);
 }

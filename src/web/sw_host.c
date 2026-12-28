@@ -579,6 +579,17 @@ void web_sw_permits(Browser* b) {
 }
 
 /**
+ * In a renderer: there may be registrations that it could not read before.
+ * @param b (Browser*)
+ * @return (void)
+ */
+void web_sw_more(Browser* b) {
+    for (size_t i = 0; i < hosts.n; i++)
+        if (hosts.p[i]->b == b && !hosts.p[i]->ending)
+            sw_load(hosts.p[i]);
+}
+
+/**
  * Unregister the service workers of a site.
  * @param net (Net*) of the browser
  * @param site (Str) or empty for all

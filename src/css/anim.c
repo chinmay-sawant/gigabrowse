@@ -809,9 +809,9 @@ static void sort_events(StyleEngine* se, size_t first) {
         AnimEvent* ev      = &se->events.p[first + i];
         const StyleAnim* a = ev->anim;
         f64 t              = ((f64)ev->elapsed + (*ev->type == 'f' ? 0 : a->t.delay)) /
-                    (a->rate != 0 ? a->rate : 1) +
-                (isnan(a->start) ? 0 : a->start);
-        d[i] = (Due){(i64)CLAMP(floor(t * 1e5 + 0.5), -9e18, 9e18), i, *ev};
+                                 (a->rate != 0 ? a->rate : 1) +
+                             (isnan(a->start) ? 0 : a->start);
+        d[i]               = (Due){(i64)CLAMP(floor(t * 1e5 + 0.5), -9e18, 9e18), i, *ev};
         if (i && d[i - 1].ev.anim == ev->anim)
             d[i].t = MAX(d[i].t, d[i - 1].t);
         p[i] = (Place){ev->target, ev->anim};
@@ -1594,7 +1594,7 @@ static StyleAnim* trans_find(const AnimRec* r, u16 prop, Atom custom) {
 static bool combines(const StyleAnim* t) {
     Arena tmp = {0};
     bool ok   = t->from && t->to &&
-              val_mix(t->custom ? PROP_CUSTOM : t->prop, t->from, t->to, MIX_LERP, 0.5, &tmp);
+                val_mix(t->custom ? PROP_CUSTOM : t->prop, t->from, t->to, MIX_LERP, 0.5, &tmp);
     arena_free(&tmp);
     return ok;
 }
@@ -3263,7 +3263,7 @@ void style_anim_commit(StyleAnim* a) {
 }
 
 /**
- * Order places by composite order for qsort.
+ * Order places by composite order; the pseudo-elements of one element are equal.
  * @param x (const void*)
  * @param y (const void*)
  * @return (int)
@@ -3300,7 +3300,7 @@ int style_anims(StyleEngine* se, Element* e, bool subtree, StyleAnim** out, int 
     }
     if (cap > 0 && v.n) {
         places(se, v.p, v.n);
-        qsort(v.p, v.n, sizeof *v.p, cmp_listed);
+        sort_stable(v.p, v.n, sizeof *v.p, cmp_listed);
         for (size_t i = 0; i < v.n && i < (size_t)cap; i++)
             out[i] = v.p[i].a;
     }

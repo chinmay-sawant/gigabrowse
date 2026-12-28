@@ -104,6 +104,7 @@ enum {
     WI_DataTransferItem,
     WI_DataTransferItemList,
     WI_DecompressionStream,
+    WI_DeprecatedStorageQuota,
     WI_EXT_blend_minmax,
     WI_EXT_color_buffer_float,
     WI_EXT_color_buffer_half_float,

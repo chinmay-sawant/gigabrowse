@@ -1,4 +1,4 @@
-#include "internal.h"
+#include "fetch.h"
 #include "os.h"
 
 typedef struct Plain {
@@ -349,19 +349,79 @@ WEB_CLASS(StorageManager, .trace = NULL);
 
 WEB_GET(NavigatorStorage, storage) { return plain(w->w, WI_StorageManager); }
 
-WEB_OP(StorageManager, estimate) {
+/**
+ * Count what an origin has stored.
+ * @param w (Web*)
+ * @param usage (f64*) bytes
+ * @return (bool) false: nothing is stored for it, nor may it be asked for
+ */
+static bool stored(Web* w, f64* usage) {
     Buf key = {0};
-    web_storage_key(w->w, &key);
-    if (str_eq(buf_str(&key), S("null"))) {
-        buf_free(&key);
+    web_storage_key(w, &key);
+    const bool ok = !str_eq(buf_str(&key), S("null"));
+    if (ok)
+        *usage = web_storage_usage(w) +
+                 (f64)(web_caches_usage(w) + web_idb_usage(web_profile_dir(w), buf_str(&key)));
+    buf_free(&key);
+    return ok;
+}
+
+WEB_OP(StorageManager, estimate) {
+    f64 usage;
+    if (!stored(w->w, &usage))
         return web_type_error(w, "The document has an origin of its own and no storage.");
-    }
     JSValue o = js_object(w->cx);
     js_set(w->cx, o, S("quota"), js_number(WEB_QUOTA));
-    const u64 kept = web_caches_usage(w->w) + web_idb_usage(web_profile_dir(w->w), buf_str(&key));
-    buf_free(&key);
-    js_set(w->cx, o, S("usage"), js_number(web_storage_usage(w->w) + (f64)kept));
+    js_set(w->cx, o, S("usage"), js_number(usage));
     return resolved(w, o);
+}
+
+WEB_CLASS(DeprecatedStorageQuota, .trace = NULL);
+
+WEB_GET(Navigator, webkitTemporaryStorage) { return plain(w->w, WI_DeprecatedStorageQuota); }
+
+/**
+ * Task: call the function that comes first in a list with the rest of it.
+ * @param w (Web*)
+ * @param list (JSValue)
+ * @param ud (void*) unused
+ * @return (void)
+ */
+static void call_back(Web* w, JSValue list, void* ud) {
+    UNUSED(ud);
+    const JSValue fn     = js_get_index(w->cx, list, 0);
+    const JSValue args[] = {js_get_index(w->cx, list, 1), js_get_index(w->cx, list, 2)};
+    if (js_is_function(fn))
+        web_call_report(w, fn, JS_UNDEFINED, (int)js_length(w->cx, list) - 1, args);
+    HOLD(list);
+}
+
+/**
+ * Answer a question about storage in a task: with numbers, or an error where there is none.
+ * @param w (WCall*)
+ * @param good (JSValue) function, or undefined
+ * @param bad (JSValue) likewise
+ * @param first (f64) less than 0: the bytes in use, and the quota after them
+ * @return (JSValue)
+ */
+static JSValue quota_answer(WCall* w, JSValue good, JSValue bad, f64 first) {
+    f64 usage            = 0;
+    const bool ok        = stored(w->w, &usage);
+    const JSValue give[] = {
+        ok ? good : bad,
+        ok ? js_number(first < 0 ? usage : first)
+           : web_dom_exception(w->w, S("NotSupportedError"), S("The document has no storage.")),
+        js_number(WEB_QUOTA)};
+    web_post_task(w->w, call_back, js_array(w->cx, give, ok && first < 0 ? 3 : 2), NULL, 0);
+    return JS_UNDEFINED;
+}
+
+WEB_OP(DeprecatedStorageQuota, queryUsageAndQuota) {
+    return quota_answer(w, w->a[0].v, w->a[1].v, -1);
+}
+
+WEB_OP(DeprecatedStorageQuota, requestQuota) {
+    return quota_answer(w, w->a[1].v, w->a[2].v, (f64)MIN(w->a[0].ul, (u64)WEB_QUOTA));
 }
 
 /**

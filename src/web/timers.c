@@ -119,7 +119,7 @@ static f64 clamp(int nesting, f64 ms) {
  * @return (bool)
  */
 static bool may_compile(Web* w, Str code) {
-    return w->worker ? web_worker_evals(w->worker) : !w->page || page_csp_eval(w->page, code);
+    return w->worker ? web_worker_evals(w) : !w->page || page_csp_eval(w->page, code);
 }
 
 /**
