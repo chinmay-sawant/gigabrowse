@@ -469,6 +469,7 @@ static void open_window(void) {
     split_add(w, t[2], t[3], EDGE_RIGHT, false);
     split_add(w, t[2], t[4], EDGE_BOTTOM, false);
     split_add(w, t[2], t[5], EDGE_BOTTOM, true);
+    split_add(w, t[2], t[8], EDGE_LEFT, false);
     split_add(w, t[6], t[7], EDGE_LEFT, false);
     tab_to_space(w, tabs_find(w, t[10]), 1);
     tab_to_space(w, tabs_find(w, t[11]), 2);
