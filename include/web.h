@@ -223,6 +223,7 @@ bool web_run_timers(Web* w, f64 now);
 
 bool web_run_animation_frames(Web* w, f64 now);
 void web_present_canvases(Web* w);
+void web_settle_canvases(Web* w);
 
 bool web_wants_frame(Web* w);
 

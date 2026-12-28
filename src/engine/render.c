@@ -917,6 +917,20 @@ void render_hooks(View* v, LayoutHooks* l, PaintHooks* p) {
 }
 
 /**
+ * Wait for what the WebGL canvases of a tab have drawn, before a picture of it is taken.
+ * @param p (Page*)
+ * @return (void)
+ */
+static void settle_canvases(Page* p) {
+    ViewList vs = {0};
+    views_of(p, &vs);
+    for (size_t i = 0; i < vs.n; i++)
+        if (live(vs.p[i]) && vs.p[i]->web)
+            web_settle_canvases(vs.p[i]->web);
+    vec_free(&vs);
+}
+
+/**
  * Bring all documents of a tab up to date before it is painted.
  * @param p (Page*)
  * @return (void)
@@ -1017,6 +1031,7 @@ void page_paint(Page* p, Surface* target) {
         return;
     p->b->depth++;
     p->video_cut = false;
+    settle_canvases(p);
     prepare(p);
     prof_enter(PROF_PAINT);
     draw(p, canvas_new_recorded(target), false);
@@ -1064,6 +1079,7 @@ void page_paint_part(Page* p, Rect part, f32 scale, Surface* target) {
     }
     const bool wants = p->needs_paint;
     p->b->depth++;
+    settle_canvases(p);
     prepare(p);
     p->needs_paint = wants;
     prof_enter(PROF_PAINT);

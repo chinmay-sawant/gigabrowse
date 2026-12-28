@@ -147,6 +147,24 @@ static void test_picture(Browser* b) {
 }
 
 /**
+ * A picture of a page that was drawn once has it, without any frame in between.
+ * @param b (Browser*)
+ * @return (void)
+ */
+static void test_still(Browser* b) {
+    Page* p    = open_lab(b, "open.localhost");
+    Surface* s = surface_new(400, 300);
+    CHECK_STR(ev(p, "!!begin(" RED ") && (draw(), true)"), S("true"));
+    page_paint(p, s);
+    CHECK(s->px[10 * s->stride + 10] == 0xFFFF0000u);
+    ev(p, "gl.clearColor(0, 1, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT)");
+    page_paint_part(p, (Rect){0, 0, 400, 300}, 1, s);
+    CHECK(s->px[10 * s->stride + 10] == 0xFF00FF00u);
+    surface_free(s);
+    page_free(p);
+}
+
+/**
  * Names and limits are the same everywhere, and large pictures are not exact for discreet sites.
  * @param b (Browser*)
  * @return (void)
@@ -523,6 +541,7 @@ int main(int argc, char** argv) {
     srv_start(routes);
     Browser* b = browser_new(&(BrowserConfig){.insecure_test_mode = true});
     test_picture(b);
+    test_still(b);
     test_discreet(b);
     test_multi(b);
     test_layers(b);

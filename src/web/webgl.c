@@ -597,6 +597,18 @@ void web_present_canvases(Web* w) {
 }
 
 /**
+ * Have what the contexts of a page have drawn in their bitmaps now, for a picture of the page that
+ * cannot wait for a later frame.
+ * @param w (Web*)
+ * @return (void)
+ */
+void web_settle_canvases(Web* w) {
+    for (GL* g = g_contexts; g; g = g->next)
+        if (g->c.o.w == w)
+            gl_sync(&g->c);
+}
+
+/**
  * Tell whether the chip is two frames of a page behind: the next one has to wait.
  * @param w (Web*)
  * @return (bool)
