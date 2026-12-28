@@ -46,7 +46,7 @@ int marks_top(const Profile* p, int n) {
 }
 
 /**
- * Count the bookmarks in a folder and in those in it.
+ * Count the bookmarks in a folder and in those in it, without what may not be named now.
  * @param p (const Profile*)
  * @param i (int)
  * @param folders (int*) gets the number of folders in it; may be NULL
@@ -58,7 +58,7 @@ int marks_inside(const Profile* p, int i, int* folders) {
     for (int k = i + 1; k < end; k++) {
         bool dir = mark_is_folder(&p->marks.p[k]);
         dirs += dir;
-        n += !dir;
+        n += !dir && !keep_hides(str_c(p->marks.p[k].url));
     }
     if (folders)
         *folders = dirs;

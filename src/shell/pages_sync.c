@@ -39,6 +39,8 @@ static const CRule look[] = {
       D(align_items, KW(center)), D(margin, PX(14), PX(0))),
     R(SEL(CLASS("qr")), D(display, KW(block)), D(border_radius, PX(8)),
       D(background_color, RGB(0xffffff)), D(image_rendering, IDENT("pixelated"))),
+    R(SEL(CLASS("same")), D(font_family, KW(monospace)), D(font_size, PX(30)),
+      D(font_weight, NUM(600)), D(letter_spacing, PX(3)), D(margin, PX(14), PX(0))),
     R(SEL(CLASS("words")), D(display, KW(grid)),
       D(grid_template_columns, PX(118), PX(118), PX(118)), D(gap, PX(8)), D(margin, PX(0)),
       D(padding, PX(0)), D(list_style, KW(none))),
@@ -50,6 +52,16 @@ static const CRule look[] = {
       D(outline, PX(2), KW(solid), RGB(0x0a6cff)), D(outline_offset, PX(1))),
     M(CM_MAX_W(440), SEL(CLASS("words")), D(grid_template_columns, PX(118), PX(118))),
 };
+
+/**
+ * Give a page the look of this one.
+ * @param o (Doc*)
+ * @return (void)
+ */
+void page_form_look(Doc* o) {
+    o->more  = look;
+    o->nmore = ARRAY_LEN(look);
+}
 
 static struct {
     const Page* page;
@@ -81,7 +93,7 @@ static void begin_with(const Page* page) {
  * @param sub (Str)
  * @return (Element*) for what stands at its end
  */
-static Element* put_row(Element* m, Str title, Str sub) {
+Element* page_row(Element* m, Str title, Str sub) {
     Element *row = add(m, T_div, "set"), *what = say(row, T_span, "what", title);
     if (sub.n)
         say(what, T_span, "sub", sub);
@@ -99,7 +111,7 @@ static Element* put_row(Element* m, Str title, Str sub) {
  */
 static void put_switch(Element* m, const char* title, const char* sub, const char* act, bool on) {
     static const char* const names[] = {"Off", "On"};
-    Element* seg                     = add(put_row(m, str_c(title), str_c(sub)), T_div, "seg");
+    Element* seg                     = add(page_row(m, str_c(title), str_c(sub)), T_div, "seg");
     for (int i = 0; i < 2; i++) {
         Element* b = put_button(seg, i == on ? "on" : NULL, act, names[i]);
         set_data(b, "data-on", "%d", i);
@@ -234,7 +246,7 @@ static void put_state(Element* m, const SyncStatus* s) {
         buf_puts(&b,
                  tr_text(S(". The folder is looked at every minute while the browser is open.")));
     }
-    put_button(put_row(m, buf_str(&path), buf_str(&b)), "btn alt", "now", "Sync Now");
+    put_button(page_row(m, buf_str(&path), buf_str(&b)), "btn alt", "now", "Sync Now");
     put_switch(m, "History", "Pages of the last visits, with their titles.", "history", s->history);
     put_switch(m, "Passwords",
                s->waits ? "They wait until you unlock your passwords."
@@ -285,7 +297,7 @@ static void put_devices(Element* m, const SyncStatus* s) {
             buf_free(&b);
             continue;
         }
-        Element* line = put_row(m, str_c(d->name ? d->name : ""), buf_str(&b));
+        Element* line = page_row(m, str_c(d->name ? d->name : ""), buf_str(&b));
         if (d->me)
             put_button(line, "btn alt", "name", "Rename");
         else {
@@ -338,10 +350,11 @@ static void put_invite(Element* m) {
     say(m, T_h2, NULL, S("Add a device"));
     if (!g_ui.words || vault_locked() || !sync_words_now(&words)) {
         g_ui.words = false;
-        put_button(put_row(m, S("Twelve words let another device in"),
-                           S("Open this page there, choose the same folder and enter them. Whoever "
-                             "has the words and the folder can read everything in it.")),
-                   "btn", "words", "Show Words");
+        put_button(
+            page_row(m, S("Twelve words let another device in"),
+                     S("Open this page there, choose the same folder and enter them. Whoever "
+                       "has the words and the folder can read everything in it.")),
+            "btn", "words", "Show Words");
         put_bad(m);
         return;
     }
@@ -374,7 +387,7 @@ static void put_invite(Element* m) {
  */
 static void put_end(Element* m) {
     say(m, T_h2, NULL, S("Stop"));
-    Element* line = put_row(
+    Element* line = page_row(
         m, S("Stop syncing on this device"),
         S("Its files in the folder are deleted. Everything that is here stays here, and the "
           "other devices go on."));
@@ -446,8 +459,7 @@ static void fill(Element* m) {
  */
 void page_sync(Doc* o) {
     begin_with(o->page);
-    o->more  = look;
-    o->nmore = ARRAY_LEN(look);
+    page_form_look(o);
     fill(page_head(o, S("Sync")));
     library_listen(o->page, LIB_SYNC);
 }
@@ -466,26 +478,30 @@ Element* page_main(Page* p) {
 }
 
 /**
- * Build the page again, and keep the focus where it was or put it into the first field.
+ * Fill a page again, and keep the focus where it was or put it into the field.
  * @param p (Page*)
+ * @param into (void (*)(Element*)) fills its main
+ * @param typing (bool) a field, if there is one, gets the focus
  * @return (void)
  */
-static void again(Page* p) {
+void page_form_again(Page* p, void (*into)(Element*), bool typing) {
     Element *m = page_main(p), *had = page_focused(p), *to = NULL;
+    bool field = false;
     if (!m)
         return;
     char* act = str_dupz(had ? get_data(had, "data-do") : S(""));
     while (m->n.first)
         node_remove(m->n.first);
-    fill(m);
+    into(m);
     for (Node* n = &m->n; n; n = node_next(n, &m->n)) {
         if (!is_el(n))
             continue;
-        const bool field = el_is(n, T_textarea) || el_is(n, T_input);
-        if (field || (!to && *act && str_eq(get_data((Element*)n, "data-do"), str_c(act))))
+        const bool writes = typing && (el_is(n, T_textarea) || el_is(n, T_input));
+        if (writes || (!to && *act && str_eq(get_data((Element*)n, "data-do"), str_c(act))))
             to = (Element*)n;
+        field |= writes;
     }
-    if (to && (had || el_is(&to->n, T_textarea) || el_is(&to->n, T_input)))
+    if (to && (had || field))
         page_set_focus(p, to, false);
     free(act);
 }
@@ -652,7 +668,7 @@ bool sync_event(const LiveEvent* ev) {
         else
             act_on(m, b, str_c(what));
     }
-    again(ev->page);
+    page_form_again(ev->page, fill, true);
     if (keep && (typed = part_of(m, "typed")))
         control_set_value(typed, str_c(text));
     OPENSSL_cleanse(text, strlen(text));
@@ -669,7 +685,7 @@ bool sync_event(const LiveEvent* ev) {
 void sync_refresh(Page* p) {
     Element* m = page_main(p);
     if (m && !part_of(m, "typed") && !part_of(m, "called"))
-        again(p);
+        page_form_again(p, fill, true);
 }
 
 /**

@@ -41,6 +41,8 @@ static void pack_copy(Pack* p, Str* url, KeepCopy* c) {
     PACK_FLAG(p, c->cut);
     pack_text(p, &c->text);
     pack_bytes(p, &c->picture);
+    if (p->out ? c->space : p->in.n)
+        pack_raw(p, &c->space, sizeof c->space);
 }
 
 /**
@@ -55,6 +57,7 @@ static bool encode(const Keeps* k, const Keep* x, const KeepCopy* c, Buf* out) {
     Buf plain = {0}, small = {0};
     KeepCopy w = *c;
     Str url    = str_c(x->url);
+    w.space    = x->space;
     w.cut |= c->text.n > KEEP_TEXT_MOST;
     w.text = str_cut(c->text, KEEP_TEXT_MOST);
     if (w.picture.n > KEEP_PIC_MOST)
@@ -97,6 +100,8 @@ static bool decode(const char* dir, Str in, Str* url, KeepCopy* out) {
     if (ok && inflate_raw(buf_str(&small), &plain, UNPACKED_MOST)) {
         Pack p = {.in = buf_str(&plain), .mem = &out->mem};
         pack_copy(&p, url, out);
+        if (str_starts(in, S(SEALED)) && !out->space)
+            out->space = KEEP_SOME_LOCK;
         ok = !p.bad;
     } else
         ok = false;
@@ -219,6 +224,8 @@ void keep_copies_found(Keeps* k) {
             x->copied = x->when = floor(st.mtime * 1000);
             x->bytes            = (u32)st.size;
             x->kind             = c.article ? KEEP_ARTICLE : KEEP_PAGE;
+            x->space            = c.space;
+            x->doubt            = true;
             news                = true;
         }
         keep_copy_free(&c);

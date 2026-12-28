@@ -6,7 +6,7 @@
 typedef struct KeepQuery {
     Buf typed;
     Words words;
-    Str site;
+    Str site, in;
     int kind;
     f64 before, after;
     bool unread, noted, marked, copied;
@@ -28,6 +28,8 @@ typedef VEC(KeepHit) KeepHits;
 
 void keep_query_parse(KeepQuery* q, Str typed);
 void keep_query_free(KeepQuery* q);
+void keep_query_in(Buf* out, Str name);
+bool keep_meets(const KeepQuery* q, int i, const Keep* x);
 bool keep_unread(const Keep* x);
 void keeps_search(Str typed, size_t most, size_t passages, KeepHits* out);
 void keep_hits_free(KeepHits* h);

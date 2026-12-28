@@ -96,6 +96,9 @@ static const CRule style[] = {
       D(position, KW(absolute)), D(right, PCT(100)), D(top, PX(0)),
       D(background_color, LD(0xf4f4f6, 0x27272a))),
     R(SEL(CLASS("tools")), D(display, KW(flex)), D(gap, PX(8)), D(position, KW(relative))),
+    M(CM_MAX_W(560), SEL(CLASS("tools")), D(gap, PX(5))),
+    M(CM_MAX_W(560), SEL(CLASS("tools"), CHILD, CLASS("flat")), D(padding_left, PX(8)),
+      D(padding_right, PX(8))),
     R(SEL(CLASS("idle")), D(visibility, KW(hidden))),
     R(SEL(CLASS("menu")), D(display, KW(none)), D(position, KW(absolute)), D(top, PX(34)),
       D(right, PX(0)), D(width, PX(190)), D(padding, PX(5)), D(border_radius, PX(10)),
@@ -107,6 +110,39 @@ static const CRule style[] = {
     R(SEL(CLASS("menu"), DESC, TAG(button), IS_(hover), OR, CLASS("menu"), DESC, TAG(button),
           IS_(focus)),
       D(background_color, RGB(0x0a6cff)), D(color, RGB(0xffffff)), D(outline, KW(none))),
+    R(SEL(ID("marks")), D(position, KW(relative)), D(max_width, PX(1010)),
+      D(padding_left, PX(214))),
+    R(SEL(ID("aside")), D(position, KW(absolute)), D(left, PX(24)), D(top, PX(44)),
+      D(width, PX(168)), D(font_size, PX(13))),
+    R(SEL(ID("aside"), CHILD, TAG(h2)), D(margin, PX(18), PX(0), PX(4), PX(9)),
+      D(font_size, PX(12))),
+    R(SEL(CLASS("one"), OR, CLASS("current"), OR, CLASS("keepit")), D(display, KW(flex)),
+      D(align_items, KW(center)), D(gap, PX(8)), D(width, PCT(100)), D(min_width, NUM(0)),
+      D(padding, PX(4), PX(9)), D(border_radius, PX(6))),
+    R(SEL(CLASS("one"), IS_(hover), OR, CLASS("keepit"), IS_(hover)),
+      D(background_color, LD(0xf0f0f3, 0x2a2a2d))),
+    R(SEL(CLASS("current")), D(background_color, LD(0xe4e4e9, 0x3a3a3f)), D(font_weight, NUM(600))),
+    R(SEL(CLASS("label")), D(flex, NUM(1)), D(min_width, NUM(0)), ELLIPSIS),
+    R(SEL(CLASS("count")), D(color, GREY), D(font_weight, NUM(400)),
+      D(font_variant_numeric, KW(tabular_nums))),
+    R(SEL(CLASS("current"), DESC, CLASS("count")), D(color, KW(inherit))),
+    R(SEL(CLASS("keepit")), D(color, LD(0x0a5fe0, 0x8ab8ff))),
+    R(SEL(CLASS("pair")), D(display, KW(flex)), D(align_items, KW(center)), D(min_width, NUM(0))),
+    R(SEL(CLASS("pair"), IS_(hover), DESC, CLASS("quiet"), OR, CLASS("pair"), IS_(focus_within),
+          DESC, CLASS("quiet")),
+      D(opacity, NUM(1))),
+    M(CM_MAX_W(820), SEL(ID("marks")), D(padding_left, PX(24))),
+    M(CM_MAX_W(820), SEL(ID("aside")), D(position, KW(static)), D(width, KW(auto)),
+      D(display, KW(flex)), D(flex_wrap, KW(wrap)), D(gap, PX(4)), D(margin, PX(2), PX(0), PX(10))),
+    M(CM_MAX_W(560), SEL(ID("marks"), DESC, CLASS("bar"), OR, ID("marks"), DESC, CLASS("tools")),
+      D(flex_wrap, KW(wrap)), D(row_gap, PX(6))),
+    M(CM_MAX_W(200), SEL(ID("marks"), DESC, TAG(h1)), D(font_size, PX(15)), D(min_width, NUM(0)),
+      D(overflow_wrap, KW(anywhere))),
+    M(CM_MAX_W(200), SEL(ID("marks"), DESC, CLASS("tools"), CHILD, CLASS("flat")),
+      D(max_width, PCT(100)), D(white_space, KW(normal)), D(overflow_wrap, KW(anywhere))),
+    M(CM_MAX_W(820), SEL(ID("aside"), CHILD, TAG(h2)), D(display, KW(none))),
+    M(CM_MAX_W(820), SEL(ID("aside"), DESC, TAG(button)), D(width, KW(auto)),
+      D(max_width, PX(180))),
     R(SEL(CLASS("passage"), OR, CLASS("own"), OR, CLASS("extra")), D(font_size, PX(13)),
       D(line_height, NUM(1.45)), D(color, GREY), D(overflow_wrap, KW(anywhere))),
     R(SEL(CLASS("passage")), D(color, LD(0x3f3f44, 0xc9c9ce)), D(margin_top, PX(2))),
@@ -980,7 +1016,7 @@ static JSValue on_event(JSCall* c) {
     static bool (*const handlers[])(const LiveEvent*) = {
         history_event,   bookmarks_event, downloads_event, passwords_event,
         shortcuts_event, passkeys_event,  searches_event,  autofill_event,
-        archive_event,   sync_event,      signins_event};
+        archive_event,   sync_event,      signins_event,   phone_event};
     JSContext* cx = c->cx;
     JSValue e     = js_argn(c, 0);
     Arena a       = {0};
@@ -1043,7 +1079,7 @@ void library_listen(Page* p, LibraryKind kind) {
 static const char* const urls[] = {"about:history",   "about:bookmarks", "about:downloads",
                                    "about:passwords", "about:shortcuts", "about:passkeys",
                                    "about:searches",  "about:autofill",  "about:archive",
-                                   "about:sync",      "about:signins"};
+                                   "about:sync",      "about:signins",   "about:phone"};
 _Static_assert(ARRAY_LEN(urls) == LIB__N, "each LibraryKind has its page");
 
 /**
@@ -1055,6 +1091,21 @@ bool pages_live(Str url) {
     for (size_t i = 0; i < ARRAY_LEN(urls); i++)
         if (str_starts(url, str_c(urls[i])))
             return true;
+    return false;
+}
+
+/**
+ * Tell whether one of our pages is in front in a window.
+ * @param k (LibraryKind)
+ * @return (bool)
+ */
+bool pages_shown(LibraryKind k) {
+    for (size_t i = 0; i < app.wins.n; i++) {
+        const Tab* t   = win_tab(app.wins.p[i]);
+        const Url* url = t && t->page ? page_url(t->page) : NULL;
+        if (url && str_starts(url->href, str_c(urls[k])))
+            return true;
+    }
     return false;
 }
 
@@ -1079,7 +1130,7 @@ static void refresh(Page* p, JSContext* cx, void* ud) {
     static void (*const with[])(Page*) = {history_refresh,   bookmarks_refresh, downloads_refresh,
                                           passwords_refresh, shortcuts_refresh, passkeys_refresh,
                                           searches_refresh,  autofill_refresh,  archive_refresh,
-                                          sync_refresh,      signins_refresh};
+                                          sync_refresh,      signins_refresh,   phone_refresh};
     with[*(LibraryKind*)ud](p);
     page_mark_dirty(p);
 }

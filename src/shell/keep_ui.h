@@ -36,6 +36,7 @@ void keep_copy_now(Tab* t, Str url);
 bool keep_copying(Str url);
 void keep_watch(Tab* t);
 void keep_told(void* ud, HostTopic what, Str bytes, Buf* out);
+int keep_of_site(Str url);
 f64 keep_pump(f64 now);
 extern f64 keep_settle_ms;
 void keep_ends(void);

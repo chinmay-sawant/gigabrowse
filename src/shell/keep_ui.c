@@ -33,12 +33,18 @@ typedef struct Watched {
 
 f64 keep_settle_ms = 900;
 
+#define READ_MS 1000.0
 #define SOON_MS 100
 #define OWN "about:kept?page="
 
 static struct {
     VEC(Asked*) asked;
     VEC(Watched) watched;
+    VEC(int) reading;
+    Map sites;
+    u32 sites_gen;
+    u64 sites_shut;
+    bool sites_known;
     u32 last;
     Surface* picture;
 } g_keep;
@@ -612,6 +618,21 @@ static void open_copy(Win* w) {
 }
 
 /**
+ * Follow the reading of an unread page that was opened.
+ * @param t (const Tab*)
+ * @param x (const Keep*) or NULL
+ * @return (void)
+ */
+static void begin_reading(const Tab* t, const Keep* x) {
+    if (!keep_unread(x))
+        return;
+    for (size_t i = 0; i < g_keep.reading.n; i++)
+        if (g_keep.reading.p[i] == t->id)
+            return;
+    vec_push(&g_keep.reading, t->id);
+}
+
+/**
  * Look at a page that is kept and has been opened: show its highlights, and make a copy if it has
  * none.
  * @param t (Tab*)
@@ -637,6 +658,8 @@ static bool look_at(Tab* t, int tries) {
         keep_copy_now(t, url);
     if (!x || (!x->highs.n && !x->copied))
         return wanted && !tries;
+    if (!tries)
+        begin_reading(t, x);
     show_highs(t, x);
     return x->highs.n > 0 || (wanted && !tries);
 }
@@ -686,6 +709,95 @@ static Win* window_of(int id, Tab** t) {
 }
 
 /**
+ * Tell which spaces are shut, as one number.
+ * @return (u64)
+ */
+static u64 shut_now(void) {
+    const Settings* s = &app_home()->prof.set;
+    u64 h             = 0;
+    for (size_t i = 0; i < s->spaces.n; i++)
+        h = h * 31 + (space_shut((int)i) ? (u64)s->spaces.p[i].id + 1 : 0);
+    return h;
+}
+
+/**
+ * Count the pages of each site that are kept, when the bookmarks have changed.
+ * @return (void)
+ */
+static void count_sites(void) {
+    const u64 shut = shut_now();
+    if (g_keep.sites_known && g_keep.sites_gen == app.prof.marks_gen && g_keep.sites_shut == shut)
+        return;
+    map_free(&g_keep.sites);
+    g_keep.sites       = (Map){0};
+    g_keep.sites_known = true;
+    g_keep.sites_gen   = app.prof.marks_gen;
+    g_keep.sites_shut  = shut;
+    for (size_t i = 0; i < app.prof.marks.n; i++) {
+        const Str url = str_c(app.prof.marks.p[i].url), site = site_of(url);
+        if (site.n && !keep_hides(url))
+            map_set(&g_keep.sites, site, (void*)((uintptr_t)map_get(&g_keep.sites, site) + 1));
+    }
+}
+
+/**
+ * Tell how many pages of a site are kept, without counting: painting asks this.
+ * @param url (Str)
+ * @return (int)
+ */
+int keep_of_site(Str url) {
+    const Str site = g_keep.sites_known && g_keep.sites_shut == shut_now() ? site_of(url) : S("");
+    return site.n ? (int)(uintptr_t)map_get(&g_keep.sites, site) : 0;
+}
+
+/**
+ * Tell whether the end of the page of a tab is in sight.
+ * @param t (const Tab*)
+ * @return (bool)
+ */
+static bool at_end(const Tab* t) {
+    enum { NEAR_END = 120 };
+
+    Rect all;
+    f32 x, y, w, h, dpr;
+    page_scroll_pos(t->page, &x, &y);
+    page_viewport(t->page, &w, &h, &dpr);
+    return page_extent(t->page, &all) && h > 0 && y + h >= all.y + all.h - NEAR_END;
+}
+
+/**
+ * Mark pages as read once their end was in sight.
+ * @param now (f64)
+ * @return (f64) when to come again
+ */
+static f64 read_on(f64 now) {
+    f64 next = INFINITY;
+    for (size_t i = g_keep.reading.n; i-- > 0;) {
+        KEEP_APP;
+        Tab* t        = NULL;
+        Win* w        = window_of(g_keep.reading.p[i], &t);
+        const int m   = w && t->page && !t->failed ? kept_find(str_c(t->url)) : -1;
+        const Keep* x = m < 0 ? NULL : keeps_find(keeps_all(), str_c(app.prof.marks.p[m].url));
+        if (!keep_unread(x)) {
+            vec_remove(&g_keep.reading, i);
+            continue;
+        }
+        if (win_tab(w) != t) {
+            next = MIN(next, now + 10 * READ_MS);
+            continue;
+        }
+        next = MIN(next, now + READ_MS);
+        if (t->loading || now - t->t_load < 3 * READ_MS || !at_end(t))
+            continue;
+        ((Keep*)x)->read = floor(wall_ms());
+        keeps_put(keeps_all(), x);
+        pages_touch(LIB_BOOKMARKS);
+        vec_remove(&g_keep.reading, i);
+    }
+    return next;
+}
+
+/**
  * Take over the answers that have come.
  * @param now (f64)
  * @return (f64) when to come again
@@ -729,6 +841,9 @@ static f64 answers(f64 now) {
  */
 f64 keep_pump(f64 now) {
     f64 next = g_keep.asked.n ? answers(now) : INFINITY;
+    if (app.wins.n && app.prof.marks.n && now - frame_log.launched > 3000)
+        count_sites();
+    next = MIN(next, read_on(now));
     for (size_t i = g_keep.watched.n; i-- > 0;) {
         KEEP_APP;
         Watched* x = &g_keep.watched.p[i];
@@ -762,4 +877,7 @@ void keep_ends(void) {
     while (g_keep.asked.n)
         drop(g_keep.asked.n - 1);
     vec_free(&g_keep.watched);
+    vec_free(&g_keep.reading);
+    map_free(&g_keep.sites);
+    g_keep.sites_known = false;
 }

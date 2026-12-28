@@ -3,6 +3,7 @@
 #include "shell.h"
 #include "vault.h"
 
+#define SYNC_VALUE_MAX (1u << 20)
 #define SYNC_DEVICES 32
 
 typedef struct SyncCount {
@@ -42,6 +43,8 @@ bool sync_waits(const SyncLog* l, char kind);
 void sync_shown(SyncLog* l, char kind);
 int sync_fields(const SyncRec* r, Buf* hold, Str* f, int max);
 void sync_value(Buf* out, int n, const Str* f);
+void sync_keeps_meet(SyncRec* win, const SyncRec* lose);
+void sync_join_notes(Str a, Str b, Buf* out);
 
 enum { SYNC_ROOT = 16, SYNC_KEY = 32, SYNC_SIG = 64, SYNC_NAME = 32 };
 
@@ -70,6 +73,8 @@ typedef struct SyncFile {
 bool sync_keys_new(SyncKeys* k);
 bool sync_id_of(const SyncKeys* k, SyncId* out);
 u64 sync_id_short(const SyncId* id);
+void sync_put_int(Buf* b, u64 v, int n);
+u64 sync_int_at(const char* p, int n);
 void sync_file_name(const SyncKeys* k, const SyncId* from, char part, char out[SYNC_NAME + 1]);
 bool sync_file_seal(const SyncKeys* k, char part, u64 count, Str device, Str body, Buf* out);
 bool sync_file_open(const SyncKeys* k, const char* name, Str data, SyncFile* out);
@@ -134,6 +139,8 @@ void sync_node_key(char out[32], char kind, u64 id);
 
 void sync_marks_note(SyncLog* l);
 void sync_marks_show(SyncLog* l);
+void sync_keeps_note(SyncLog* l);
+void sync_keeps_show(SyncLog* l);
 void sync_pins_note(SyncLog* l);
 void sync_pins_show(SyncLog* l);
 bool sync_pins_ready(void);

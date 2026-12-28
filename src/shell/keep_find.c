@@ -51,6 +51,10 @@ static bool condition(KeepQuery* q, Str w) {
         q->site = str_starts(v, S("www.")) ? str_sub(v, 4, v.n) : v;
         return true;
     }
+    if (str_ieq(key, S("in"))) {
+        q->in = v;
+        return true;
+    }
     if (str_ieq(key, S("kind")))
         for (int i = 0; i < KEEP_KINDS; i++)
             if (str_ieq(v, str_c(kinds[i]))) {
@@ -70,6 +74,41 @@ static bool condition(KeepQuery* q, Str w) {
 }
 
 /**
+ * Append the condition that finds a collection; a quote in its name is doubled.
+ * @param out (Buf*)
+ * @param name (Str)
+ * @return (void)
+ */
+void keep_query_in(Buf* out, Str name) {
+    buf_puts(out, S("in:\""));
+    for (size_t i = 0; i < name.n; i++) {
+        if (name.p[i] == '"')
+            buf_putc(out, '"');
+        buf_putc(out, name.p[i]);
+    }
+    buf_putc(out, '"');
+}
+
+/**
+ * Read a name in quotes, in place: a doubled quote stands for one.
+ * @param q (KeepQuery*) its hold has the text, its in becomes the name
+ * @param i (size_t) behind the opening quote
+ * @return (size_t) behind the closing one
+ */
+static size_t quoted_name(KeepQuery* q, size_t i) {
+    char* p        = q->hold.p;
+    const size_t a = i, n = q->hold.n;
+    size_t to = i;
+    while (i < n) {
+        if (p[i] == '"' && (++i == n || p[i] != '"'))
+            break;
+        p[to++] = p[i++];
+    }
+    q->in = (Str){p + a, to - a};
+    return i;
+}
+
+/**
  * Take apart what was typed.
  * @param q (KeepQuery*) written over; keep_query_free
  * @param typed (Str)
@@ -83,8 +122,12 @@ void keep_query_parse(KeepQuery* q, Str typed) {
         size_t a = i;
         while (a < s.n && ch_ws(s.p[a]))
             a++;
-        i = a;
-        while (i < s.n && !ch_ws(s.p[i]))
+        if (str_starts(str_sub(s, a, s.n), S("in:\""))) {
+            i       = quoted_name(q, a + 4);
+            q->some = true;
+            continue;
+        }
+        for (i = a; i < s.n && !ch_ws(s.p[i]);)
             i++;
         const Str w = str_sub(s, a, i);
         if (!w.n)
@@ -145,17 +188,32 @@ static bool has_note(const Keep* x) {
 }
 
 /**
+ * Tell whether a bookmark is in a collection, or in one that is in it.
+ * @param i (int)
+ * @param name (Str)
+ * @return (bool)
+ */
+static bool is_in(int i, Str name) {
+    for (int up = marks_up(&app.prof, i); up >= 0; up = marks_up(&app.prof, up))
+        if (str_ieq(str_c(app.prof.marks.p[up].title), name))
+            return true;
+    return false;
+}
+
+/**
  * Tell whether a page meets the conditions.
  * @param q (const KeepQuery*)
- * @param url (Str)
+ * @param i (int) its bookmark
  * @param x (const Keep*) or NULL
  * @return (bool)
  */
-static bool meets(const KeepQuery* q, Str url, const Keep* x) {
+bool keep_meets(const KeepQuery* q, int i, const Keep* x) {
     static const Keep none = {0};
     const Keep* k          = x ? x : &none;
-    if ((q->site.n && !is_of_site(url, q->site)) || (q->marked && !k->highs.n) ||
-        (q->noted && !has_note(k)) || (q->unread && !keep_unread(x)) || (q->copied && !k->copied))
+    const Str url          = str_c(app.prof.marks.p[i].url);
+    if ((q->site.n && !is_of_site(url, q->site)) || (q->in.n && !is_in(i, q->in)) ||
+        (q->marked && !k->highs.n) || (q->noted && !has_note(k)) ||
+        (q->unread && !keep_unread(x)) || (q->copied && !k->copied))
         return false;
     return (q->kind < 0 || (x && x->kind == (KeepKind)q->kind)) &&
            (!q->before || (k->when > 0 && k->when < q->before)) &&
@@ -401,7 +459,7 @@ void keeps_search(Str typed, size_t most, size_t passages, KeepHits* out) {
             continue;
         const Str url = str_c(m->url);
         Keep* x       = keeps_find(k, url);
-        if (keep_shut(x) || (q.some && !meets(&q, url, x)))
+        if (keep_shut(x) || (q.some && !keep_meets(&q, (int)i, x)))
             continue;
         const size_t at = any ? (size_t)(uintptr_t)map_get(&scores, url) : 0;
         KeepHit h       = {.mark = (int)i, .keep = x, .score = 1};

@@ -1,3 +1,4 @@
+#include "keeps.h"
 #include "sync_job.h"
 #include "marks.h"
 #include "os.h"
@@ -52,8 +53,7 @@ static struct {
  * @return (const char*) out
  */
 static const char* secret_name(char* out, size_t cap) {
-    snprintf(out, cap, "sync:%s", app.prof.dir ? app.prof.dir : "in memory");
-    return out;
+    return secret_named(SECRET_SYNC, app.prof.dir, out, cap);
 }
 
 /**
@@ -298,7 +298,7 @@ static bool can_do(int i) {
  */
 static void gens_of(int i, u32 out[3]) {
     out[0] = i == MAIN ? app.prof.marks_gen : i == HISTORY ? app.prof.hist_gen : vault_gen();
-    out[1] = i == MAIN ? app.prof.set_gen : 0;
+    out[1] = i == MAIN ? app.prof.set_gen + (keeps_there() ? keeps_all()->gen : 0) : 0;
     out[2] = i == MAIN && g_sync.session;
 }
 
@@ -311,6 +311,7 @@ static void gens_of(int i, u32 out[3]) {
 static void note_all(int i, SyncLog* l) {
     if (i == MAIN) {
         sync_marks_note(l);
+        sync_keeps_note(l);
         sync_pins_note(l);
         sync_favs_note(l);
         sync_prefs_note(l);
@@ -330,6 +331,7 @@ static void show_all(int i, SyncLog* l) {
     if (i == MAIN) {
         sync_prefs_show(l);
         sync_marks_show(l);
+        sync_keeps_show(l);
         sync_pins_show(l);
         sync_favs_show(l);
     } else if (i == HISTORY)

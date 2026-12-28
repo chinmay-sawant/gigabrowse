@@ -1,5 +1,7 @@
 #define FAKE_ENGINE_NO_MAIN
 #include "fake_engine.c"
+#include "../../src/shell/keep_copy.h"
+#include "../../src/shell/keep_find.h"
 #include "../../src/shell/kit.h"
 #include "../../src/shell/same.h"
 #include "../../src/shell/sync.h"
@@ -247,6 +249,45 @@ static void both_change(void) {
 }
 
 /**
+ * Notes and highlights go along; what was kept in a space with a lock does not.
+ * @return (void)
+ */
+static void notes(void) {
+    static const char* const url = "https://noted.example/";
+    mark("noted");
+    mark("locked");
+    Keep* x = keeps_get(keeps_all(), str_c(url));
+    x->when = 1700000000000;
+    set_z(&x->note, S("a word about it"));
+    CHECK(keep_high_add(x, &(KeepHigh){"marked", "before", "after", "why", 5}));
+    CHECK(keeps_put(keeps_all(), x));
+    Keep* shut  = keeps_get(keeps_all(), S("https://locked.example/"));
+    shut->space = 77;
+    set_z(&shut->note, S("not for others"));
+    keeps_put(keeps_all(), shut);
+    turn_to(&desk);
+    x = keeps_find(keeps_all(), str_c(url));
+    CHECK(x && !strcmp(x->note, "a word about it") && x->highs.n == 1 && x->when == 1700000000000);
+    CHECK(x && x->highs.n && !strcmp(x->highs.p[0].note, "why"));
+    CHECK(marked("locked") && !keeps_find(keeps_all(), S("https://locked.example/")));
+    if (x) {
+        set_z(&x->note, S("another word"));
+        keeps_put(keeps_all(), x);
+    }
+    turn_to(&lap);
+    x = keeps_find(keeps_all(), str_c(url));
+    CHECK(x && !strcmp(x->note, "another word") && x->highs.n == 1);
+    CHECK(!strcmp(keeps_find(keeps_all(), S("https://locked.example/"))->note, "not for others"));
+    profile_mark_del(&app.prof, profile_mark_find(&app.prof, str_c(url)));
+    turn_to(&desk);
+    turn_to(&lap);
+    turn_to(&desk);
+    CHECK(!marked("noted"));
+    CHECK(!keeps_find(keeps_all(), str_c(url)));
+    turn_to(&lap);
+}
+
+/**
  * Exchange passwords and history, which are off until they are chosen.
  * @return (void)
  */
@@ -295,15 +336,70 @@ static void chosen(void) {
  */
 static void losses(void) {
     char path[700];
+    turn_to(&desk);
+    Keep* x = keeps_get(keeps_all(), S("https://hold.example/"));
+    mark("hold");
+    set_z(&x->note, S("not to be lost"));
+    CHECK(keeps_put(keeps_all(), x));
+    run();
     turn_to(NULL);
+    snprintf(path, sizeof path, "%s/keeps/list", desk.dir);
+    CHECK(os_remove(path));
     snprintf(path, sizeof path, "%s/session", desk.dir);
     CHECK(os_remove(path));
     snprintf(path, sizeof path, "%s/bookmarks", desk.dir);
     CHECK(os_remove(path));
     turn_to(&desk);
     CHECK(find_pinned("alpha") && find_pinned("gamma") && marked("renamed"));
+    x = keeps_find(keeps_all(), S("https://hold.example/"));
+    CHECK(x && !strcmp(x->note, "not to be lost"));
     turn_to(&lap);
     CHECK(find_pinned("alpha") && find_pinned("gamma") && marked("renamed"));
+    x = keeps_find(keeps_all(), S("https://hold.example/"));
+    CHECK(x && !strcmp(x->note, "not to be lost"));
+}
+
+/**
+ * Test that a damaged list does not win against what the devices know.
+ * @return (void)
+ */
+static void damaged_list(void) {
+    static const char* const urls[] = {"https://copied.example/", "https://twice.example/"};
+    char path[700];
+    Buf b = {0};
+    turn_to(&desk);
+    mark("copied");
+    mark("twice");
+    Keep* x = keeps_get(keeps_all(), str_c(urls[0]));
+    x->when = 1700000000000;
+    set_z(&x->note, S("second thoughts"));
+    CHECK(keep_high_add(x, &(KeepHigh){"marked", "before", "after", "why", 5}));
+    CHECK(keep_copy_write(keeps_all(), x, &(KeepCopy){.title = S("Copied"), .text = S("text")}));
+    x       = keeps_get(keeps_all(), str_c(urls[1]));
+    x->when = 1700000000000;
+    set_z(&x->note, S("at first"));
+    CHECK(keeps_put(keeps_all(), x));
+    set_z(&x->note, S("second thoughts"));
+    CHECK(keeps_put(keeps_all(), x));
+    turn_to(&lap);
+    x = keeps_find(keeps_all(), str_c(urls[0]));
+    CHECK(x && x->highs.n == 1);
+    turn_to(NULL);
+    snprintf(path, sizeof path, "%s/keeps/list", desk.dir);
+    CHECK(file_read(path, &b) && str_find(buf_str(&b), S("at first")) >= 0);
+    for (ptrdiff_t at; (at = str_find(buf_str(&b), S("second thoughts"))) >= 0;)
+        b.p[at] = 'x';
+    CHECK(file_write(path, buf_str(&b)));
+    buf_free(&b);
+    Device* const both[] = {&desk, &lap};
+    for (size_t d = 0; d < ARRAY_LEN(both); d++) {
+        turn_to(both[d]);
+        for (size_t i = 0; i < ARRAY_LEN(urls); i++) {
+            x = keeps_find(keeps_all(), str_c(urls[i]));
+            CHECK(x && str_find(str_c(x->note), S("second thoughts")) >= 0);
+            CHECK(x && x->when == 1700000000000 && x->highs.n == !i);
+        }
+    }
 }
 
 /**
@@ -474,8 +570,10 @@ int main(void) {
     begins(root);
     joins(root);
     both_change();
+    notes();
     chosen();
     losses();
+    damaged_list();
     two_windows();
     unplugged();
     bad_moment();

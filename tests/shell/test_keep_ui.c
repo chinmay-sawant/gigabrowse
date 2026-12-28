@@ -1,6 +1,8 @@
 #include "../../src/shell/keep_find.h"
 #include "../../src/shell/keep_show.h"
+#include "../../src/shell/keep_side.h"
 #include "../../src/shell/keep_ui.h"
+#include "../../src/shell/layers.h"
 #include "../../src/shell/marks.h"
 #include "../../src/shell/palette.h"
 #include "../scratch.h"
@@ -247,6 +249,182 @@ static void found(void) {
 }
 
 /**
+ * Find how many pages a search gives.
+ * @param typed (const char*)
+ * @return (int)
+ */
+static int many(const char* typed) {
+    KeepHits hits = {0};
+    keeps_search(str_c(typed), SIZE_MAX, 0, &hits);
+    const int n = (int)hits.n;
+    keep_hits_free(&hits);
+    return n;
+}
+
+/**
+ * Return the place of the bookmark that is in a collection.
+ * @return (int)
+ */
+static int tea_at(void) { return profile_mark_find(&app.prof, S("https://tea.example/")); }
+
+/**
+ * Collections, smart ones, what is still to be read, and the mark for a site.
+ * @return (void)
+ */
+static void collected(void) {
+    Win* w      = win();
+    const int f = marks_folder_new(&app.prof, S("Two words"), (int)app.prof.marks.n, 0);
+    const int i = profile_mark_find(&app.prof, S("https://tea.example/"));
+    CHECK(marks_put(&app.prof, i, f, NULL));
+    CHECK(many("in:\"Two words\"") == 1 && many("in:\"two words\" steeped") == 1);
+    CHECK(many("in:Other") == 0 && many("in:\"Two words\" is:unread") == 1);
+    CHECK(many("after:2020 before:2024") == 0 && many("steeped after:2020") == 1);
+    keeps_view_put(keeps_all(), 0, S("Tea to read"), S("steeped is:unread"));
+
+    const int unread = many("is:unread");
+    show("<title>Tea</title><p>Green tea is steeped<div style='height:5000px'></div>",
+         "https://tea.example/");
+    win_tab(w)->t_load = now_ms() - 10000;
+    rest(3);
+    CHECK(many("is:unread") == unread);
+    page_scroll_to(win_tab(w)->page, 0, 1e6f, false);
+    for (int n = 0; n < 600 && many("is:unread") == unread; n++)
+        rest(1);
+    CHECK(many("is:unread") == unread - 1);
+
+    CHECK(keep_of_site(S("https://tea.example/other")) == 1);
+    CHECK(keep_of_site(S("https://never.example/")) == 0);
+    Keep* tea = keeps_find(keeps_all(), S("https://tea.example/"));
+    vec_push(&app.prof.set.spaces, (Space){.name = str_dupz(S("Shut")), .id = 77, .lock = true});
+    tea->space = 77;
+    CHECK(keep_of_site(S("https://tea.example/")) == 0);
+    keep_pump(now_ms());
+    CHECK(keep_of_site(S("https://tea.example/")) == 0 && many("steeped") == 0);
+    CHECK(marks_inside(&app.prof, marks_up(&app.prof, tea_at()), NULL) == 0);
+    tea->space = 0;
+    free(app.prof.set.spaces.p[--app.prof.set.spaces.n].name);
+    keep_pump(now_ms());
+    CHECK(keep_of_site(S("https://tea.example/")) == 1);
+
+    win_navigate(w, S("about:bookmarks"));
+    rest(30);
+    Document* d   = page_document(win_tab(w)->page);
+    Element* side = doc_by_id(d, ATOM("aside"));
+    Buf text      = {0};
+    CHECK(side != NULL);
+    if (side)
+        node_text_content(&side->n, &text);
+    static const char* const parts[] = {"All", "To Read", "With Highlights", "Tea to read",
+                                        "Two words"};
+    for (size_t k = 0; k < ARRAY_LEN(parts); k++)
+        CHECK(str_find(buf_str(&text), str_c(parts[k])) >= 0);
+    text.n = 0;
+    int n;
+    keeps_markdown(S(""), false, &text, &n);
+    CHECK(n >= 5 && str_find(buf_str(&text), S("## Tea\n")) >= 0 &&
+          str_find(buf_str(&text), S("for the guests")) >= 0 &&
+          str_find(buf_str(&text), S("> red fox")) >= 0 &&
+          str_find(buf_str(&text), S("steeped at 80")) < 0);
+    text.n = 0;
+    keeps_markdown(S("guests"), true, &text, &n);
+    CHECK(n == 1 && str_find(buf_str(&text), S("steeped at 80")) >= 0);
+    buf_free(&text);
+}
+
+/**
+ * A collection with quotes in its name is found, and opened from the column.
+ * @return (void)
+ */
+static void quoted(void) {
+    static const char* const names[] = {"The \"best\" tea", "\"Tea\"", "\"", "7\"\" and 5\"",
+                                        "tea\\"};
+    for (size_t i = 0; i < ARRAY_LEN(names); i++) {
+        const int up = marks_up(&app.prof, profile_mark_find(&app.prof, S("https://tea.example/")));
+        Buf q = {0}, now = {0};
+        CHECK(up >= 0);
+        if (up < 0)
+            return;
+        set_z(&app.prof.marks.p[up].title, str_c(names[i]));
+        keep_query_in(&q, str_c(names[i]));
+        buf_puts(&q, S(" steeped"));
+        buf_putc(&q, 0);
+        CHECK(many(q.p) == 1);
+        win_navigate(win(), S("about:bookmarks"));
+        rest(30);
+        page_eval(win_tab(win())->page,
+                  S("[...document.querySelectorAll('#aside .one')].pop().click()"), &now);
+        rest(10);
+        now.n = 0;
+        page_eval(win_tab(win())->page,
+                  S("document.querySelectorAll('.row, #aside .keepit').length + "
+                    "document.querySelector('#aside [aria-current] .label').textContent"),
+                  &now);
+        CHECK(now.n && now.p[0] == '1');
+        CHECK_STR(str_sub(buf_str(&now), 1, now.n), str_c(names[i]));
+        buf_free(&q);
+        buf_free(&now);
+    }
+    CHECK(many("in:\"tea") == 0 && many("in:\"tea\\") == 1);
+}
+
+/**
+ * With PICTURES=folder in the environment: draw the window into a file.
+ * @param tag (const char*) the language
+ * @param wide (int)
+ * @return (void)
+ */
+static void picture(const char* tag, int wide) {
+    const char* dir = getenv("PICTURES");
+    char path[700];
+    Buf b    = {0};
+    Layers k = {0};
+    Rect damage;
+    if (!dir)
+        return;
+    Surface* s = surface_new(wide, 600);
+    snprintf(path, sizeof path, "%s/keeps-%s-%d.png", dir, tag, wide);
+    win_dirty(win(), DIRTY_UI | DIRTY_PAGES);
+    layers_draw(win(), &k, &damage);
+    layers_compose(win(), &k, s, (Rect){0, 0, win()->w, win()->h});
+    CHECK(png_encode(s, &b) && file_write(path, buf_str(&b)));
+    layers_free(&k);
+    surface_free(s);
+    buf_free(&b);
+}
+
+/**
+ * The title and the buttons beside it stay in a narrow window in every language.
+ * @return (void)
+ */
+static void narrow(void) {
+    static const int widths[] = {640, 480, 360};
+    for (int i = 0; i < LANGUAGES * (int)ARRAY_LEN(widths); i++) {
+        const char* tag = words_languages[i / ARRAY_LEN(widths)].tag;
+        const int wide  = widths[i % ARRAY_LEN(widths)];
+        Buf out         = {0};
+        language_choose(tag);
+        win_resize(win(), (f32)wide, 600, 1);
+        win_navigate(win(), S("about:bookmarks"));
+        rest(30);
+        page_eval(win_tab(win())->page,
+                  S("[...document.querySelectorAll('.bar h1, #tools > *, #aside > *')].filter(e => "
+                    "{ const r = e.getBoundingClientRect(), t = document.querySelector('.top')"
+                    ".getBoundingClientRect(); return r.width && (r.left < t.left || r.right > "
+                    "t.right || e.matches('h1') && e.scrollWidth > e.clientWidth + 1); })"
+                    ".map(e => e.textContent).join('|')"),
+                  &out);
+        if (out.n)
+            fprintf(stderr, "%s %d: %.*s\n", tag, wide, (int)out.n, out.p);
+        CHECK(!out.n);
+        picture(tag, wide);
+        buf_free(&out);
+    }
+    language_choose("en");
+    win_resize(win(), 1200, 800, 1);
+    rest(10);
+}
+
+/**
  * Count the elements of a kind below another.
  * @param e (Element*)
  * @param tag (Atom)
@@ -346,6 +524,65 @@ static void after_a_start(void) {
 }
 
 /**
+ * Start again without the list of what is kept.
+ * @return (void)
+ */
+static void start_without_list(void) {
+    bool busy;
+    char path[700];
+    app_free();
+    snprintf(path, sizeof path, "%s/keeps/list", g_dir);
+    CHECK(os_remove(path));
+    CHECK(app_init(g_dir, false, &busy));
+    app_open_initial(NULL, 0);
+    rest(3);
+}
+
+/**
+ * Take out of a sealed copy what older versions did not write: the space it was made in.
+ * @param path (const char*)
+ * @return (void)
+ */
+static void make_older(const char* path) {
+    Buf file = {0}, small = {0}, plain = {0}, out = {0};
+    CHECK(file_read(path, &file) && file.n > 8);
+    CHECK(session_unseal(g_dir, str_sub(buf_str(&file), 8, file.n), &small));
+    CHECK(inflate_raw(buf_str(&small), &plain, 1 << 20) && plain.n > 8);
+    small.n = 0;
+    deflate_raw(str_sub(buf_str(&plain), 0, plain.n - 8), &small);
+    buf_puts(&out, str_sub(buf_str(&file), 0, 8));
+    CHECK(session_seal(g_dir, buf_str(&small), &out) && file_write(path, buf_str(&out)));
+    buf_free(&file);
+    buf_free(&small);
+    buf_free(&plain);
+    buf_free(&out);
+}
+
+/**
+ * What was kept in a space with a lock stays behind it when the list is made again out of copies.
+ * @return (void)
+ */
+static void lock_after_loss(void) {
+    const Str url = S("https://behind.example/");
+    vec_push(&app.prof.set.spaces, (Space){.name = str_dupz(S("Shut")), .id = 77, .lock = true});
+    profile_save_settings(&app.prof);
+    profile_mark_add(&app.prof, url, S("Behind"), -1);
+    Keep* x  = keeps_get(keeps_all(), url);
+    x->space = 77;
+    CHECK(keep_copy_write(keeps_all(), x, &(KeepCopy){.title = S("Behind"), .text = S("text")}));
+    CHECK(keep_hides(url));
+    start_without_list();
+    x = keeps_find(keeps_all(), url);
+    CHECK(x && x->space == 77 && keep_hides(url));
+    char* path = keep_copy_path(keeps_all(), x ? x->file : 0);
+    make_older(path);
+    free(path);
+    start_without_list();
+    x = keeps_find(keeps_all(), url);
+    CHECK(x && x->space && x->copied > 0 && keep_hides(url));
+}
+
+/**
  * Run all.
  * @return (int)
  */
@@ -365,8 +602,12 @@ int main(void) {
     opened_again();
     found();
     shown();
+    collected();
+    quoted();
+    narrow();
     in_private();
     after_a_start();
+    lock_after_loss();
     app_free();
     file_remove_all(g_dir);
     TEST_DONE();

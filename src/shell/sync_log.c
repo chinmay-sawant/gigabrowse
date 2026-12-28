@@ -4,7 +4,6 @@
 
 #define RECORDS_MAX 200000
 #define KEY_MAX 80
-#define VALUE_MAX (1u << 20)
 
 enum { R_DEAD = 1, R_AWAY = 2, R_HERE = 4 };
 
@@ -107,7 +106,7 @@ SyncRec* sync_put(SyncLog* l, const char* key, Str val) {
         return r;
     if (r && !r->dead && str_eq(buf_str(&r->val), val))
         return r;
-    if (val.n > VALUE_MAX || (!r && l->recs.n >= RECORDS_MAX))
+    if (val.n > SYNC_VALUE_MAX || (!r && l->recs.n >= RECORDS_MAX))
         return NULL;
     r        = r ? r : rec_new(l, key);
     r->here  = true;
@@ -207,6 +206,8 @@ static bool before(const SyncRec* a, const SyncRec* b) {
         return a->stamp > b->stamp;
     if (a->by != b->by)
         return a->by > b->by;
+    if (a->key[0] == 'n' && a->val.n != b->val.n)
+        return a->val.n > b->val.n;
     return str_cmp(buf_str(&a->val), buf_str(&b->val)) > 0;
 }
 
@@ -217,7 +218,7 @@ static bool before(const SyncRec* a, const SyncRec* b) {
  * @param out (Buf*)
  * @return (void)
  */
-static void join_notes(Str a, Str b, Buf* out) {
+void sync_join_notes(Str a, Str b, Buf* out) {
     buf_puts(out, str_find(b, a) >= 0 ? b : a);
     if (b.n && a.n && str_find(a, b) < 0 && str_find(b, a) < 0) {
         buf_putc(out, '\n');
@@ -244,7 +245,7 @@ static void meet_logins(SyncRec* win, const SyncRec* lose) {
             a[i]  = b[i];
             b[i]  = t;
         }
-    join_notes(a[L_NOTE], b[L_NOTE], &note);
+    sync_join_notes(a[L_NOTE], b[L_NOTE], &note);
     const Str others[] = {b[L_PASS], b[L_OLD]};
     for (size_t i = 0; i < ARRAY_LEN(others); i++) {
         Str p = others[i];
@@ -261,7 +262,7 @@ static void meet_logins(SyncRec* win, const SyncRec* lose) {
     a[L_NOTE] = buf_str(&note);
     a[L_USED] = to_num(b[L_USED]) > to_num(a[L_USED]) ? b[L_USED] : a[L_USED];
     sync_value(&out, L_FIELDS, a);
-    if (out.n <= VALUE_MAX) {
+    if (out.n <= SYNC_VALUE_MAX) {
         secret_free(&win->val);
         win->val = out;
     } else
@@ -322,6 +323,8 @@ static void meet(SyncLog* l, SyncRec* r, SyncRec* o) {
     if (!same && !win->dead && !lose->dead) {
         if (*r->key == 'p')
             meet_logins(win, lose);
+        else if (*r->key == 'n')
+            sync_keeps_meet(win, lose);
         else if (*r->key == 'b' || *r->key == 't')
             keep_address(l, win, lose);
     }
@@ -375,32 +378,18 @@ static void take(SyncLog* l, SyncRec* o) {
 }
 
 /**
- * Append a number.
- * @param b (Buf*)
- * @param v (u64)
- * @param n (int) bytes
- * @return (void)
- */
-static void put_int(Buf* b, u64 v, int n) {
-    for (int i = 0; i < n; i++)
-        buf_putc(b, (char)(v >> (8 * i)));
-}
-
-/**
  * Take a number.
  * @param s (Str*) moves on, or becomes a null string at its end
  * @param n (int)
  * @return (u64)
  */
 static u64 get_int(Str* s, int n) {
-    u64 v = 0;
     if (!s->p || s->n < (size_t)n) {
         *s = (Str){0};
         return 0;
     }
-    for (int i = 0; i < n; i++)
-        v |= (u64)(u8)s->p[i] << (8 * i);
-    *s = str_n(s->p + n, s->n - (size_t)n);
+    const u64 v = sync_int_at(s->p, n);
+    *s          = str_n(s->p + n, s->n - (size_t)n);
     return v;
 }
 
@@ -428,24 +417,24 @@ static Str get_text(Str* s, u64 n) {
  * @return (void)
  */
 void sync_write(const SyncLog* l, bool own, Buf* out) {
-    put_int(out, l->recs.n, 4);
+    sync_put_int(out, l->recs.n, 4);
     for (size_t i = 0; i < l->recs.n; i++) {
         const SyncRec* r = l->recs.p[i];
         const size_t n   = strlen(r->key);
-        put_int(out,
-                (r->dead ? R_DEAD : 0) | (own && r->away ? R_AWAY : 0) |
-                    (own && r->here ? R_HERE : 0),
-                1);
-        put_int(out, n, 1);
+        sync_put_int(out,
+                     (r->dead ? R_DEAD : 0) | (own && r->away ? R_AWAY : 0) |
+                         (own && r->here ? R_HERE : 0),
+                     1);
+        sync_put_int(out, n, 1);
         buf_put(out, r->key, n);
-        put_int(out, (u64)MAX(r->stamp, 0), 8);
-        put_int(out, r->by, 8);
-        put_int(out, r->ncounts, 1);
+        sync_put_int(out, (u64)MAX(r->stamp, 0), 8);
+        sync_put_int(out, r->by, 8);
+        sync_put_int(out, r->ncounts, 1);
         for (int k = 0; k < r->ncounts; k++) {
-            put_int(out, r->counts[k].dev, 8);
-            put_int(out, r->counts[k].n, 4);
+            sync_put_int(out, r->counts[k].dev, 8);
+            sync_put_int(out, r->counts[k].n, 4);
         }
-        put_int(out, r->val.n, 4);
+        sync_put_int(out, r->val.n, 4);
         buf_puts(out, buf_str(&r->val));
     }
 }
@@ -483,8 +472,8 @@ static bool rec_read(Str* s, u64* flags, char* key, SyncRec* r) {
                 return false;
     }
     n     = get_int(s, 4);
-    Str v = n <= VALUE_MAX ? get_text(s, n) : S("");
-    if (!s->p || n > VALUE_MAX)
+    Str v = n <= SYNC_VALUE_MAX ? get_text(s, n) : S("");
+    if (!s->p || n > SYNC_VALUE_MAX)
         return false;
     buf_puts(&r->val, v);
     return true;

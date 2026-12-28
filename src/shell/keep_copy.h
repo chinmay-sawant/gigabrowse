@@ -10,6 +10,7 @@ typedef struct KeepCopy {
     Str picture;
     bool article;
     bool cut;
+    u64 space;
     Arena mem;
 } KeepCopy;
 

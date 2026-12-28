@@ -125,6 +125,67 @@ static void logins(void) {
 }
 
 /**
+ * Test that notes and highlights which were made apart all stay.
+ * @return (void)
+ */
+static void kept_pages(void) {
+    SyncLog a = {.me = 1}, b = {.me = 2};
+    Buf hold = {0};
+    Str f[24];
+    sync_put(&a, "n:1", S("https://x.example\t9\t0\t1\t"));
+    tell(&a, &b);
+    show(&b);
+    sync_put(&a, "n:1", S("https://x.example\t9\t0\t1\ta note"));
+    sync_put(&b, "n:1", S("https://x.example\t9\t7\t1\t\tfox\tred\truns\t\t5"));
+    tell(&a, &b);
+    tell(&b, &a);
+    CHECK_STR(said(&a, "n:1"), said(&b, "n:1"));
+    CHECK_STR(said(&a, "n:1"), S("https://x.example\t9\t7\t1\ta note\tfox\tred\truns\t\t5"));
+    show(&a);
+    show(&b);
+    sync_put(&a, "n:1", S("https://x.example\t9\t7\t1\tone\tfox\tred\truns\tmine\t5"));
+    sync_put(&b, "n:1",
+             S("https://x.example\t9\t7\t1\ttwo\tfox\tred\truns\tyours\t5\tdog\ta\tsits\t\t6"));
+    tell(&a, &b);
+    tell(&b, &a);
+    CHECK_STR(said(&a, "n:1"), said(&b, "n:1"));
+    CHECK(sync_fields(sync_find(&a, "n:1"), &hold, f, ARRAY_LEN(f)) == 15);
+    CHECK(str_find(f[4], S("one")) >= 0 && str_find(f[4], S("two")) >= 0);
+    CHECK(str_find(f[8], S("mine")) >= 0 && str_find(f[8], S("yours")) >= 0);
+    CHECK_STR(f[10], S("dog"));
+    buf_free(&hold);
+    sync_free(&a);
+    sync_free(&b);
+}
+
+/**
+ * Test that two versions that are too long together become one that others can read.
+ * @return (void)
+ */
+static void long_pages(void) {
+    SyncLog a = {.me = 1}, b = {.me = 2};
+    SyncLog* const both[] = {&a, &b};
+    for (int d = 0; d < 2; d++) {
+        Buf v = {0};
+        buf_puts(&v, S("https://x.example\t9\t0\t1\t"));
+        for (int i = 0; i < 90; i++) {
+            buf_printf(&v, "\t%d-%d ", d, i);
+            for (int k = 0; k < 8000; k++)
+                buf_putc(&v, 'x');
+            buf_puts(&v, S("\t\t\t\t5"));
+        }
+        CHECK(sync_put(both[d], "n:1", buf_str(&v)));
+        buf_free(&v);
+    }
+    tell(&a, &b);
+    tell(&b, &a);
+    CHECK_STR(said(&a, "n:1"), said(&b, "n:1"));
+    CHECK(said(&a, "n:1").n > SYNC_VALUE_MAX / 2);
+    sync_free(&a);
+    sync_free(&b);
+}
+
+/**
  * Test what is missing: never shown, lost before the start, or deleted.
  * @return (void)
  */
@@ -156,7 +217,7 @@ static void missing(void) {
  * @return (void)
  */
 static void in_any_order(void) {
-    static const char* const keys[] = {"s:1", "b:1", "b:2", "p:1", "h:1", "t:1"};
+    static const char* const keys[] = {"s:1", "b:1", "b:2", "p:1", "h:1", "t:1", "n:1"};
     for (int round = 0; round < 300; round++) {
         SyncLog l[DEVICES] = {{.me = 11}, {.me = 12}, {.me = 13}, {.me = 14}};
         for (int i = 0; i < 40; i++) {
@@ -459,6 +520,8 @@ static void picture(void) {
 int main(void) {
     meets();
     logins();
+    kept_pages();
+    long_pages();
     missing();
     in_any_order();
     damaged_records();

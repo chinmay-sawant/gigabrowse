@@ -72,10 +72,7 @@ static size_t closing(Show* s, Str t, size_t from, Str end) {
  * @param url (Str)
  * @return (bool)
  */
-static bool may_link(Str url) {
-    return str_starts(url, S("https://")) || str_starts(url, S("http://")) ||
-           str_starts(url, S("mailto:"));
-}
+static bool may_link(Str url) { return url_of_web(url) || str_starts(url, S("mailto:")); }
 
 /**
  * Take the backslashes out of an address and append it to a link.

@@ -32,18 +32,6 @@ void sync_node_key(char out[32], char kind, u64 id) {
 }
 
 /**
- * Read an id.
- * @param s (Str) hexadecimal digits
- * @return (u64)
- */
-static u64 number_of(Str s) {
-    u64 v = 0;
-    for (size_t i = 0; i < s.n && i < 16 && ch_hex(s.p[i]) >= 0; i++)
-        v = v << 4 | (u64)ch_hex(s.p[i]);
-    return v;
-}
-
-/**
  * Give an id to the nodes that have none, or one that another node has too.
  * @param nodes (SyncNodes*)
  * @param used (Map*) gets the keys of all
@@ -153,7 +141,7 @@ static f64 place_of(const SyncLog* l, char kind, const SyncNode* n, u64 up) {
     f64 pos = NAN;
     if (r && (!r->dead || n->still)) {
         sync_fields(r, &hold, f, SYNC_NODE_FIELDS);
-        if (n->still || number_of(f[NODE_UP]) == up)
+        if (n->still || id_of(f[NODE_UP]) == up)
             pos = to_num(f[NODE_POS]);
     }
     buf_free(&hold);
@@ -294,8 +282,8 @@ static void read_nodes(const SyncLog* l, char kind, SyncTree* t) {
         SyncLeaf x              = {.rec = r, .folder = str_eq(f[NODE_FOLDER], S("1")), .in = -1};
         if (n <= NODE_WHAT || (r->dead && !x.folder))
             continue;
-        x.id   = number_of(str_c(r->key + 2));
-        x.up   = number_of(f[NODE_UP]);
+        x.id   = id_of(str_c(r->key + 2));
+        x.up   = id_of(f[NODE_UP]);
         x.pos  = to_num(f[NODE_POS]);
         x.what = f[NODE_WHAT];
         for (int k = 0; k < (int)ARRAY_LEN(x.f); k++)

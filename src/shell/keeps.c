@@ -14,7 +14,12 @@
 #define DAY_MS 864e5
 #define STAY_DAYS 30
 
-enum { FIXED = 11, PER_HIGH = 5, FIELDS = FIXED + PER_HIGH * KEEP_HIGHS_MOST, SUM = 8 };
+enum {
+    FIXED    = 11,
+    PER_HIGH = KEEP_HIGH_FIELDS,
+    FIELDS   = FIXED + PER_HIGH * KEEP_HIGHS_MOST + 1,
+    SUM      = 8
+};
 
 static struct {
     Keeps k;
@@ -93,8 +98,8 @@ void keep_high_cut(Keep* x, size_t i) {
 bool keep_shut(const Keep* x) {
     const Settings* s = &app_home()->prof.set;
     for (size_t i = 0; x && x->space && i < s->spaces.n; i++)
-        if (s->spaces.p[i].id == x->space)
-            return space_shut((int)i);
+        if ((s->spaces.p[i].id == x->space || x->space == KEEP_SOME_LOCK) && space_shut((int)i))
+            return true;
     return false;
 }
 
@@ -218,7 +223,49 @@ static void put_sum_rec(const Keeps* k, Buf* out, const Str* f, int n, bool quie
 }
 
 /**
- * Append all that is known about a page.
+ * Write the highlights of a page as fields.
+ * @param x (const Keep*)
+ * @param f (Str*) KEEP_HIGH_FIELDS for each
+ * @param when (char (*)[32]) one for each, for the times
+ * @return (int) the number of fields
+ */
+int keep_highs_put(const Keep* x, Str* f, char (*when)[32]) {
+    int n = 0;
+    for (size_t i = 0; i < x->highs.n; i++) {
+        const KeepHigh* h = &x->highs.p[i];
+        snprintf(when[i], sizeof when[i], "%.0f", h->when);
+        f[n++] = str_c(h->text);
+        f[n++] = str_c(h->before);
+        f[n++] = str_c(h->after);
+        f[n++] = str_c(h->note);
+        f[n++] = str_c(when[i]);
+    }
+    return n;
+}
+
+/**
+ * Give a page the highlights that fields say, in the place of those that it has.
+ * @param x (Keep*)
+ * @param f (const Str*)
+ * @param n (int) the number of fields
+ * @return (void)
+ */
+void keep_highs_take(Keep* x, const Str* f, int n) {
+    while (x->highs.n)
+        keep_high_cut(x, x->highs.n - 1);
+    for (int i = 0; i + PER_HIGH <= n; i += PER_HIGH) {
+        KeepHigh h = {.text   = str_dupz(f[i]),
+                      .before = str_dupz(f[i + 1]),
+                      .after  = str_dupz(f[i + 2]),
+                      .note   = str_dupz(f[i + 3]),
+                      .when   = to_wall_ms(f[i + 4])};
+        keep_high_add(x, &h);
+        keep_high_free(&h);
+    }
+}
+
+/**
+ * Append all that is known about a page; one field more says that it is in doubt.
  * @param k (const Keeps*)
  * @param x (const Keep*)
  * @param out (Buf*)
@@ -226,7 +273,7 @@ static void put_sum_rec(const Keeps* k, Buf* out, const Str* f, int n, bool quie
  */
 static void put_keep(const Keeps* k, const Keep* x, Buf* out) {
     char num[5][32], id[2][24], (*when)[32] = xcalloc(x->highs.n + 1, sizeof *when);
-    Str* f           = xcalloc(FIXED + PER_HIGH * x->highs.n, sizeof *f);
+    Str* f           = xcalloc(FIXED + PER_HIGH * x->highs.n + 1, sizeof *f);
     const f64 vals[] = {x->when, x->read, x->gone, x->copied, x->bytes};
     int n            = 0;
     f[n++]           = S("k");
@@ -241,15 +288,9 @@ static void put_keep(const Keeps* k, const Keep* x, Buf* out) {
     f[n++] = str_c(id[1]);
     f[n++] = str_c((const char*[]){"page", "article", "video", "file", "code"}[x->kind]);
     f[n++] = str_c(x->note);
-    for (size_t i = 0; i < x->highs.n; i++) {
-        const KeepHigh* h = &x->highs.p[i];
-        snprintf(when[i], sizeof when[i], "%.0f", h->when);
-        f[n++] = str_c(h->text);
-        f[n++] = str_c(h->before);
-        f[n++] = str_c(h->after);
-        f[n++] = str_c(h->note);
-        f[n++] = str_c(when[i]);
-    }
+    n += keep_highs_put(x, f + n, when);
+    if (x->doubt)
+        f[n++] = S("doubt");
     put_sum_rec(k, out, f, n, x->space != 0);
     free(f);
     free(when);
@@ -289,9 +330,7 @@ static KeepKind kind_of(Str s) {
  * @return (void)
  */
 static void read_keep(Keeps* k, const Str* f, int n) {
-    Keep* x = keeps_get(k, f[1]);
-    while (x->highs.n)
-        keep_high_cut(x, x->highs.n - 1);
+    Keep* x   = keeps_get(k, f[1]);
     x->when   = to_wall_ms(f[2]);
     x->read   = to_wall_ms(f[3]);
     x->gone   = to_wall_ms(f[4]);
@@ -300,16 +339,9 @@ static void read_keep(Keeps* k, const Str* f, int n) {
     x->file   = id_of(f[7]);
     x->space  = id_of(f[8]);
     x->kind   = kind_of(f[9]);
+    x->doubt  = (n - FIXED) % PER_HIGH == 1;
     set_z(&x->note, str_cut(f[10], KEEP_NOTE_MOST));
-    for (int i = FIXED; i + PER_HIGH <= n; i += PER_HIGH) {
-        KeepHigh h = {.text   = str_dupz(f[i]),
-                      .before = str_dupz(f[i + 1]),
-                      .after  = str_dupz(f[i + 2]),
-                      .note   = str_dupz(f[i + 3]),
-                      .when   = to_wall_ms(f[i + 4])};
-        keep_high_add(x, &h);
-        keep_high_free(&h);
-    }
+    keep_highs_take(x, f + FIXED, n - FIXED);
 }
 
 /**
@@ -387,7 +419,7 @@ static void read_line(Keeps* k, Str line) {
 }
 
 /**
- * Read all lines.
+ * Read all lines; one that is damaged puts every page before it in doubt.
  * @param k (Keeps*)
  * @param b (Str)
  * @return (void)
@@ -402,8 +434,11 @@ static void read_lines(Keeps* k, Str b) {
         if (len >= 0 && rest.n && line.p[SUM] == '\t' && !memcmp(line.p, sum, SUM)) {
             read_line(k, rest);
             k->lines++;
-        } else if (line.n)
+        } else if (line.n) {
             k->stale = k->lost = true;
+            for (size_t i = 0; i < k->all.n; i++)
+                k->all.p[i]->doubt = true;
+        }
         at += line.n + 1;
     }
 }

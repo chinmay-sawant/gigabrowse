@@ -1,8 +1,10 @@
 #include "keep_find.h"
+#include "keep_side.h"
 #include "keep_ui.h"
 #include "marks.h"
 #include "pages_priv.h"
 #include "os.h"
+#include <math.h>
 #include <stdio.h>
 #define ROWS 60
 #define INDENT 22
@@ -164,8 +166,12 @@ static void put_mark(Profile* p, Library* l, int i, Str passage, IconCache* icon
         put_folder(p, r, i);
     else
         put_link(p, l, r, i, passage, icons);
-    Element* does = add(r, T_div, "does");
-    put_button(does, "flat quiet", "edit", folder ? "Rename" : "Edit");
+    static const char small[] = "flat quiet";
+    Element* does             = add(r, T_div, "does");
+    const Keep* x             = folder ? NULL : keeps_find(keeps_all(), str_c(m->url));
+    if (x && x->when > 0)
+        put_button(does, small, "read", keep_unread(x) ? "Mark as Read" : "Mark as Unread");
+    put_button(does, small, "edit", folder ? "Rename" : "Edit");
     put_cross(does, "del", folder ? "Remove folder and what is in it" : "Remove bookmark");
 }
 
@@ -243,8 +249,9 @@ static void put_rows(Profile* p, Library* l, int rows) {
  */
 static void fill(Profile* p, Library* l, int rows) {
     library_empty(l);
+    side_fill(l);
     set_data(l->list, "data-next", "%d", 0);
-    set_data(l->list, "data-gen", "%u", p->marks_gen);
+    set_data(l->list, "data-gen", "%u", p->marks_gen + keeps_all()->gen);
     put_rows(p, l, rows);
     if (l->list->n.first)
         return;
@@ -277,6 +284,7 @@ void page_bookmarks(Profile* p, Str query, Doc* o) {
     Element* from = link_to(l.tools, "flat", S("about:import"), S("Import\xE2\x80\xA6"));
     el_set(from, ATOM("aria-label"), tr_text(S("Import from another browser")));
     el_set(from, A_title, tr_text(S("Import from another browser")));
+    side_make(&l);
     fill(p, &l, ROWS);
     library_free(&l);
     library_listen(o->page, LIB_BOOKMARKS);
@@ -597,26 +605,52 @@ static void new_folder(Library* l) {
 }
 
 /**
+ * Mark a page as read, or as still to be read.
+ * @param l (Library*)
+ * @param row (Element*)
+ * @return (void)
+ */
+static void turn_read(Library* l, Element* row) {
+    const int i = index_of(row);
+    Keep* x     = i < 0 ? NULL : keeps_find(keeps_all(), str_c(app.prof.marks.p[i].url));
+    if (!x)
+        return;
+    const int focused = library_focused_row(l);
+    x->read           = keep_unread(x) ? floor(wall_ms()) : 0;
+    keeps_put(keeps_all(), x);
+    refill(l);
+    library_focus_row(l, focused);
+}
+
+/**
  * Do what a button of the page says.
  * @param l (Library*)
  * @param act (Str)
  * @param row (Element*) around the button, or NULL
+ * @param button (Element*)
  * @return (void)
  */
-static void act_on(Library* l, Str act, Element* row) {
+static void act_on(Library* l, Str act, Element* row, Element* button) {
     if (!row || !part_of(row, "edit"))
         keep_edit(l);
+    if (side_act(l, act, button)) {
+        fill(&app.prof, l, ROWS);
+        page_scroll_to(l->page, 0, 0, false);
+        return;
+    }
     if (str_eq(act, S("undo")))
         undo(l);
     else if (str_eq(act, S("folder")))
         new_folder(l);
     else if (str_eq(act, S("export"))) {
         if (app_front())
-            marks_save_as(app_front());
+            keeps_save_as(app_front(), control_value(l->search));
     } else if (!row)
         return;
     else if (str_eq(act, S("fold")))
         fold(l, row);
+    else if (str_eq(act, S("read")))
+        turn_read(l, row);
     else if (str_eq(act, S("del")))
         remove_mark(l, row);
     else if (str_eq(act, S("edit")))
@@ -814,7 +848,7 @@ bool bookmarks_event(const LiveEvent* ev) {
     if (part_of(l.list, "held") && str_eq(ev->key, S("Escape")))
         done = drag(ev, &l);
     else if (str_eq(ev->type, S("click")) && ev->act.n) {
-        act_on(&l, ev->act, row_of(ev->button));
+        act_on(&l, ev->act, row_of(ev->button), ev->button);
         done = true;
     } else if (str_eq(ev->type, S("input")) && ev->target == l.search) {
         keep_edit(&l);
@@ -839,7 +873,8 @@ bool bookmarks_event(const LiveEvent* ev) {
  */
 void bookmarks_refresh(Page* p) {
     Library l;
-    if (library_of(p, &l) && num_data(l.list, "data-gen") != app.prof.marks_gen &&
+    if (library_of(p, &l) &&
+        num_data(l.list, "data-gen") != app.prof.marks_gen + keeps_all()->gen &&
         !part_of(l.list, "edit") && !part_of(l.list, "held"))
         library_refill(&l, refill);
     library_free(&l);

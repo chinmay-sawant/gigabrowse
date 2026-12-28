@@ -25,11 +25,11 @@ static bool derive(Str secret, Str what, u8 out[SYNC_KEY]) {
     size_t n          = SYNC_KEY;
     EVP_PKEY_CTX* ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_HKDF, NULL);
     const bool ok     = ctx && EVP_PKEY_derive_init(ctx) == 1 &&
-                    EVP_PKEY_CTX_set_hkdf_md(ctx, EVP_sha256()) == 1 &&
-                    EVP_PKEY_CTX_set1_hkdf_salt(ctx, (const u8*)"GigaBrowse sync", 15) == 1 &&
-                    EVP_PKEY_CTX_set1_hkdf_key(ctx, (const u8*)secret.p, (int)secret.n) == 1 &&
-                    EVP_PKEY_CTX_add1_hkdf_info(ctx, (const u8*)what.p, (int)what.n) == 1 &&
-                    EVP_PKEY_derive(ctx, out, &n) == 1;
+                        EVP_PKEY_CTX_set_hkdf_md(ctx, EVP_sha256()) == 1 &&
+                        EVP_PKEY_CTX_set1_hkdf_salt(ctx, (const u8*)"GigaBrowse sync", 15) == 1 &&
+                        EVP_PKEY_CTX_set1_hkdf_key(ctx, (const u8*)secret.p, (int)secret.n) == 1 &&
+                        EVP_PKEY_CTX_add1_hkdf_info(ctx, (const u8*)what.p, (int)what.n) == 1 &&
+                        EVP_PKEY_derive(ctx, out, &n) == 1;
     EVP_PKEY_CTX_free(ctx);
     return ok;
 }
@@ -199,31 +199,6 @@ static size_t padded(size_t n) {
 }
 
 /**
- * Append a number, its lowest byte first.
- * @param b (Buf*)
- * @param v (u64)
- * @param n (int) bytes
- * @return (void)
- */
-static void put_int(Buf* b, u64 v, int n) {
-    for (int i = 0; i < n; i++)
-        buf_putc(b, (char)(v >> (8 * i)));
-}
-
-/**
- * Read a number.
- * @param p (const char*)
- * @param n (int) bytes
- * @return (u64)
- */
-static u64 int_at(const char* p, int n) {
-    u64 v = 0;
-    for (int i = 0; i < n; i++)
-        v |= (u64)(u8)p[i] << (8 * i);
-    return v;
-}
-
-/**
  * Sign bytes.
  * @param secret (const u8*)
  * @param text (Str)
@@ -235,7 +210,7 @@ static bool sign(const u8* secret, Str text, u8 sig[SYNC_SIG]) {
     EVP_PKEY* key   = EVP_PKEY_new_raw_private_key(EVP_PKEY_ED25519, NULL, secret, SYNC_KEY);
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
     const bool ok   = key && ctx && EVP_DigestSignInit(ctx, NULL, NULL, NULL, key) == 1 &&
-                    EVP_DigestSign(ctx, sig, &n, (const u8*)text.p, text.n) == 1;
+                      EVP_DigestSign(ctx, sig, &n, (const u8*)text.p, text.n) == 1;
     EVP_MD_CTX_free(ctx);
     EVP_PKEY_free(key);
     return ok;
@@ -267,10 +242,10 @@ bool sync_file_seal(const SyncKeys* k, char part, u64 count, Str device, Str bod
     buf_putc(&t, part);
     buf_put(&t, me.sign, SYNC_KEY);
     buf_put(&t, me.agree, SYNC_KEY);
-    put_int(&t, (u64)wall_ms(), 8);
-    put_int(&t, count, 8);
-    put_int(&t, device.n, 2);
-    put_int(&t, body.n, 8);
+    sync_put_int(&t, (u64)wall_ms(), 8);
+    sync_put_int(&t, count, 8);
+    sync_put_int(&t, device.n, 2);
+    sync_put_int(&t, body.n, 8);
     buf_puts(&t, device);
     buf_puts(&t, body);
     bool ok = sign(k->sign, buf_str(&t), sig);
@@ -304,9 +279,9 @@ bool sync_file_open(const SyncKeys* k, const char* name, Str data, SyncFile* out
     memcpy(out->from.sign, p + 2, SYNC_KEY);
     memcpy(out->from.agree, p + 2 + SYNC_KEY, SYNC_KEY);
     p += 2 + 2 * SYNC_KEY;
-    out->when   = (f64)MIN(int_at(p, 8), 1ull << 52);
-    out->count  = int_at(p + 8, 8);
-    const u64 n = int_at(p + 16, 2), len = int_at(p + 18, 8);
+    out->when   = (f64)MIN(sync_int_at(p, 8), 1ull << 52);
+    out->count  = sync_int_at(p + 8, 8);
+    const u64 n = sync_int_at(p + 16, 2), len = sync_int_at(p + 18, 8);
     const u64 room = out->plain.n - HEAD - SYNC_SIG;
     if (n > NAME_MAX_ || len > room || n + len > room)
         return false;
@@ -317,9 +292,9 @@ bool sync_file_open(const SyncKeys* k, const char* name, Str data, SyncFile* out
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
     const char* sig = out->body.p + out->body.n;
     const bool ok   = !strcmp(name, right) && pk && ctx &&
-                    EVP_DigestVerifyInit(ctx, NULL, NULL, NULL, pk) == 1 &&
-                    EVP_DigestVerify(ctx, (const u8*)sig, SYNC_SIG, (const u8*)out->plain.p,
-                                     (size_t)(sig - out->plain.p)) == 1;
+                      EVP_DigestVerifyInit(ctx, NULL, NULL, NULL, pk) == 1 &&
+                      EVP_DigestVerify(ctx, (const u8*)sig, SYNC_SIG, (const u8*)out->plain.p,
+                                       (size_t)(sig - out->plain.p)) == 1;
     EVP_MD_CTX_free(ctx);
     EVP_PKEY_free(pk);
     return ok;
@@ -373,8 +348,8 @@ static bool agree(const u8* mine, const u8* theirs, const u8* eph, u8 out[SYNC_K
  */
 void sync_letter_write(const u8 root[SYNC_ROOT], const SyncId* stay, size_t n, const SyncId* gone,
                        size_t ngone, Buf* out) {
-    put_int(out, n, 2);
-    put_int(out, ngone, 2);
+    sync_put_int(out, n, 2);
+    sync_put_int(out, ngone, 2);
     for (size_t i = 0; i < n; i++) {
         u8 once[SYNC_KEY], eph[SYNC_KEY], key[SYNC_KEY];
         const size_t start = out->n;
@@ -405,8 +380,8 @@ void sync_letter_write(const u8 root[SYNC_ROOT], const SyncId* stay, size_t n, c
 static bool letter_parts(Str body, Str* boxes, Str* gone) {
     if (body.n < 4)
         return false;
-    const size_t n = (size_t)int_at(body.p, 2) * ROOT_BOX,
-                 m = (size_t)int_at(body.p + 2, 2) * SYNC_KEY;
+    const size_t n = (size_t)sync_int_at(body.p, 2) * ROOT_BOX,
+                 m = (size_t)sync_int_at(body.p + 2, 2) * SYNC_KEY;
     if (body.n != 4 + n + m)
         return false;
     *boxes = str_sub(body, 4, 4 + n);
@@ -462,4 +437,29 @@ SyncLetter sync_letter_read(const SyncKeys* k, Str body, u8 root[SYNC_ROOT]) {
         return ok ? LETTER_ROOT : LETTER_BAD;
     }
     return LETTER_UNKNOWN;
+}
+
+/**
+ * Append a number, its lowest byte first.
+ * @param b (Buf*)
+ * @param v (u64)
+ * @param n (int) bytes
+ * @return (void)
+ */
+void sync_put_int(Buf* b, u64 v, int n) {
+    for (int i = 0; i < n; i++)
+        buf_putc(b, (char)(v >> (8 * i)));
+}
+
+/**
+ * Read a number.
+ * @param p (const char*)
+ * @param n (int) bytes
+ * @return (u64)
+ */
+u64 sync_int_at(const char* p, int n) {
+    u64 v = 0;
+    for (int i = 0; i < n; i++)
+        v |= (u64)(u8)p[i] << (8 * i);
+    return v;
 }
