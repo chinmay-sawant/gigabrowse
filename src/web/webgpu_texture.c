@@ -168,9 +168,9 @@ static const char* size_wrong(const WgDevice* d, const WgTexture* t) {
 static const char* usage_wrong(const WgDevice* d, const WgTexture* t) {
     const WgFormat* f = wg_format(t->format);
     const bool small  = t->format == WE_GPUTextureFormat_rg11b10ufloat &&
-                       wg_has(d, WE_GPUFeatureName_rg11b10ufloat_renderable);
-    const bool bgra = t->format == WE_GPUTextureFormat_bgra8unorm &&
-                      wg_has(d, WE_GPUFeatureName_bgra8unorm_storage);
+                        wg_has(d, WE_GPUFeatureName_rg11b10ufloat_renderable);
+    const bool bgra   = t->format == WE_GPUTextureFormat_bgra8unorm &&
+                        wg_has(d, WE_GPUFeatureName_bgra8unorm_storage);
     const bool single = t->dim == DIM_2D && t->levels == 1 && t->d == 1;
     if (t->usage & USE_TRANSIENT && (t->usage != (USE_TRANSIENT | USE_RENDER) || !single))
         return "a transient texture is flat, has one level and is only drawn into";
@@ -620,8 +620,8 @@ static const char* aspect_wrong(const WgSpot* s, bool out, u8* part) {
     const bool depth = f->flags & WGF_DEPTH, both = depth && f->flags & WGF_STENCIL;
     const bool stencil = s->aspect == ONLY_STENCIL || (f->flags & WGF_STENCIL && !both);
     const bool wide    = s->t->format == WE_GPUTextureFormat_depth32float ||
-                      s->t->format == WE_GPUTextureFormat_depth32float_stencil8;
-    *part = !both ? 0 : stencil ? 2 : 1;
+                         s->t->format == WE_GPUTextureFormat_depth32float_stencil8;
+    *part              = !both ? 0 : stencil ? 2 : 1;
     if ((both && s->aspect == WE_GPUTextureAspect_all) || (stencil && !(f->flags & WGF_STENCIL)) ||
         (s->aspect == ONLY_DEPTH && !depth))
         return "this part of the texture cannot be copied";
@@ -846,6 +846,10 @@ static int picture_of(WCall* w, const WVal* v, WgPicture* out) {
     if (!out->image.clean) {
         img_source_free(&out->image);
         web_fail(w, "SecurityError", "The picture comes from another origin.");
+        return -1;
+    }
+    if (web_iface_of(v->v) == WI_HTMLVideoElement && !img_source_resize(&out->image)) {
+        web_fail(w, "OperationError", "The picture is too large.");
         return -1;
     }
     out->w = (u32)out->image.s->w;

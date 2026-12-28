@@ -409,7 +409,7 @@ static bool measure(const GL* gl, const Upload* u, size_t* start, size_t* row, s
     *row                = (length * pixel + align - 1) / align * align;
     *image              = *row * height;
     *start              = (size_t)k->skip_pixels * pixel + (size_t)k->skip_rows * *row +
-             (u->three ? (size_t)k->skip_images * *image : 0);
+                          (u->three ? (size_t)k->skip_images * *image : 0);
     if (!u->w || !u->h || !u->d)
         return true;
     if (k->skip_pixels + (size_t)u->w > length ||
@@ -908,6 +908,10 @@ static JSValue from_picture(WCall* w, GL* gl, Upload* u, const WVal* v, bool siz
         return web_fail(w, "SecurityError",
                         "The image element contains cross-origin data, and may "
                         "not be loaded.");
+    }
+    if (web_iface_of(v->v) == WI_HTMLVideoElement && !img_source_resize(&src)) {
+        gl_error(gl, GL_OUT_OF_MEMORY, "the video is too large");
+        return JS_UNDEFINED;
     }
     Surface* exact = web_iface_of(v->v) == WI_HTMLImageElement && !gl->unpack.premultiply
                          ? exact_picture(v->p, src.s)

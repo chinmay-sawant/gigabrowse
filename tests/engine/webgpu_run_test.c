@@ -1,6 +1,8 @@
 #include "webgpu_lab.h"
 #include "sandbox.h"
 #include "../sandbox/children.h"
+#include "../media/make.h"
+#include "../media/standin.h"
 
 #define LAB                                                                                        \
     "<body style='margin:0'><script>"                                                              \
@@ -55,9 +57,20 @@
     "const wrong = await d.popErrorScope(); if (wrong) throw wrong.message;"                       \
     "return (o.at || [[1, 1]]).map(([i, j]) => x.slice(j * 256 + i * 4, j * 256 + i * 4 + 4)"      \
     ".join()).join(' '); }"                                                                        \
+    "async function taken(from, width, height, flipY) { await "                                    \
+    "start();d.pushErrorScope('validation'); const t = d.createTexture({size: [width, "            \
+    "height],format: 'rgba8unorm', usage: 19}), row = Math.ceil(width / 64) * 256, r = "           \
+    "d.createBuffer({size: height * row, usage: 9});d.queue.copyExternalImageToTexture({source: "  \
+    "from, flipY}, {texture: t}, [width, height]);const e = d.createCommandEncoder(); "            \
+    "e.copyTextureToBuffer({texture: t}, {buffer: r,bytesPerRow: row}, [width, height]); "         \
+    "d.queue.submit([e.finish()]); await r.mapAsync(1);const x = new "                             \
+    "Uint8Array(r.getMappedRange()), all = [];for (let j = 0; j < height; j++) "                   \
+    "all.push(...x.slice(j * row, j * row + width * 4));const wrong = await d.popErrorScope(); "   \
+    "if (wrong) throw wrong.message; return all; }"                                                \
     "</script>"
 
-static const Route routes[] = {{"/", "text/html", LAB, 0, 0, NULL, 0}, {0}};
+static const Route routes[] = {
+    {"/", "text/html", LAB, 0, 0, NULL, 0}, {"/v.mp4", "video/mp4", "@binary", 0, 0, NULL, 0}, {0}};
 
 #define IN(n) "@group(0) @binding(1) var<uniform> in: array<vec4u, " #n ">;"
 #define MAIN "@compute @workgroup_size(1) fn main() {"
@@ -274,6 +287,34 @@ static void test_drawings(Page* p) {
 }
 
 /**
+ * A frame of a canvas and one of a video arrive in a texture as they are; a video without a picture
+ * is refused.
+ * @param p (Page*)
+ * @return (void)
+ */
+static void test_frames(Page* p) {
+    CHECK_STR(wait_for(p, "(async () => { const c = document.createElement('canvas'); c.width = "
+                          "c.height = 2; const g = c.getContext('2d'); g.fillStyle = '#f00';"
+                          "g.fillRect(0, 0, 2, 1); g.fillStyle = '#00f'; g.fillRect(0, 1, 2, 1);"
+                          "const a = await taken(c, 2, 2), b = await taken(c, 2, 2, true);"
+                          "return [a.slice(0, 4), a.slice(8, 12), b.slice(0, 4)].join(' ') })()"),
+              S("255,0,0,255 0,0,255,255 0,0,255,255"));
+    CHECK_STR(wait_for(p, "taken(document.createElement('video'), 2, 2)"
+                          ".catch(e => e.name)"),
+              S("InvalidStateError"));
+    CHECK_STR(wait_for(p, "(async () => { const v = document.createElement('video'); v.muted = "
+                          "true; await new Promise((r, no) => { v.oncanplaythrough = r; v.onerror "
+                          "= no; v.src = '/v.mp4'; }); const g = document.createElement('canvas')"
+                          ".getContext('2d'); g.canvas.width = v.videoWidth; g.canvas.height = "
+                          "v.videoHeight; g.drawImage(v, 0, 0); const y = g.getImageData(0, 0, "
+                          "v.videoWidth, v.videoHeight).data, x = await taken(v, v.videoWidth, "
+                          "v.videoHeight); return [v.videoWidth, v.videoHeight, x.length == "
+                          "y.length, x.every((c, i) => c == y[i]), x.some(c => c > 0 && c < 255)]"
+                          ".join() })()"),
+              S("320,240,true,true,true"));
+}
+
+/**
  * Run all tests.
  * @param argc (int)
  * @param argv (char**)
@@ -281,13 +322,21 @@ static void test_drawings(Page* p) {
  */
 int main(int argc, char** argv) {
     use_program(argv[0], "browser-child");
+    Buf video = {0};
+    make_file(&video, MAKE_MP4, 50);
+    srv_binary = buf_str(&video);
     srv_start(routes);
+    media_set_platform(&fake);
+    media_set_silent(true);
+    fake_native = &fake_native;
     web_use_webgpu(true);
     Browser* b = browser_new(&(BrowserConfig){.insecure_test_mode = true});
     Page* p    = open_lab(b, "localhost");
     test_sums(p);
     test_drawings(p);
+    test_frames(p);
     page_free(p);
     browser_free(b);
+    buf_free(&video);
     TEST_DONE();
 }

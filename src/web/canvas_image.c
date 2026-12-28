@@ -148,7 +148,7 @@ static void space_convert(f32 c[3], u8 cs, bool to_srgb) {
     bool p3 =
         cs == WE_PredefinedColorSpace_display_p3 || cs == WE_PredefinedColorSpace_display_p3_linear;
     bool in_linear  = to_srgb && (cs == WE_PredefinedColorSpace_srgb_linear ||
-                                 cs == WE_PredefinedColorSpace_display_p3_linear);
+                                  cs == WE_PredefinedColorSpace_display_p3_linear);
     bool out_linear = !to_srgb && (cs == WE_PredefinedColorSpace_srgb_linear ||
                                    cs == WE_PredefinedColorSpace_display_p3_linear);
     f32 l[3], o[3];
@@ -213,6 +213,29 @@ void img_source_free(ImgSrc* i) {
     if (i->own)
         surface_free((Surface*)i->s);
     i->s = NULL;
+}
+
+/**
+ * Bring the pixels of a picture to its natural size: a video may be decoded smaller than it is.
+ * @param i (ImgSrc*)
+ * @return (bool) false: too large
+ */
+bool img_source_resize(ImgSrc* i) {
+    const int w = (int)i->w, h = (int)i->h;
+    if (i->s->w == w && i->s->h == h)
+        return true;
+    Surface* d = surface_new(w, h);
+    if (!d)
+        return false;
+    Canvas* c = canvas_new(d);
+    canvas_draw_image(c, i->s, (Rect){0, 0, (f32)i->s->w, (f32)i->s->h},
+                      (Rect){0, 0, (f32)w, (f32)h}, true);
+    canvas_free(c);
+    d->inked = i->s->inked;
+    img_source_free(i);
+    i->s   = d;
+    i->own = true;
+    return true;
 }
 
 /**

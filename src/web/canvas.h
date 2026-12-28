@@ -282,6 +282,7 @@ typedef struct ImgSrc {
 
 int img_source(WCall* w, const WVal* v, ImgSrc* out);
 void img_source_free(ImgSrc* i);
+bool img_source_resize(ImgSrc* i);
 Surface* surface_copy(const Surface* s, int x, int y, int w, int h);
 ImageData* image_data_new(WCall* w, u32 sw, u32 sh, u8 cs, bool f16, JSValue data);
 Surface* surface_masked(Web* w, const Surface* s, int x, int y, int cw, int ch);

@@ -3,6 +3,8 @@
 #include "sandbox.h"
 #include "../sandbox/children.h"
 #include "../test.h"
+#include "../media/make.h"
+#include "../media/standin.h"
 #include "server.h"
 #include <libproc.h>
 #include <signal.h>
@@ -36,6 +38,7 @@ static const Route routes[] = {
     {"/", "text/html", LAB, 0, 0,
      "Cross-Origin-Opener-Policy: same-origin\r\nCross-Origin-Embedder-Policy: require-corp\r\n",
      0},
+    {"/v.mp4", "video/mp4", "@binary", 0, 0, NULL, 0},
     {0}};
 
 /**
@@ -272,6 +275,26 @@ static void test_layers(Browser* b) {
                     "gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY), 0, 1);"
                     "read(0, 0) + ' ' + read(0, 1)"),
               S("0,0,255,255 255,0,0,255"));
+    page_free(p);
+}
+
+/**
+ * A frame of a video fills a texture of the video's size, though it was decoded smaller.
+ * @param b (Browser*)
+ * @return (void)
+ */
+static void test_video(Browser* b) {
+    Page* p = open_lab(b, "open.localhost");
+    ev(p, "gl = canvas.getContext('webgl2'); const v = document.createElement('video'); "
+          "v.muted = true; v.src = '/v.mp4'");
+    CHECK(until(p, "v.readyState == 4", 10000));
+    CHECK_STR(ev(p, "const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);"
+                    "gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);"
+                    "gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());"
+                    "gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, "
+                    "gl.TEXTURE_2D, t, 0); const corner = read(319, 239).split(',');"
+                    "[v.videoWidth, v.videoHeight, gl.getError(), corner[3]].join()"),
+              S("320,240,0,255"));
     page_free(p);
 }
 
@@ -538,13 +561,20 @@ static void test_last_frame(Browser* b) {
  */
 int main(int argc, char** argv) {
     use_program(argv[0], "browser-child");
+    Buf video = {0};
+    make_file(&video, MAKE_MP4, 50);
+    srv_binary = buf_str(&video);
     srv_start(routes);
-    Browser* b = browser_new(&(BrowserConfig){.insecure_test_mode = true});
+    media_set_platform(&fake);
+    media_set_silent(true);
+    fake_native = &fake_native;
+    Browser* b  = browser_new(&(BrowserConfig){.insecure_test_mode = true});
     test_picture(b);
     test_still(b);
     test_discreet(b);
     test_multi(b);
     test_layers(b);
+    test_video(b);
     test_loss(b);
     test_capture(b);
     test_far_rows(b);
@@ -555,5 +585,6 @@ int main(int argc, char** argv) {
     test_slow(b);
     test_last_frame(b);
     browser_free(b);
+    buf_free(&video);
     TEST_DONE();
 }
