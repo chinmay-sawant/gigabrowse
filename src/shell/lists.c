@@ -532,12 +532,10 @@ bool lists_write_own(Str rules) {
  * @return (void)
  */
 void settings_reload(void) {
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if (t->page && str_starts(str_c(t->url), S("about:settings")))
-                PG(page_reload(t->page, false));
-        }
+    EACH_TAB(t) {
+        if (t->page && str_starts(str_c(t->url), S("about:settings")))
+            PG(page_reload(t->page, false));
+    }
 }
 
 /**

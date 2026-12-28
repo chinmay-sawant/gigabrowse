@@ -101,6 +101,7 @@ f64 apps_pump(f64 budget_ms) {
         if (out && !p->wins.n && !p->dead.n && !p->dead_wins.n && !p->in_page)
             app_over(p);
     }
+    handoff_look();
     return next;
 }
 
@@ -454,7 +455,7 @@ bool downloads_may_end(Win* w, bool all) {
                       : all ? (run ? "Quit and cancel downloads?" : "Quit and delete downloads?")
                             : (run ? "Close and cancel downloads?" : "Close and delete downloads?");
     bool ok         = plat_dialog(w,
-                          run > lost ? 1
+                                  run > lost ? 1
                                   : run      ? 5
                                              : 6,
                                   ask, str_trim(buf_str(&b)), S(""), NULL, NULL);
@@ -482,7 +483,7 @@ bool private_elsewhere(int cmd) {
         CMD_NEW_WINDOW, CMD_SETTINGS,  CMD_HISTORY,  CMD_BOOKMARKS, CMD_CLEAR_HISTORY, CMD_IMPORT,
         CMD_WELCOME,    CMD_PASSWORDS, CMD_CRASHES,  CMD_SHORTCUTS, CMD_QUICK,         CMD_LINKS,
         CMD_EXTENSIONS, CMD_PASSKEYS,  CMD_SEARCHES, CMD_AUTOFILL,  CMD_LIVE,          CMD_ARCHIVE,
-        CMD_BACKUPS,    CMD_SYNC,      CMD_AGENTS};
+        CMD_BACKUPS,    CMD_SYNC,      CMD_AGENTS,   CMD_PHONE};
     if (cmd == CMD_NEW_PRIVATE) {
         private_window(S(""));
         return true;
@@ -510,7 +511,7 @@ bool private_page_elsewhere(Str name) {
     static const char* const home[] = {
         "settings",  "history", "bookmarks",  "import",   "welcome",  "passwords", "crashes",
         "shortcuts", "links",   "extensions", "passkeys", "searches", "autofill",  "archive",
-        "backups",   "live",    "sync",       "agents",   "signins",  "remove"};
+        "backups",   "live",    "sync",       "agents",   "signins",  "phone",     "remove"};
     bool there = false;
     for (size_t i = 0; i < ARRAY_LEN(home); i++)
         there |= str_eq(name, str_c(home[i]));

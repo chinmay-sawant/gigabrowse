@@ -14,6 +14,7 @@ typedef struct FakeLog {
 
     f32 mx, my, wheel;
     int buttons, ups;
+    bool code;
     bool focused, takes_drop, holds;
     bool closes;
     bool closes_focused;

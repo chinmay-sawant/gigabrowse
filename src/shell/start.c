@@ -909,11 +909,7 @@ bool start_edit(Win* w, Str cmd) {
  * @return (void)
  */
 void start_changed(const Page* but) {
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            t->stale |= t->page && t->page != but && pages_is_new_tab(str_c(t->url));
-        }
+    EACH_TAB(t) { t->stale |= t->page && t->page != but && pages_is_new_tab(str_c(t->url)); }
     plat_wake();
 }
 
@@ -933,11 +929,7 @@ void settings_stale(const Page* but) {
     if (app.prof.set_shown == app.prof.set_gen)
         return;
     app.prof.set_shown = app.prof.set_gen;
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            t->stale |= t->page && t->page != but && is_settings(str_c(t->url));
-        }
+    EACH_TAB(t) { t->stale |= t->page && t->page != but && is_settings(str_c(t->url)); }
 }
 
 /**

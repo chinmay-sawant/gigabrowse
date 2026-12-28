@@ -19,4 +19,5 @@ void keys_down(Win* w, const KeyIn* k);
 void keys_up(Win* w, const KeyIn* k);
 void keys_changed(Win* w, int vk, Mods m, bool down);
 const char* keys_label(int cmd);
+bool win_alive(const Win* w);
 #endif

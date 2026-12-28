@@ -330,13 +330,11 @@ static void refresh_pages(void) {
     const Page* told = app.live->told;
     app.live->stale  = false;
     app.live->told   = NULL;
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if (t->page && t->page != told && !t->pending &&
-                str_eq(str_c(t->url), S("about:live")) && !page_typed(t->page))
-                PG(page_reload(t->page, false));
-        }
+    EACH_TAB(t) {
+        if (t->page && t->page != told && !t->pending && str_eq(str_c(t->url), S("about:live")) &&
+            !page_typed(t->page))
+            PG(page_reload(t->page, false));
+    }
 }
 
 /**

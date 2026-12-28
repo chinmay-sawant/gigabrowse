@@ -108,6 +108,7 @@ bool webax_use(Page* p, const Node* node, WebAxUse what, Str text, bool enter,
                bool (*go_on)(void* ud), void* ud);
 void webax_free(WebAx* l);
 u64 webax_stamp(Page* p);
+u64 webax_mixed(u64 mix, Str v);
 Rect webax_rect(Win* w, const WebAxItem* it);
 Element* webax_find(Page* p, const Node* node);
 Element* webax_active(Page* p);

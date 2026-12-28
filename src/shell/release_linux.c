@@ -10,26 +10,7 @@
 #include <unistd.h>
 
 #define ENTRY APP_ID ".desktop"
-#define IMAGES_MAX 400
 #define ADDRESS_BITS 0xffffffffffffu
-
-typedef struct CodeImage {
-    uintptr_t from, to;
-    char name[40];
-} CodeImage;
-
-ReleaseInfo release_info;
-
-static CodeImage g_images[IMAGES_MAX];
-static _Atomic int g_nimages;
-
-/**
- * Fill in the version; no server is named.
- * @return (void)
- */
-void release_load(void) {
-    snprintf(release_info.version, sizeof release_info.version, "%s", APP_VERSION);
-}
 
 /**
  * Note the program or a library.
@@ -40,7 +21,7 @@ void release_load(void) {
  */
 static int add_image(struct dl_phdr_info* d, size_t size, void* n) {
     int* at         = n;
-    CodeImage* g    = &g_images[*at];
+    CodeImage* g    = &release_code[*at];
     uintptr_t first = UINTPTR_MAX, last = 0;
     for (int i = 0; i < d->dlpi_phnum; i++) {
         const ElfW(Phdr)* p = &d->dlpi_phdr[i];
@@ -55,7 +36,7 @@ static int add_image(struct dl_phdr_info* d, size_t size, void* n) {
     g->from           = d->dlpi_addr + first;
     g->to             = d->dlpi_addr + last;
     snprintf(g->name, sizeof g->name, "%s", !*at ? "app" : slash ? slash + 1 : d->dlpi_name);
-    return ++*at == IMAGES_MAX;
+    return ++*at == CODE_IMAGES_MAX;
 }
 
 /**
@@ -64,25 +45,10 @@ static int add_image(struct dl_phdr_info* d, size_t size, void* n) {
  */
 void release_images(void) {
     int n = 0;
-    if (atomic_load(&g_nimages))
+    if (atomic_load(&release_ncode))
         return;
     dl_iterate_phdr(add_image, &n);
-    atomic_store(&g_nimages, n);
-}
-
-/**
- * Name the library that an address is in.
- * @param at (uintptr_t)
- * @param offset (u64*) from its beginning, which is the same in every run
- * @return (const char*) or NULL
- */
-const char* release_image(uintptr_t at, u64* offset) {
-    for (int i = 0, n = atomic_load(&g_nimages); i < n; i++)
-        if (at >= g_images[i].from && at < g_images[i].to) {
-            *offset = at - g_images[i].from;
-            return g_images[i].name;
-        }
-    return NULL;
+    atomic_store(&release_ncode, n);
 }
 
 /**
@@ -120,13 +86,6 @@ int release_frames(void* context, uintptr_t* out, int max) {
 }
 
 /**
- * Know no function: names are in the file of symbols, not in the program.
- * @param offset (u64)
- * @return (const char*)
- */
-const char* release_symbol(u64 offset) { return NULL; }
-
-/**
  * Write the number that the linker gave to the program, which comes first of all.
  * @param d (struct dl_phdr_info*)
  * @param size (size_t)
@@ -161,19 +120,6 @@ static int read_build(struct dl_phdr_info* d, size_t size, void* out) {
 void release_build(char out[33]) {
     snprintf(out, 33, "0");
     dl_iterate_phdr(read_build, out);
-}
-
-/**
- * Name the system and the kind of processor.
- * @param out (char*)
- * @param cap (size_t)
- * @return (void)
- */
-void release_system(char* out, size_t cap) {
-    Buf b = {0};
-    os_describe(&b);
-    snprintf(out, cap, STR_FMT, STR_ARG(buf_str(&b)));
-    buf_free(&b);
 }
 
 /**

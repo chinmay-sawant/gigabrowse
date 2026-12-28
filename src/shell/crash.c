@@ -2,6 +2,7 @@
 #include "os.h"
 #include "window_priv.h"
 #include <math.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -18,6 +19,9 @@
 #endif
 
 bool release_restoring;
+ReleaseInfo release_info;
+CodeImage release_code[CODE_IMAGES_MAX];
+_Atomic int release_ncode;
 
 static struct {
     char dir[PATH_CAP];
@@ -33,6 +37,21 @@ static struct {
     char sending[40];
     bool over;
 } g_crash;
+
+/**
+ * Name the library that an address is in.
+ * @param at (uintptr_t)
+ * @param offset (u64*) from its beginning, which is the same in every run
+ * @return (const char*) or NULL
+ */
+const char* release_image(uintptr_t at, u64* offset) {
+    for (int i = 0, n = atomic_load(&release_ncode); i < n; i++)
+        if (at >= release_code[i].from && at < release_code[i].to) {
+            *offset = at - release_code[i].from;
+            return release_code[i].name;
+        }
+    return NULL;
+}
 
 typedef struct RawText {
     char p[4096];
@@ -366,12 +385,10 @@ static void sent(void) {
     g_crash.note       = ok ? "The report was sent. Thank you." : "The report could not be sent.";
     g_crash.over       = false;
     g_crash.sending[0] = 0;
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if (t->page && str_starts(str_c(t->url), S("about:crashes")))
-                PG(page_reload(t->page, false));
-        }
+    EACH_TAB(t) {
+        if (t->page && str_starts(str_c(t->url), S("about:crashes")))
+            PG(page_reload(t->page, false));
+    }
 }
 
 /**

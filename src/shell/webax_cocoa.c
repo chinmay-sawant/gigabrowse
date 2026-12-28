@@ -131,18 +131,6 @@ static void drop(WebTree* t, bool all) {
 }
 
 /**
- * Mix a text into a number.
- * @param mix (u64)
- * @param v (Str)
- * @return (u64)
- */
-static u64 mixed(u64 mix, Str v) {
-    for (size_t i = 0; i < v.n; i++)
-        mix = (mix ^ (u8)v.p[i]) * 1099511628211ull;
-    return mix;
-}
-
-/**
  * Tell what of an item is not as it was at the last look.
  * @param was (const WebRef*)
  * @param it (const WebRef*) as it is now
@@ -188,7 +176,7 @@ static void name_elements(WebTree* t) {
         }
         WebRef* r  = ref_of(e);
         WebRef now = {t, (int)i, true, 0, it->is, it->on, it->now, 0};
-        now.chosen = it->role == WAX_POPUP ? mixed(1, str_c(it->value)) : 0;
+        now.chosen = it->role == WAX_POPUP ? webax_mixed(1, str_c(it->value)) : 0;
         now.news   = r->t ? r->news | news_of(r, &now) : 0;
         *r         = now;
         vec_push(&t->elems, e);
@@ -587,11 +575,11 @@ static id search(const WebTree* t, id q, int within) {
         text = str_c(MSG(const char*, words, "UTF8String"));
     bool forward = !is_a(dir, "NSString") ||
                    strcmp(MSG(const char*, dir, "UTF8String"), "AXDirectionPrevious") != 0;
-    long most  = is_a(limit, "NSNumber") ? MSG(long, limit, "longValue") : -1;
-    bool near_ = is_a(member(q, "AXImmediateDescendantsOnly"), "NSNumber") &&
-                 MSG(BOOL, member(q, "AXImmediateDescendantsOnly"), "boolValue");
-    id out = list_new();
-    int i  = index_of(t, member(q, "AXStartElement"));
+    long most    = is_a(limit, "NSNumber") ? MSG(long, limit, "longValue") : -1;
+    bool near_   = is_a(member(q, "AXImmediateDescendantsOnly"), "NSNumber") &&
+                   MSG(BOOL, member(q, "AXImmediateDescendantsOnly"), "boolValue");
+    id out       = list_new();
+    int i        = index_of(t, member(q, "AXStartElement"));
     for (long found = 0; most < 0 || found < most;) {
         i = webax_search(&t->l, i, forward, keys, n, text, within);
         if (i < 0)

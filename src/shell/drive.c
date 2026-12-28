@@ -4,12 +4,14 @@
 #include "shelf.h"
 #include "vault.h"
 #include <math.h>
+#include <stdatomic.h>
 #include <stdio.h>
 static VEC(char*) lines;
 static size_t at;
 static f64 until, idle_since, deadline;
 static Mods mods;
 static int paced;
+static _Atomic f64 ends_at;
 
 static struct {
     pthread_mutex_t mu;
@@ -807,12 +809,10 @@ static void take_input(void) {
 static void print_waiting(void) {
     Buf b = {0};
     buf_puts(&b, S("idle: still loading\n"));
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            const Tab* t = app.wins.p[i]->tabs.p[k];
-            if (t->loading && t->page)
-                page_pending(t->page, &b);
-        }
+    EACH_TAB(t) {
+        if (t->loading && t->page)
+            page_pending(t->page, &b);
+    }
     printf(STR_FMT, STR_ARG(buf_str(&b)));
     buf_free(&b);
 }
@@ -908,4 +908,26 @@ void drive_start(const char* file) {
     drv_start(step, script_limit());
     if (live)
         os_thread(read_input, NULL, 0);
+}
+
+/**
+ * End a run that has not ended by itself.
+ * @param arg (void*)
+ * @return (void*)
+ */
+static void* watchdog(void* arg) {
+    for (f64 left; (left = atomic_load(&ends_at) - now_ms()) > 0;)
+        os_sleep(left);
+    fprintf(stderr, "browser: the script took too long\n");
+    _Exit(124);
+}
+
+/**
+ * Have the process end after some time, counted anew with every call.
+ * @param seconds (int)
+ * @return (void)
+ */
+void drive_end_after(int seconds) {
+    if (atomic_exchange(&ends_at, now_ms() + 1000. * seconds) == 0)
+        os_thread(watchdog, NULL, 0);
 }

@@ -465,7 +465,7 @@ static void header_rule(const Json* list, Map* done, HeaderEdits* out) {
 static void header_rules(RuleHits* hits, NetTap* q) {
     Map send = {0}, answer = {0};
     const bool let = hits->best.action == ACT_ALLOW || hits->best.action == ACT_ALLOW_ALL;
-    qsort(hits->headers.p, hits->headers.n, sizeof *hits->headers.p, by_rank);
+    sort_stable(hits->headers.p, hits->headers.n, sizeof *hits->headers.p, by_rank);
     for (size_t i = 0; i < hits->headers.n; i++) {
         Arena a = {0};
         if (let && hits->headers.p[i].rank >> 3 <= hits->best.rank >> 3)
@@ -750,7 +750,7 @@ static void on_request(void* ud, NetTap* q) {
             hear(&r, S("webRequest.onSendHeaders"), false);
         q->granted    = is_granted(&r);
         q->ask_answer = heard(S("webRequest.onHeadersReceived"));
-        q->ask_done   = heard(S("webRequest.onResponseStarted")) ||
+        q->ask_done = heard(S("webRequest.onResponseStarted")) ||
                       heard(S("webRequest.onCompleted")) || heard(S("webRequest.onErrorOccurred"));
         break;
     case TAP_REDIRECT:

@@ -255,7 +255,7 @@ bool keys_kept(int vk) {
  * @param w (const Win*)
  * @return (bool)
  */
-static bool alive(const Win* w) {
+bool win_alive(const Win* w) {
     EACH_APP(a) {
         for (size_t i = 0; i < a->wins.n; i++)
             if (a->wins.p[i] == w)
@@ -290,7 +290,7 @@ bool keys_window(Win* w, const KeyIn* k) {
     Mods m = k->m;
     if (!m.ctrl)
         switch_end(w, true);
-    if (!alive(w))
+    if (!win_alive(w))
         return true;
     kept = m.ctrl && (k->vk == VK_TAB || w->sw.on) ? k->vk + 1 : 0;
     if (!w->sw.on && focus_key(w, k->vk, m)) {
@@ -524,7 +524,7 @@ void keys_down(Win* w, const KeyIn* k) {
     const int cmd   = shortcut_of(w, name, m);
     const KeyInfo i = keys_info(k);
     const bool took = win_key(w, &i, true);
-    if (!alive(w) || (took && !(cmd && m & HELD)))
+    if (!win_alive(w) || (took && !(cmd && m & HELD)))
         return;
     if (cmd && k->repeat && !keys_repeat(cmd))
         return;
@@ -562,7 +562,7 @@ void keys_up(Win* w, const KeyIn* k) {
 void keys_changed(Win* w, int vk, Mods m, bool down) {
     KeyInfo i = keys_info(&(KeyIn){.vk = vk, .m = m});
     win_key(w, &i, down);
-    if (alive(w) && !m.ctrl)
+    if (win_alive(w) && !m.ctrl)
         switch_end(w, true);
     plat_wake();
 }

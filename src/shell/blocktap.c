@@ -190,18 +190,6 @@ static bool on_script(void* ud, Page* p, Str text) {
 }
 
 /**
- * DocumentHooks: a frame came or goes.
- * @param ud (void*) Browser
- * @param p (Page*)
- * @param what (FrameChange)
- * @return (void)
- */
-static void on_frame(void* ud, Page* p, FrameChange what) {
-    UNUSED(ud);
-    dev_frame_is(p, what);
-}
-
-/**
  * DocumentHooks: what a page was to load does not come.
  * @param ud (void*) Browser
  * @param p (Page*)
@@ -243,7 +231,7 @@ void block_watch(Browser* b) {
                              .in_use  = in_use,
                              .script  = on_script,
                              .rules   = on_rules,
-                             .frame   = on_frame,
+                             .frame   = dev_frame_is,
                              .over    = on_over};
     browser_set_document_hooks(b, &h);
     if (browser_net(b))

@@ -13,25 +13,6 @@
 #define CLIENT_KEY L"Software\\Clients\\StartMenuInternet\\" NAME
 #define ABLE_KEY CLIENT_KEY L"\\Capabilities"
 
-enum { IMAGES_MAX = 256 };
-
-typedef struct CodeImage {
-    uintptr_t from, to;
-    char name[48];
-} CodeImage;
-
-ReleaseInfo release_info;
-static CodeImage g_images[IMAGES_MAX];
-static _Atomic int g_nimages;
-
-/**
- * Fill in the version; no server is named.
- * @return (void)
- */
-void release_load(void) {
-    snprintf(release_info.version, sizeof release_info.version, "%s", APP_VERSION);
-}
-
 /**
  * Return the header of a program or library in memory.
  * @param base (uintptr_t)
@@ -47,14 +28,15 @@ static const IMAGE_NT_HEADERS64* header_of(uintptr_t base) {
  * @return (void)
  */
 void release_images(void) {
-    HMODULE all[IMAGES_MAX];
+    HMODULE all[256];
     DWORD size = 0;
     int n      = 0;
-    if (atomic_load(&g_nimages) || !EnumProcessModules(GetCurrentProcess(), all, sizeof all, &size))
+    if (atomic_load(&release_ncode) ||
+        !EnumProcessModules(GetCurrentProcess(), all, sizeof all, &size))
         return;
-    for (DWORD i = 0; i < MIN(size / sizeof *all, (DWORD)IMAGES_MAX); i++) {
+    for (DWORD i = 0; i < MIN(size / sizeof *all, (DWORD)ARRAY_LEN(all)); i++) {
         WCHAR path[MAX_PATH];
-        CodeImage* g = &g_images[n];
+        CodeImage* g = &release_code[n];
         g->from      = (uintptr_t)all[i];
         g->to        = g->from + header_of(g->from)->OptionalHeader.SizeOfImage;
         snprintf(g->name, sizeof g->name, "app");
@@ -65,22 +47,7 @@ void release_images(void) {
         }
         n++;
     }
-    atomic_store(&g_nimages, n);
-}
-
-/**
- * Name the library that an address is in.
- * @param at (uintptr_t)
- * @param offset (u64*) from its beginning, which is the same in every run
- * @return (const char*) or NULL
- */
-const char* release_image(uintptr_t at, u64* offset) {
-    for (int i = 0, n = atomic_load(&g_nimages); i < n; i++)
-        if (at >= g_images[i].from && at < g_images[i].to) {
-            *offset = at - g_images[i].from;
-            return g_images[i].name;
-        }
-    return NULL;
+    atomic_store(&release_ncode, n);
 }
 
 /**
@@ -134,13 +101,6 @@ int release_frames(void* context, uintptr_t* out, int max) {
 }
 
 /**
- * Know no function: names are in the file of symbols, not in the program.
- * @param offset (u64)
- * @return (const char*)
- */
-const char* release_symbol(u64 offset) { return NULL; }
-
-/**
  * Write what tells this build from others: its time and size, as servers of symbols use them.
  * @param out (char[33])
  * @return (void)
@@ -148,19 +108,6 @@ const char* release_symbol(u64 offset) { return NULL; }
 void release_build(char out[33]) {
     const IMAGE_NT_HEADERS64* h = header_of((uintptr_t)GetModuleHandleW(NULL));
     snprintf(out, 33, "%08lx%lx", h->FileHeader.TimeDateStamp, h->OptionalHeader.SizeOfImage);
-}
-
-/**
- * Name the system and the kind of processor.
- * @param out (char*)
- * @param cap (size_t)
- * @return (void)
- */
-void release_system(char* out, size_t cap) {
-    Buf b = {0};
-    os_describe(&b);
-    snprintf(out, cap, STR_FMT, STR_ARG(buf_str(&b)));
-    buf_free(&b);
 }
 
 /**

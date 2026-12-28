@@ -129,11 +129,11 @@ void app_painted(Win* w) {
  */
 const char* dialog_title(int kind, bool first) {
     static const char* const titles[][2] = {
-        {"OK", "Cancel"},     {"OK", "Cancel"},        {"OK", "Cancel"},
-        {"Leave", "Stay"},    {"Log In", "Cancel"},    {"Cancel Downloads", "Keep Downloading"},
-        {"Delete", "Cancel"}, {"Open", "Cancel"},      {"Allow", "Don\xE2\x80\x99t Allow"},
-        {"Send", "Cancel"},   {"Give Card", "Cancel"}, {"Move to Applications", "Not Now"},
-        {"Remove", "Cancel"}};
+        {"OK", "Cancel"},        {"OK", "Cancel"},        {"OK", "Cancel"},
+        {"Leave", "Stay"},       {"Log In", "Cancel"},    {"Cancel Downloads", "Keep Downloading"},
+        {"Delete", "Cancel"},    {"Open", "Cancel"},      {"Allow", "Don\xE2\x80\x99t Allow"},
+        {"Send", "Cancel"},      {"Give Card", "Cancel"}, {"Move to Applications", "Not Now"},
+        {"Give Code", "Cancel"}, {"Remove", "Cancel"}};
     return titles[kind][!first];
 }
 

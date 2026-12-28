@@ -1,6 +1,6 @@
 #ifndef PACK_H
 #define PACK_H
-#include "base.h"
+#include "gfx.h"
 
 typedef struct Pack {
     Buf* out;
@@ -12,6 +12,7 @@ typedef struct Pack {
 void pack_raw(Pack* p, void* at, size_t n);
 u32 pack_u32(Pack* p, u32 v, u32 most);
 f32 pack_f32(Pack* p, f32 v);
+void pack_rect(Pack* p, Rect* r);
 void pack_bytes(Pack* p, Str* s);
 void pack_text(Pack* p, Str* s);
 void pack_z(Pack* p, const char** s);

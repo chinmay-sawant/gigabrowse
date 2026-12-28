@@ -1,5 +1,7 @@
 #include "kit.h"
 #include "keydown.h"
+#include "os.h"
+#include "phones.h"
 #include <stdio.h>
 
 #define BUTTON_W 46.f
@@ -27,6 +29,8 @@ static const struct {
              {CMD_PRINT, "Print\xE2\x80\xA6", BOTH},
              {CMD_PICTURE, "Picture of the Page\xE2\x80\xA6", BOTH},
              {CMD_SHARE, "Share\xE2\x80\xA6", BOTH},
+             {CMD_PHONE_SEND, "Send Page to Phone", BOTH},
+             {CMD_PHONE, "Connect a Phone", NARROW},
              {CMD_FIND, "Find on Page\xE2\x80\xA6", BOTH},
              {0, NULL, BOTH},
              {CMD_ZOOM_IN, "Zoom In", BOTH},
@@ -180,7 +184,9 @@ void caption_menu(Win* w) {
             continue;
         }
         const char* key = app.touch ? "" : keys_label(items[i].cmd);
-        snprintf(text[n], sizeof text[n], "%s%s%s", items[i].title, *key ? "\t" : "", key);
+        snprintf(text[n], sizeof text[n], "%s%s%s",
+                 phones_title(items[i].cmd, items[i].title, os_brand.mobile), *key ? "\t" : "",
+                 key);
         m[n].title    = text[n];
         m[n].id       = items[i].cmd;
         m[n].disabled = !win_command_enabled(w, items[i].cmd, &m[n].checked);

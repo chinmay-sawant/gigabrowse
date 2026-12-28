@@ -43,13 +43,11 @@ static void thumb_trim(const Tab* but) {
     for (;;) {
         int n     = 0;
         Tab* last = NULL;
-        for (size_t i = 0; i < app.wins.n; i++)
-            for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-                Tab* t = app.wins.p[i]->tabs.p[k];
-                n += t->thumb != NULL;
-                if (t != but && t->thumb && (!last || t->seen < last->seen))
-                    last = t;
-            }
+        EACH_TAB(t) {
+            n += t->thumb != NULL;
+            if (t != but && t->thumb && (!last || t->seen < last->seen))
+                last = t;
+        }
         if (n <= THUMBS)
             return;
         surface_free(last->thumb);

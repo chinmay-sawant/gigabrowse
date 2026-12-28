@@ -252,7 +252,7 @@ void base64_put(Str s, Buf* o) {
     for (size_t i = 0; i < s.n; i += 3) {
         size_t k = MIN(s.n - i, (size_t)3);
         u32 v    = (u32)(u8)s.p[i] << 16 | (k > 1 ? (u32)(u8)s.p[i + 1] << 8 : 0) |
-                (k > 2 ? (u8)s.p[i + 2] : 0);
+                   (k > 2 ? (u8)s.p[i + 2] : 0);
         buf_putc(o, al[v >> 18]);
         buf_putc(o, al[v >> 12 & 63]);
         buf_putc(o, k > 1 ? al[v >> 6 & 63] : '=');
@@ -752,6 +752,15 @@ static void page_settings(Profile* p, Doc* o) {
     s = setting(o, "Links from other programs");
     say(s, T_b, NULL, p->set.links == LINK_QUICK ? S("Quick Window") : S("Last Window"));
     link_to(s, NULL, S("about:links"), S("Rules and More"));
+    if (plat_hands_off) {
+        s = add(o->main, T_div, "set");
+        say(say(s, T_span, "what", S("Offer the page in front to my other devices")), T_span, "sub",
+            S("Using Apple Handoff, to nearby devices signed in to your Apple Account. "
+              "Never from private windows or spaces with a lock."));
+        s = setting_choices(s, "Offer the page in front to my other devices");
+        choice(s, "handoff", 1, p->set.handoff, "On");
+        choice(s, "handoff", 0, !p->set.handoff, "Off");
+    }
     s = add(o->main, T_div, "set");
     say(s, T_span, "what", S("Location, camera, notifications"));
     link_to(s, "btn alt", S("about:permissions"), S("Permissions of Sites"));
@@ -1181,6 +1190,8 @@ void settings_action(Profile* p, const Query* q) {
         const int i = CLAMP(atoi(v.p), 0, LANGUAGES);
         language_choose(i ? words_languages[i - 1].tag : "");
     }
+    if ((v = query_get(q, "handoff")).n)
+        p->set.handoff = atoi(v.p) != 0;
     if ((v = query_get(q, "spelling")).n)
         spell_switch(atoi(v.p) != 0);
     closed_action(p, q);
@@ -1378,6 +1389,12 @@ static const Trouble troubles[] = {
     {{"proxy: the settings"},
      "The proxy was changed",
      "This page was on its way when the settings for the proxy changed, so it was stopped.",
+     false},
+    {{NET_PROXY_UNKNOWN},
+     "The proxy of your system is not known",
+     "Your system wants connections to go through a proxy, and the browser could not find out "
+     "which one. Nothing was sent past it. Write its address in the settings, or connect without "
+     "it: sites then see the address of your connection, until you change that in the settings.",
      false},
     {{"proxy: it does not let"},
      "The proxy does not allow this site",

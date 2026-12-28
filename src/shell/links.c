@@ -658,12 +658,10 @@ static void refresh_pages(void) {
     if (!g_changed || app.in_page)
         return;
     g_changed = false;
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if (t->page && !t->pending && str_eq(str_c(t->url), S("about:links")))
-                PG(page_reload(t->page, false));
-        }
+    EACH_TAB(t) {
+        if (t->page && !t->pending && str_eq(str_c(t->url), S("about:links")))
+            PG(page_reload(t->page, false));
+    }
 }
 
 /**
@@ -746,6 +744,19 @@ static void open_in_space(Win* w, Str url, int space) {
 }
 
 /**
+ * Return the start page that a window shows alone and untouched.
+ * @param w (const Win*)
+ * @return (const Tab*) or NULL
+ */
+static const Tab* lone_start(const Win* w) {
+    const Tab* t = w->tabs.n == 1 ? w->tabs.p[0] : NULL;
+    return t && !t->pinned && !t->fav && !t->addr_dirty && !t->addr.text.n && !tab_shut(t) &&
+                   pages_is_new_tab(tab_url(t)) && !(t->page && page_can_go(t->page, -1))
+               ? t
+               : NULL;
+}
+
+/**
  * Open a link where the rules say.
  * @param url (Str)
  * @param from (Str)
@@ -764,7 +775,10 @@ static void open_link(Str url, Str from) {
         w = win_new(NULL, false);
     else if (w != app_front() || app_ahead() != app_now)
         plat_window_raise(w);
+    const Tab* start = lone_start(w);
     open_in_space(w, url, to.place == LINK_SPACE ? to.space : w->space);
+    if (start && w->tabs.n > 1 && w->tabs.p[0] == start)
+        win_drop_tab(w, 0);
 }
 
 /**

@@ -214,6 +214,7 @@ typedef struct Settings {
     bool no_follow;
     PrintWish print;
     u8 updates;
+    bool handoff;
     bool stays;
     u8 keys;
     VEC(KeyChoice) key_choices;
@@ -232,6 +233,7 @@ typedef struct Settings {
     bool agents;
     bool only_encrypted;
     u8 save_energy;
+    bool phones;
 } Settings;
 
 typedef struct Profile {
@@ -298,6 +300,7 @@ extern bool proxy_fixed;
 void proxy_choose(Settings* s, int jar, Str how);
 void proxies_free(Settings* s);
 void proxies_apply(void);
+void proxy_go_without(void);
 void proxy_hold(Browser* b, int jar);
 void proxy_failed(struct Tab* t, Str err);
 void proxies_pump(void);
@@ -323,6 +326,15 @@ void session_put(Profile* p, Buf* b, const Session* s);
 void session_parse(const Profile* p, Buf* text, Session* out);
 Str url_host_of(Str url);
 Str url_site_of(Str url);
+
+/**
+ * Tell whether an address is one of the web.
+ * @param url (Str)
+ * @return (bool)
+ */
+static inline bool url_of_web(Str url) {
+    return str_starts(url, S("https://")) || str_starts(url, S("http://"));
+}
 
 typedef struct FieldState {
     char* text;
@@ -423,10 +435,12 @@ typedef enum {
     LIB_ARCHIVE,
     LIB_SYNC,
     LIB_SIGNINS,
+    LIB_PHONE,
     LIB__N
 } LibraryKind;
 
 void pages_touch(LibraryKind k);
+bool pages_shown(LibraryKind k);
 void pages_refresh(void);
 bool history_forget(Str url, bool site);
 void history_back(void);
@@ -1324,6 +1338,10 @@ App* app_ahead(void);
 void app_lead(void);
 App* app_next(const App* a);
 #define EACH_APP(a) for (App* a = app_home(); a; a = app_next(a))
+#define EACH_TAB(t)                                                                                \
+    for (size_t i_ = 0; i_ < app.wins.n; i_++)                                                     \
+        for (size_t k_ = 0; k_ < app.wins.p[i_]->tabs.n; k_++)                                     \
+            for (Tab* t = app.wins.p[i_]->tabs.p[k_]; t; t = NULL)
 App* context_new(void);
 App* context_by(int number);
 void context_end(App* a);
@@ -1522,6 +1540,8 @@ typedef enum {
     CMD_KEEP_DATE,
     CMD_BACKUPS,
     CMD_SYNC,
+    CMD_PHONE,
+    CMD_PHONE_SEND,
     CMD_INSPECT,
     CMD_CONSOLE,
     CMD_DEV_SERVE,
@@ -2208,6 +2228,15 @@ void playing_command(AvDo what, f64 v);
 void plat_playing_init(void);
 void plat_playing(const NowPlaying* n);
 
+bool handoff_page(Buf* out);
+void handoff_look(void);
+extern const bool plat_hands_off;
+void plat_handoff(const char* url);
+
+bool code_paste(Win* w, Tab* t);
+bool code_typed(Tab* t, Str s);
+void link_offer(Win* w, Str text);
+
 typedef enum {
     PIP_NONE,
     PIP_CLOSE,
@@ -2258,7 +2287,15 @@ void plat_clip_table(Str text, Str html);
 
 enum { DIALOG_OTHER = 2 };
 
-enum { DIALOG_OUTSIDE = 7, DIALOG_COOKIES, DIALOG_PLAIN, DIALOG_CARD, DIALOG_MOVE, DIALOG_REMOVE };
+enum {
+    DIALOG_OUTSIDE = 7,
+    DIALOG_COOKIES,
+    DIALOG_PLAIN,
+    DIALOG_CARD,
+    DIALOG_MOVE,
+    DIALOG_CODE,
+    DIALOG_REMOVE
+};
 
 const char* dialog_title(int kind, bool first);
 int plat_dialog(Win* w, int kind, const char* heading, Str msg, Str deflt, Buf* out,

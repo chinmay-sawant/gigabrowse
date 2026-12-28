@@ -14,6 +14,16 @@ typedef struct ReleaseInfo {
 
 extern ReleaseInfo release_info;
 
+enum { CODE_IMAGES_MAX = 1500 };
+
+typedef struct CodeImage {
+    uintptr_t from, to;
+    char name[48];
+} CodeImage;
+
+extern CodeImage release_code[CODE_IMAGES_MAX];
+extern _Atomic int release_ncode;
+
 void release_load(void);
 bool release_good(const char* path, const char* version);
 bool release_swap(const char* a, const char* b);

@@ -7,7 +7,7 @@
  * @param v (Str)
  * @return (u64)
  */
-static u64 mixed(u64 mix, Str v) {
+u64 webax_mixed(u64 mix, Str v) {
     for (size_t i = 0; i < v.n; i++)
         mix = (mix ^ (u8)v.p[i]) * 1099511628211ull;
     return mix;
@@ -23,10 +23,10 @@ static u64 look_of(Element* e, u64* caret) {
     u64 mix  = 1469598103934665603ull;
     int left = 20000;
     if (control_type(e) != CTL_NONE)
-        mix = mixed(mix, control_value(e));
+        mix = webax_mixed(mix, control_value(e));
     for (Node* n = webax_editable(e) ? e->n.first : NULL; n && left--; n = node_next(n, &e->n))
         if (is_text(n))
-            mix = mixed(mix, buf_str(&as_text(n)->data));
+            mix = webax_mixed(mix, buf_str(&as_text(n)->data));
     u32 a = 0, b = 0;
     int dir;
     if (control_has_range(control_type(e)))

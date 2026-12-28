@@ -23,19 +23,6 @@ static u64 wide(Pack* p, u64 v) {
 static void node(Pack* p, const Node** n) { *n = (const Node*)(uintptr_t)wide(p, (uintptr_t)*n); }
 
 /**
- * Write or read a rectangle.
- * @param p (Pack*)
- * @param r (Rect*)
- * @return (void)
- */
-static void rect(Pack* p, Rect* r) {
-    r->x = pack_f32(p, r->x);
-    r->y = pack_f32(p, r->y);
-    r->w = pack_f32(p, r->w);
-    r->h = pack_f32(p, r->h);
-}
-
-/**
  * Write or read a number that may be less than 0.
  * @param p (Pack*)
  * @param v (int)
@@ -77,7 +64,7 @@ void webax_pack_answer(Pack* p, WebAxAnswer* a) {
     PACK_FLAG(p, a->ok);
     PACK_NUM(p, a->a, UINT32_MAX);
     PACK_NUM(p, a->b, UINT32_MAX);
-    rect(p, &a->r);
+    pack_rect(p, &a->r);
 }
 
 /**
@@ -120,7 +107,7 @@ static void item(Pack* p, WebAxItem* it) {
         pack_z(p, words[i]);
     it->label = it->label ? it->label : "";
     it->value = it->value ? it->value : "";
-    rect(p, &it->r);
+    pack_rect(p, &it->r);
     node(p, &it->node);
     PACK_NUM(p, it->aria, ARIA__N - 1);
     it->up  = whole(p, it->up, ITEMS_MOST);
@@ -251,6 +238,7 @@ void webax_one_watch(Page* p, WebAxWatch* out, bool now) {
             r.in = str_n(g_heard[i].bytes, g_heard[i].n);
     if (now)
         r.in = ask(p, (WebAxAsk){.what = WEBAX_ASK_WATCH}, false, &b) ? buf_str(&b) : S("");
+    *out = (WebAxWatch){0};
     webax_pack_watch(&r, out);
     if (r.bad)
         *out = (WebAxWatch){0};

@@ -368,7 +368,7 @@ static void page_backups(const Query* q, bool act, Doc* o) {
 }
 
 /**
- * Build about:archive, about:backups, about:live or about:sync.
+ * Build about:archive, about:backups, about:live, about:sync or about:phone.
  * @param name (Str)
  * @param q (const Query*)
  * @param act (bool) do what the address asks for
@@ -384,6 +384,8 @@ bool shelf_build(Str name, const Query* q, bool act, Doc* o) {
         page_live(q, act, o);
     else if (str_eq(name, S("sync")))
         page_sync(o);
+    else if (str_eq(name, S("phone")))
+        page_phone(o);
     else
         return false;
     return true;
@@ -417,6 +419,8 @@ void closed_settings(Profile* p, Doc* o) {
     link_to(s, NULL, S("about:backups"), S("Show Backups"));
     s = setting(o, "The same on your other devices");
     link_to(s, NULL, S("about:sync"), S("Sync"));
+    s = setting(o, "Pages and codes from your phone");
+    link_to(s, NULL, S("about:phone"), S("Connect a Phone"));
 }
 
 /**

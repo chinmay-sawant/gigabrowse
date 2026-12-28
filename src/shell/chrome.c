@@ -507,6 +507,13 @@ void chrome_name(Win* w, HitId h, Buf* b) {
         buf_puts(b, profile_mark_find(&app.prof, str_c(bar_tab(w)->url)) >= 0
                         ? tr_text(S("Edit This Bookmark"))
                         : tr_text(S("Keep This Page")));
+        if (keep_of_site(str_c(bar_tab(w)->url)) > 0) {
+            const int n = keep_of_site(str_c(bar_tab(w)->url));
+            buf_printf(
+                b,
+                trn((u64)n, " (%d page of this site is kept)", " (%d pages of this site are kept)"),
+                n);
+        }
         break;
     case H_SECURITY:
         buf_puts(b, site_headline(bar_tab(w)));
@@ -1716,6 +1723,8 @@ void paint_star(Win* w, Canvas* c, const Theme* t, Str url) {
     if (rect_empty(r))
         return;
     bool marked = profile_mark_find(&app.prof, url) >= 0;
+    if (!marked && keep_of_site(url) > 0)
+        ui_rrect(c, (Rect){r.x + r.w - 9, r.y + 4, 5, 5}, 2.5f, t->mark);
     paint_hot(w, c, t, r, 6, H_STAR, 0);
     ui_icon(c, marked ? IC_STAR_FULL : IC_STAR, r.x + 13, r.y + r.h / 2, 15,
             marked ? t->mark : t->dim);
@@ -2037,7 +2046,7 @@ static void paint_suggestion(Win* w, Canvas* c, const Theme* t, int i) {
                                                                  : t->dim);
     f32 right = row.x + row.w - 12;
     Str hint  = s->kind == SUG_TAB   ? w->bar == BAR_SPLIT ? S("Open Beside") : S("Switch to Tab")
-                  : s->kind == SUG_CMD ? str_c(command_keys(s->tab))
+                : s->kind == SUG_CMD ? str_c(command_keys(s->tab))
                 : s->kind == SUG_SITE && !*s->url               ? S("Tab")
                 : s->kind == SUG_FOLDER && w->bar != BAR_FOLDER ? S("Go to Folder")
                                                                 : S("");

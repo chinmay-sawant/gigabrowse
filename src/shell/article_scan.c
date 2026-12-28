@@ -43,9 +43,7 @@ static bool has_word(Str s, const char* const* words) {
             i++;
         for (const char* const* w = words; *w; w++) {
             const bool whole = **w == '=';
-            if ((*w)[whole] != ch_lower((u8)s.p[a]))
-                continue;
-            const Str k = str_c(*w + whole);
+            const Str k      = str_c(*w + whole);
             if (k.n <= i - a && (!whole || k.n == i - a) && str_ieq(str_sub(s, a, a + k.n), k))
                 return true;
         }

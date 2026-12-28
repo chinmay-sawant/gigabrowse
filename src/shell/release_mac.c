@@ -16,18 +16,6 @@
 #include <unistd.h>
 extern char** environ;
 
-ReleaseInfo release_info;
-
-#define IMAGES_MAX 1500
-
-typedef struct CodeImage {
-    uintptr_t from, to;
-    char name[40];
-} CodeImage;
-
-static CodeImage g_images[IMAGES_MAX];
-static _Atomic int g_nimages;
-
 /**
  * Copy a text from a property list; empty when it is not there or does not fit.
  * @param d (CFDictionaryRef) or NULL
@@ -194,8 +182,8 @@ int release_spawn(const char* program, char* const* argv) {
  * @return (void)
  */
 static void image_added(const struct mach_header* head, intptr_t slide) {
-    int at = atomic_load(&g_nimages);
-    if (at >= IMAGES_MAX || head->magic != MH_MAGIC_64)
+    int at = atomic_load(&release_ncode);
+    if (at >= CODE_IMAGES_MAX || head->magic != MH_MAGIC_64)
         return;
     const char* p = (const char*)((const struct mach_header_64*)head + 1);
     uintptr_t end = (uintptr_t)head;
@@ -206,7 +194,7 @@ static void image_added(const struct mach_header* head, intptr_t slide) {
             end = (uintptr_t)(s->vmaddr + (u64)slide + s->vmsize);
         p += c->cmdsize;
     }
-    CodeImage* g = &g_images[at];
+    CodeImage* g = &release_code[at];
     Dl_info info;
     *g = (CodeImage){(uintptr_t)head, end, "library"};
     if (head->filetype == MH_EXECUTE)
@@ -215,7 +203,7 @@ static void image_added(const struct mach_header* head, intptr_t slide) {
         const char* slash = strrchr(info.dli_fname, '/');
         snprintf(g->name, sizeof g->name, "%s", slash ? slash + 1 : info.dli_fname);
     }
-    atomic_store(&g_nimages, at + 1);
+    atomic_store(&release_ncode, at + 1);
 }
 
 /**
@@ -227,21 +215,6 @@ void release_images(void) {
     if (!once)
         _dyld_register_func_for_add_image(image_added);
     once = true;
-}
-
-/**
- * Name the library that an address is in.
- * @param at (uintptr_t)
- * @param offset (u64*) from its beginning, which is the same in every run
- * @return (const char*) or NULL
- */
-const char* release_image(uintptr_t at, u64* offset) {
-    for (int i = 0, n = atomic_load(&g_nimages); i < n; i++)
-        if (at >= g_images[i].from && at < g_images[i].to) {
-            *offset = at - g_images[i].from;
-            return g_images[i].name;
-        }
-    return NULL;
 }
 
 /**
@@ -280,17 +253,6 @@ int release_frames(void* context, uintptr_t* out, int max) {
 }
 
 /**
- * Name the function of ours that holds an address of a report.
- * @param offset (u64)
- * @return (const char*) or NULL
- */
-const char* release_symbol(u64 offset) {
-    Dl_info info;
-    const char* head = (const char*)_dyld_get_image_header(0);
-    return dladdr(head + offset, &info) && info.dli_fbase == head ? info.dli_sname : NULL;
-}
-
-/**
  * Write the number that the linker gave to this build.
  * @param out (char[33])
  * @return (void)
@@ -305,19 +267,6 @@ void release_build(char out[33]) {
             snprintf(out + 2 * k, 3, "%02x", c->uuid[k]);
         p += c->cmdsize;
     }
-}
-
-/**
- * Name the system and the kind of processor.
- * @param out (char*)
- * @param cap (size_t)
- * @return (void)
- */
-void release_system(char* out, size_t cap) {
-    char v[32] = "";
-    size_t n   = sizeof v;
-    sysctlbyname("kern.osproductversion", v, &n, NULL, 0);
-    snprintf(out, cap, "macOS %s, %s", v, strchr(notice_platform(), '-') + 1);
 }
 
 /**

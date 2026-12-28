@@ -4,6 +4,7 @@
 #include "window_priv.h"
 #include "keydown.h"
 #include "os.h"
+#include "phones.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -104,6 +105,8 @@ static const CommandRow commands[] = {
     {CMD_SPELLING, "Check Spelling While Typing", ""},
     {CMD_EXTENSIONS, "Extensions", ""},
     {CMD_SYNC, "Sync With Your Other Devices", ""},
+    {CMD_PHONE, "Connect a Phone", ""},
+    {CMD_PHONE_SEND, "Send Page to Phone", ""},
     {CMD_SETTINGS, "Settings", "⌘,"},
     {CMD_NEW_TAB, "New Tab", "⌘T"},
     {CMD_CLOSE_TAB, "Close Tab", "⌘W"},
@@ -240,7 +243,7 @@ static void offer_tabs(Win* w, Str q, f64 now) {
 static void offer_commands(Win* w, Str q) {
     int n = 0;
     for (size_t i = 0; i < ARRAY_LEN(commands) && n < 3; i++) {
-        Str title = str_c(commands[i].title);
+        Str title = str_c(phones_title(commands[i].cmd, commands[i].title, os_brand.mobile));
         bool ck;
         const Str said = tr_text(title);
         if (!(begins_words(said, q) || begins_words(title, q)) ||

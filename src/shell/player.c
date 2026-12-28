@@ -49,15 +49,13 @@ static bool in_sight(const Tab* t) { return t->win && win_layer(t) != L__N; }
  */
 Tab* player_tab(const Win* w) {
     Tab* best = NULL;
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if (!t->playing || !t->page || tab_shut(t) || (t->win == w && in_sight(t)))
-                continue;
-            if (!best || t->playing > best->playing ||
-                (t->playing == best->playing && t->play_t > best->play_t))
-                best = t;
-        }
+    EACH_TAB(t) {
+        if (!t->playing || !t->page || tab_shut(t) || (t->win == w && in_sight(t)))
+            continue;
+        if (!best || t->playing > best->playing ||
+            (t->playing == best->playing && t->play_t > best->play_t))
+            best = t;
+    }
     return best;
 }
 

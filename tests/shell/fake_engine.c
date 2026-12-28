@@ -1715,6 +1715,23 @@ LoginFilled page_login_fill(Page* top, const LoginSpot* s, Str user, Str pass, b
 LoginFilled page_code_fill(Page* top, const LoginSpot* s, Str code) { return FILLED_NOTHING; }
 
 /**
+ * Paste no one-time code.
+ * @param top (Page*)
+ * @param s (const LoginSpot*)
+ * @param code (Str)
+ * @param whole (Str)
+ * @return (bool)
+ */
+bool page_code_paste(Page* top, const LoginSpot* s, Str code, Str whole) { return false; }
+
+/**
+ * Tell whether the test says that the focus is in a field for a one-time code.
+ * @param top (Page*)
+ * @return (bool)
+ */
+bool page_writes_code(Page* top) { return fake.code; }
+
+/**
  * No sign-in ever works.
  * @param top (Page*)
  * @param s (const LoginSent*)

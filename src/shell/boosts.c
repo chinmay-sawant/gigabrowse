@@ -14,7 +14,7 @@
  * @return (Str) borrowed; empty for pages that are not from the web
  */
 Str boost_site(Str url) {
-    if (!str_starts(url, S("http://")) && !str_starts(url, S("https://")))
+    if (!url_of_web(url))
         return S("");
     Str host = url_host_of(url);
     return str_starts(host, S("www.")) ? str_sub(host, 4, host.n) : host;

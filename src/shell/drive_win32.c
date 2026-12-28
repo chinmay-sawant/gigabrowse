@@ -18,7 +18,6 @@ typedef struct Event {
 
 struct W32Script w32_script;
 static VEC(Event) events;
-static _Atomic f64 ends_at;
 static f64 step_at;
 static HWND dialog;
 static HMENU menu;
@@ -42,20 +41,6 @@ int w32_script_menu(HMENU m) {
  * @return (void)
  */
 void w32_script_dialog(HWND h) { dialog = h; }
-
-/**
- * Tell whether a window is still open.
- * @param w (const Win*)
- * @return (bool)
- */
-static bool alive(const Win* w) {
-    EACH_APP(a) {
-        for (size_t i = 0; i < a->wins.n; i++)
-            if (a->wins.p[i] == w)
-                return w->plat != NULL;
-    }
-    return false;
-}
 
 /**
  * Return the virtual key of Windows for a key of ours, and its scan code for a message.
@@ -100,7 +85,7 @@ static void handle(const Event* e) {
         win_command(app.wins.n ? app_front() : NULL, e->code);
         return;
     }
-    if (!alive(e->w))
+    if (!win_alive(e->w) || !e->w->plat)
         return;
     LPARAM lp;
     HWND h          = ((PWin*)e->w->plat)->hwnd;
@@ -114,7 +99,7 @@ static void handle(const Event* e) {
         bool alt   = e->m.alt && !e->m.ctrl;
         if (e->kind == EV_KEY || e->m.ctrl)
             SendMessageW(h, alt ? WM_SYSKEYDOWN : WM_KEYDOWN, key, lp);
-        if (alive(e->w) && (e->kind == EV_KEY || !e->m.ctrl))
+        if (win_alive(e->w) && e->w->plat && (e->kind == EV_KEY || !e->m.ctrl))
             SendMessageW(h, alt ? WM_SYSKEYUP : WM_KEYUP, key, lp | (LPARAM)0xC0000000);
     }
     w32_script.now = false;
@@ -141,18 +126,6 @@ void w32_script_run(void) {
 }
 
 /**
- * End a run that has not ended by itself.
- * @param arg (void*)
- * @return (void*)
- */
-static void* watchdog(void* arg) {
-    for (f64 left; (left = atomic_load(&ends_at) - now_ms()) > 0;)
-        os_sleep(left);
-    fprintf(stderr, "browser: the script took too long\n");
-    _Exit(124);
-}
-
-/**
  * Call step every 4 ms; the process ends itself after some time.
  * @param step (void (*)(void))
  * @param seconds (int)
@@ -161,7 +134,6 @@ static void* watchdog(void* arg) {
 void drv_start(void (*step)(void), int seconds) {
     drv_limit(seconds);
     w32_script.step = step;
-    os_thread(watchdog, NULL, 0);
 }
 
 /**
@@ -169,7 +141,7 @@ void drv_start(void (*step)(void), int seconds) {
  * @param seconds (int)
  * @return (void)
  */
-void drv_limit(int seconds) { atomic_store(&ends_at, now_ms() + 1000. * seconds); }
+void drv_limit(int seconds) { drive_end_after(seconds); }
 
 /**
  * Stop calling step, or go on with it.

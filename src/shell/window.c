@@ -8,6 +8,7 @@
 #include "standins.h"
 #include "autofill.h"
 #include "live.h"
+#include "phones.h"
 #include "picture.h"
 #include "export_ui.h"
 #include "marks.h"
@@ -596,7 +597,7 @@ static int h_dialog(void* ud, int kind, Str msg, Str deflt, Buf* out) {
     }
     bool mute = false;
     int ok    = plat_dialog(t->win, kind, h.p, str_sub(msg, 0, 4000), str_sub(deflt, 0, 4000), out,
-                         t->ndialogs++ ? &mute : NULL);
+                            t->ndialogs++ ? &mute : NULL);
     if (mute)
         t->muted_dialogs = true;
     buf_free(&h);
@@ -2425,7 +2426,7 @@ void win_insert_text(Win* w, Str s) {
     else if (w->focus == FOCUS_SITE)
         site_key(w, s);
     else if (t->page && !app.in_page && !passkey_type(w, s) && !picture_edit(w, S("")) &&
-             !boost_edit(w, S("")) && !reader_veil(t, NULL))
+             !boost_edit(w, S("")) && !reader_veil(t, NULL) && !code_typed(t, s))
         PG(page_insert_text(t->page, s, false));
 }
 
@@ -2506,8 +2507,10 @@ static bool field_clipboard(Win* w, TextField* f, Str cmd) {
         if (addr)
             f->last_op = 0;
     }
-    buf_free(&b);
     field_edited(w);
+    if (addr)
+        link_offer(w, buf_str(&b));
+    buf_free(&b);
     return true;
 }
 
@@ -2680,6 +2683,8 @@ static bool edit_page(Win* w, Tab* t, const char* cmd) {
         tab_out(w, c))
         return true;
     bool veil = reader_veil(t, NULL), used = !str_eq(c, S("cancelOperation"));
+    if (!veil && str_eq(c, S("paste")) && code_paste(w, t))
+        return true;
     if (!veil)
         PG(used = page_edit_command(t->page, cmd));
     if (!used && !quick_escape(w) && !stopped)
@@ -5076,10 +5081,7 @@ void show_page(Win* w, const char* url) {
  * @param u (Str)
  * @return (bool)
  */
-bool is_web_url(Str u) {
-    return str_starts(u, S("http://")) || str_starts(u, S("https://")) ||
-           str_starts(u, S("file://"));
-}
+bool is_web_url(Str u) { return url_of_web(u) || str_starts(u, S("file://")); }
 
 /**
  * Tell whether a CMD_ can be run even when no window is open.
@@ -5095,7 +5097,8 @@ static bool runs_anywhere(int cmd) {
         CMD_NEW_PRIVATE, CMD_PASSWORDS,     CMD_PRIVACY,   CMD_CREDITS,       CMD_CRASHES,
         CMD_SHORTCUTS,   CMD_QUICK,         CMD_LINKS,     CMD_EXTENSIONS,    CMD_PASSKEYS,
         CMD_SEARCHES,    CMD_SPELLING,      CMD_AUTOFILL,  CMD_BAR,           CMD_LIVE,
-        CMD_ARCHIVE,     CMD_BACKUPS,       CMD_DEV_SERVE, CMD_SYNC,          CMD_AGENTS};
+        CMD_ARCHIVE,     CMD_BACKUPS,       CMD_DEV_SERVE, CMD_SYNC,          CMD_AGENTS,
+        CMD_PHONE};
     for (size_t i = 0; i < ARRAY_LEN(always); i++)
         if (cmd == always[i])
             return true;
@@ -5147,6 +5150,7 @@ static bool is_checked(Win* w, int cmd) {
 static bool goes_out(const Tab* t, int cmd) {
     return cmd == CMD_PICTURE                         ? picture_can(t)
            : cmd == CMD_SHARE                         ? share_can(t)
+           : cmd == CMD_PHONE_SEND                    ? phones_can_send(t)
            : cmd == CMD_SEARCH_ADD                    ? searches_offered(t)
            : cmd == CMD_INSPECT || cmd == CMD_CONSOLE ? t->page && dev_can(t)
                                                       : true;
@@ -5684,7 +5688,7 @@ static void place_command(Win* w, int cmd) {
                  {CMD_PASSKEYS, "about:passkeys"}, {CMD_PERMISSIONS, "about:permissions"},
                  {CMD_AUTOFILL, "about:autofill"}, {CMD_EXTENSIONS, "about:extensions"},
                  {CMD_SEARCHES, "about:searches"}, {CMD_SYNC, "about:sync"},
-                 {CMD_AGENTS, "about:agents"}};
+                 {CMD_AGENTS, "about:agents"},     {CMD_PHONE, "about:phone"}};
 
     if (live_run(w, cmd))
         return;
@@ -5709,6 +5713,8 @@ static void place_command(Win* w, int cmd) {
         picture_open(w);
     else if (cmd == CMD_SHARE)
         share_page(w);
+    else if (cmd == CMD_PHONE_SEND)
+        phones_send(w);
     else if (cmd >= CMD_HIST_0) {
         size_t k = (size_t)(cmd - CMD_HIST_0);
         if (k < app.prof.hist.n)
@@ -6376,7 +6382,7 @@ f64 app_pump(f64 budget) {
     next = MIN(next, shelf_run(now));
     next = MIN(next, live_pump(now));
     if (!app.prof.incognito)
-        next = MIN(next, MIN(dev_pump(now), sync_pump(now)));
+        next = MIN(next, MIN(dev_pump(now), MIN(sync_pump(now), phones_pump(now))));
     for (size_t i = 0; i < app.wins.n; i++) {
         f64 blink = blink_field(app.wins.p[i], now), tip = show_tip(app.wins.p[i], now);
         next = MIN(next, MIN(blink, MIN(tip, expire(app.wins.p[i], now))));
@@ -6783,6 +6789,7 @@ void app_free(void) {
     lists_free();
     danger_stop();
     sync_close();
+    phones_close();
     app_drop();
     session_key_forget();
 }

@@ -145,24 +145,25 @@ static FarDoc* doc_add(Page* top, const ExtTold* t) {
     const bool own = t->blank ? str_starts(t->url, S("about:")) : str_eq(t->url, t->counts);
     if (n >= DOCS_MAX || !t->page || !own || !page_host_speaks_for(top, t->counts))
         return NULL;
-    FarDoc* x = xcalloc(1, sizeof *x);
-    *x        = (FarDoc){.top    = page_serial(top),
-                         .view   = page_document_id(top),
-                         .around = t->parent,
-                         .d      = {.far    = true,
-                                    .blank  = t->blank,
-                                    .failed = t->failed,
-                                    .frame  = t->parent ? frame_number(top, t->page) : 0,
-                                    .parent = -1,
-                                    .id     = FIRST_ID | (++g_next & INT32_MAX),
-                                    .page   = t->page,
-                                    .doc    = t->doc,
-                                    .url    = str_c(str_dupz(t->url)),
-                                    .counts = str_c(str_dupz(t->counts))}};
+    const bool inner = t->parent || page_parent(top);
+    FarDoc* x        = xcalloc(1, sizeof *x);
+    *x               = (FarDoc){.top    = page_serial(top),
+                                .view   = page_document_id(top),
+                                .around = t->parent,
+                                .d      = {.far    = true,
+                                           .blank  = t->blank,
+                                           .failed = t->failed,
+                                           .frame  = inner ? frame_number(top, t->page) : 0,
+                                           .parent = -1,
+                                           .id     = FIRST_ID | (++g_next & INT32_MAX),
+                                           .page   = t->page,
+                                           .doc    = t->doc,
+                                           .url    = str_c(str_dupz(t->url)),
+                                           .counts = str_c(str_dupz(t->counts))}};
     for (size_t i = 0; t->parent && i < g_docs.n; i++)
         if (g_docs.p[i]->top == x->top && g_docs.p[i]->d.page == t->parent)
             x->d.parent = g_docs.p[i]->d.frame;
-    if (t->parent && x->d.parent < 0)
+    if (inner && x->d.parent < 0)
         x->d.parent = 0;
     vec_push(&g_docs, x);
     return x;

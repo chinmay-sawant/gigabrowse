@@ -610,14 +610,12 @@ static bool put_away(Jar* j) {
     VEC(Tab*) tabs   = {0};
     VEC(SessTab) was = {0};
     bool idle        = !in_use_beside(id);
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if (t->jar != id || !(t->page || t->memo))
-                continue;
-            idle = idle && !busy(t);
-            vec_push(&tabs, t);
-        }
+    EACH_TAB(t) {
+        if (t->jar != id || !(t->page || t->memo))
+            continue;
+        idle = idle && !busy(t);
+        vec_push(&tabs, t);
+    }
     for (size_t i = 0; idle && i < tabs.n; i++) {
         Tab* t    = tabs.p[i];
         SessTab s = {.at = -1, .url = str_dupz(tab_url(t))};

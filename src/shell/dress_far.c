@@ -111,18 +111,6 @@ static void called(Page* p, HostTopic what, Str bytes, Buf* out) {
 }
 
 /**
- * DocumentHooks: a frame came or goes.
- * @param ud (void*) Browser
- * @param p (Page*)
- * @param what (FrameChange)
- * @return (void)
- */
-static void on_frame(void* ud, Page* p, FrameChange what) {
-    UNUSED(ud);
-    dev_frame_is(p, what);
-}
-
-/**
  * DocumentHooks: what a page was to load does not come.
  * @param ud (void*) Browser
  * @param p (Page*)
@@ -148,7 +136,7 @@ static void turned(Page* p) {
 const RendererHost dress_host = {.hooks         = {.phase  = on_phase,
                                                    .script = on_script,
                                                    .in_use = in_use,
-                                                   .frame  = on_frame,
+                                                   .frame  = dev_frame_is,
                                                    .over   = on_over},
                                  .script_ran    = standin_ran,
                                  .stand_in      = standin_note,

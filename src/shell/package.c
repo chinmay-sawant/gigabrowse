@@ -9,37 +9,6 @@
 #define NOTICE_HEAD "update-notice 1\n"
 
 /**
- * Append bytes as hexadecimal digits.
- * @param b (Buf*)
- * @param p (const u8*)
- * @param n (size_t)
- * @return (void)
- */
-void hex_put(Buf* b, const u8* p, size_t n) {
-    for (size_t i = 0; i < n; i++)
-        buf_printf(b, "%02x", p[i]);
-}
-
-/**
- * Read exactly n bytes written as hexadecimal digits.
- * @param s (Str)
- * @param out (u8*)
- * @param n (size_t)
- * @return (bool)
- */
-bool hex_read(Str s, u8* out, size_t n) {
-    if (s.n != n * 2)
-        return false;
-    for (size_t i = 0; i < n; i++) {
-        int a = ch_hex(s.p[2 * i]), b = ch_hex(s.p[2 * i + 1]);
-        if (a < 0 || b < 0)
-            return false;
-        out[i] = (u8)(a << 4 | b);
-    }
-    return true;
-}
-
-/**
  * Work out the public key that belongs to a secret one.
  * @param secret (const u8[32])
  * @param open (u8[32])
@@ -74,7 +43,7 @@ static bool signature_ok(Str text, const u8* sig, const u8* open) {
     EVP_PKEY* k   = EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, NULL, open, 32);
     EVP_MD_CTX* c = EVP_MD_CTX_new();
     bool ok       = k && c && EVP_DigestVerifyInit(c, NULL, NULL, NULL, k) == 1 &&
-              EVP_DigestVerify(c, sig, 64, (const u8*)text.p, text.n) == 1;
+                    EVP_DigestVerify(c, sig, 64, (const u8*)text.p, text.n) == 1;
     EVP_MD_CTX_free(c);
     EVP_PKEY_free(k);
     return ok;
@@ -93,7 +62,7 @@ bool signed_write(Str text, const u8 secret[32], Buf* out) {
     EVP_PKEY* k   = EVP_PKEY_new_raw_private_key(EVP_PKEY_ED25519, NULL, secret, 32);
     EVP_MD_CTX* c = EVP_MD_CTX_new();
     bool ok       = k && c && EVP_DigestSignInit(c, NULL, NULL, NULL, k) == 1 &&
-              EVP_DigestSign(c, sig, &len, (const u8*)text.p, text.n) == 1 && len == 64;
+                    EVP_DigestSign(c, sig, &len, (const u8*)text.p, text.n) == 1 && len == 64;
     EVP_MD_CTX_free(c);
     EVP_PKEY_free(k);
     if (ok) {

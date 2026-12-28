@@ -21,8 +21,6 @@ typedef struct Notice {
 
 bool update_keys(u8 secret[32], u8 open[32]);
 bool update_open_key(const u8 secret[32], u8 open[32]);
-bool hex_read(Str s, u8* out, size_t n);
-void hex_put(Buf* b, const u8* p, size_t n);
 
 bool notice_write(const Notice* n, const u8 secret[32], Buf* out, const char** why);
 bool notice_read(Str file, const u8 open[32], Notice* out, const char** why);

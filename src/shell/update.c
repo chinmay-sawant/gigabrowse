@@ -113,12 +113,7 @@ static void memory_load(void) {
  * @return (void)
  */
 static void show_state(void) {
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if (t->page && str_starts(str_c(t->url), S("about:settings")))
-                PG(page_reload(t->page, false));
-        }
+    settings_reload();
     g_up.show = false;
 }
 
@@ -142,8 +137,8 @@ static void enter(UpdateState s, const char* why) {
  * @return (void)
  */
 static void on_headers(void* ud, const NetResponse* r) {
-    bool safe = str_starts(r->raw_url.href, S("https://")) ||
-                str_starts(r->raw_url.href, S("http://127.0.0.1:"));
+    bool safe               = str_starts(r->raw_url.href, S("https://")) ||
+                              str_starts(r->raw_url.href, S("http://127.0.0.1:"));
     ((Fetching*)ud)->status = safe ? r->raw_status : 0;
 }
 

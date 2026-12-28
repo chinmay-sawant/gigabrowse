@@ -23,6 +23,7 @@ long drv_window_id(Win* w);
 
 void strip_begin(Win* w, const char* arg);
 void strip_step(Win* w);
+void drive_end_after(int seconds);
 void drive_compose(Win* w, const char* file);
 void drive_ax(Win* w, const char* what, const char* arg);
 #endif

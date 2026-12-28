@@ -75,7 +75,7 @@ static const CommandLook looks[] = {
     {CMD_SOURCE, IC_CODE, 0, "html, code"},
     {CMD_INSPECT, IC_CODE, 0, "devtools, developer tools, inspector, debug, elements"},
     {CMD_CONSOLE, IC_COMMAND, 0, "devtools, developer tools, js, log"},
-    {CMD_DEV_SERVE, IC_CODE, 0, "remote debugging, cdp, puppeteer, playwright"},
+    {CMD_DEV_SERVE, IC_CODE, 0, "remote debugging, cdp, automation"},
     {CMD_SAVE_PAGE, IC_FILE, 0, "download page, export, html"},
     {CMD_PAGE_MARKDOWN, IC_MARKDOWN, 0, "md, export, copy text"},
     {CMD_TEXT_MARKDOWN, IC_MARKDOWN, 0, "md, quote"},

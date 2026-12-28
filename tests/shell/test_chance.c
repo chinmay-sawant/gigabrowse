@@ -127,11 +127,11 @@ static void portrait(Buf* out) {
 static bool fits(Win* w, size_t i) {
     const Tab* t = w->tabs.p[i];
     bool ok      = t->win == w && !t->leaving && (!t->pinned || t->home) && !(t->page && t->memo) &&
-              !t->gone && !(t->away && (t->page || t->memo));
+                   !t->gone && !(t->away && (t->page || t->memo));
     for (int k = 0; k < split_count(t); k++) {
         const Tab* m = split_tab(t, k);
         ok           = ok && m->win == w && m->split == t->split && m->space == t->space &&
-             m->pinned == t->pinned && tabs_find(w, m) >= 0;
+                       m->pinned == t->pinned && tabs_find(w, m) >= 0;
     }
     for (size_t k = 0; ok && k < app.dead.n; k++)
         ok = app.dead.p[k] != t;
@@ -504,7 +504,7 @@ static void run(int steps, bool wild, bool shared) {
     Buf was = {0}, now = {0};
     for (int i = 0; i < 3; i++)
         open_window();
-    usleep(50000);
+    os_sleep(50);
     app_pump(1);
     census(&was);
     bool ok = true;

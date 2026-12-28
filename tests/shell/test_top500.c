@@ -1,7 +1,6 @@
 #include "../../tools/top500_report.h"
 #include "../../tools/top500_sites.h"
 #include "../test.h"
-#include <sys/stat.h>
 #include <unistd.h>
 
 /**
@@ -97,7 +96,7 @@ static void test_uniform(void) {
  */
 static void make_run(const char* dir, const char* lines, const char* log) {
     char path[600];
-    mkdir(dir, 0755);
+    os_make_dir(dir);
     snprintf(path, sizeof path, "%s/results.tsv", dir);
     CHECK(file_write(path, str_c(lines)));
     snprintf(path, sizeof path, "%s/a.test.err", dir);

@@ -32,7 +32,6 @@ static f64 pump_at, step_at;
 static void (*run_step)(void);
 static atomic_bool resting;
 static bool pumping, stepping;
-static _Atomic f64 ends_at;
 static VEC(Event) events;
 static Buf clip;
 
@@ -103,20 +102,6 @@ void plat_window_flush(Win* w) {
 void plat_wake(void) { pump_at = 0; }
 
 /**
- * Tell whether a window is still open.
- * @param w (const Win*)
- * @return (bool)
- */
-static bool alive(const Win* w) {
-    EACH_APP(a) {
-        for (size_t i = 0; i < a->wins.n; i++)
-            if (a->wins.p[i] == w)
-                return true;
-    }
-    return false;
-}
-
-/**
  * Hand a mouse event of the script to its window.
  * @param e (const Event*)
  * @param at (Rect) of the window on the screen that is not there
@@ -146,7 +131,7 @@ static void handle(const Event* e) {
         win_command(app.wins.n ? app_front() : NULL, e->code);
         return;
     }
-    if (!alive(e->w))
+    if (!win_alive(e->w))
         return;
     app_enter(e->w->owner);
     PWin* p = e->w->plat;
@@ -157,7 +142,7 @@ static void handle(const Event* e) {
         keys_changed(e->w, e->code, e->m, e->m.ctrl);
     else {
         keys_down(e->w, &k);
-        if (alive(e->w))
+        if (win_alive(e->w))
             keys_up(e->w, &k);
     }
 }
@@ -789,18 +774,6 @@ void plat_ax_say(Win* w, const char* text) {}
 void plat_apply_theme(int pref) { app_set_dark(pref == THEME_DARK); }
 
 /**
- * End a run that has not ended by itself.
- * @param arg (void*)
- * @return (void*)
- */
-static void* watchdog(void* arg) {
-    for (f64 left; (left = atomic_load(&ends_at) - now_ms()) > 0;)
-        os_sleep(left);
-    fprintf(stderr, "browser: the script took too long\n");
-    _Exit(124);
-}
-
-/**
  * Call step every 4 ms; the process ends itself after some time.
  * @param step (void (*)(void))
  * @param seconds (int)
@@ -810,7 +783,6 @@ void drv_start(void (*step)(void), int seconds) {
     drv_limit(seconds);
     run_step = step;
     setenv("DRIVE_HIDDEN", "1", 1);
-    os_thread(watchdog, NULL, 0);
 }
 
 /**
@@ -818,7 +790,7 @@ void drv_start(void (*step)(void), int seconds) {
  * @param seconds (int)
  * @return (void)
  */
-void drv_limit(int seconds) { atomic_store(&ends_at, now_ms() + 1000. * seconds); }
+void drv_limit(int seconds) { drive_end_after(seconds); }
 
 /**
  * Stop calling step, or go on with it.

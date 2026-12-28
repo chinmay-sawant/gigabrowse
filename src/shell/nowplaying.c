@@ -34,18 +34,16 @@ static bool tellable(const Tab* t, AvInfo* in) {
 static Tab* chosen(AvInfo* in) {
     Tab* best = NULL;
     AvInfo one;
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if ((t->playing != 2 && t != told.tab) || !tellable(t, &one))
-                continue;
-            const bool better = !best || t->playing > best->playing ||
-                                (t->playing == best->playing && t->play_t > best->play_t);
-            if (better) {
-                best = t;
-                *in  = one;
-            }
+    EACH_TAB(t) {
+        if ((t->playing != 2 && t != told.tab) || !tellable(t, &one))
+            continue;
+        const bool better = !best || t->playing > best->playing ||
+                            (t->playing == best->playing && t->play_t > best->play_t);
+        if (better) {
+            best = t;
+            *in  = one;
         }
+    }
     return best;
 }
 

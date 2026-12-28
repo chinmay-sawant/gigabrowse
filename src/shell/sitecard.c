@@ -97,15 +97,6 @@ Str site_of(Str url) {
 }
 
 /**
- * Tell whether an address is one of the web.
- * @param url (Str)
- * @return (bool)
- */
-static bool is_http(Str url) {
-    return str_starts(url, S("http://")) || str_starts(url, S("https://"));
-}
-
-/**
  * Return a number that changes with the page of a tab and the way it is loaded.
  * @param t (const Tab*)
  * @return (u64)
@@ -214,7 +205,7 @@ static void read_facts(Win* w) {
     s->bytes   = 0;
     s->proven  = net && t->security == 1 && net_certificate(net, url_host_of(url), &s->cert);
     site_look_end(w);
-    if (!net || !is_http(url))
+    if (!net || !url_of_web(url))
         return;
     s->cookies = net_site_cookies(net, site_of(url), false, &s->bytes);
     look_begin(w, net, site_of(url));
@@ -443,7 +434,7 @@ static Arrival arrival_of(const Tab* t) {
         return (Arrival){IC_LOCK, false, "The connection is secure",
                          "What you send and receive is encrypted.",
                          "Nobody on the way can read or change it."};
-    if (is_http(url))
+    if (url_of_web(url))
         return (Arrival){IC_GLOBE, false, "A server on this device",
                          "The page does not come from the network.", ""};
     if (str_starts(url, S("file:")))
@@ -543,12 +534,12 @@ static void layout_items(Win* w, Geom* g) {
     Str url = tab_url(win_tab(w));
     Rect r = g->site, *it = g->site_item;
     f32 right = r.x + r.w - EDGE, zoom = g->site_row[SITE_ZOOM_OUT] + (ZOOM_H - BTN_H) / 2;
-    if (is_http(url) || str_starts(url, S("file://")))
+    if (url_of_web(url) || str_starts(url, S("file://")))
         it[SITE_COPY] = (Rect){right - 24, r.y + (HEAD_H - 28) / 2, 28, 28};
     it[SITE_ZOOM_IN]    = (Rect){right - 30, zoom, 30, BTN_H};
     it[SITE_ZOOM_RESET] = (Rect){right - 80, zoom, 50, BTN_H};
     it[SITE_ZOOM_OUT]   = (Rect){right - 110, zoom, 30, BTN_H};
-    if (!is_http(url))
+    if (!url_of_web(url))
         return;
     bool large = app.prof.set.text == TEXT_LARGE;
     f32 wide   = large ? 74 : 64;
@@ -619,7 +610,7 @@ static f32 spare_row(const Win* w, bool web, f32 h, f32 row) {
  */
 static int host_lines(const Tab* t, Str url, f32 room) {
     const BlockedHost* top[HOSTS_MAX];
-    int hosts = is_http(url) && block_on(url) ? top_hosts(t, top, HOSTS_MAX) : 0;
+    int hosts = url_of_web(url) && block_on(url) ? top_hosts(t, top, HOSTS_MAX) : 0;
     return MIN(hosts + (hosts && refused_more(t, top, hosts) > 0), MAX(0, (int)(room / HOST_H)));
 }
 
@@ -638,7 +629,7 @@ void site_layout(Win* w, Geom* g) {
     if (s->tab != t->id || s->state != state_of(t))
         read_facts(w);
     look_take(w);
-    bool web = is_http(url), side = win_side(w);
+    bool web = url_of_web(url), side = win_side(w);
     bool tall  = web && (t->pending || t->failed || *arrival_of(t).more);
     Rect from  = side ? g->pill : g->addr;
     bool large = app.prof.set.text == TEXT_LARGE;
@@ -1235,7 +1226,7 @@ void site_paint(Win* w, Canvas* c, const Theme* t) {
     paint_head(w, c, t, tab);
     paint_arrival(w, c, t, tab);
     paint_zoom(w, c, t, tab);
-    if (is_http(tab_url(tab))) {
+    if (url_of_web(tab_url(tab))) {
         paint_stored(w, c, t);
         paint_permits(w, c, t, tab);
         paint_follow(w, c, t);

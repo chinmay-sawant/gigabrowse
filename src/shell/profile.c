@@ -452,9 +452,7 @@ static void hist_load(Profile* p) {
  * @return (bool)
  */
 static bool remembered(Str url) {
-    return url.n && url.n <= URL_KEEP &&
-           (str_starts(url, S("http://")) || str_starts(url, S("https://")) ||
-            str_starts(url, S("file://")));
+    return url.n && url.n <= URL_KEEP && (url_of_web(url) || str_starts(url, S("file://")));
 }
 
 /**
@@ -1008,6 +1006,7 @@ static void put_vault(Buf* b, const Settings* s) {
     put_rec(b, 2, (Str[]){S("keep-copies"), s->keep_copies ? S("1") : S("0")});
     put_rec(b, 2, (Str[]){S("keep-told"), s->keep_told ? S("1") : S("0")});
     put_rec(b, 2, (Str[]){S("autofill"), s->autofill ? S("1") : S("0")});
+    put_rec(b, 2, (Str[]){S("handoff"), s->handoff ? S("1") : S("0")});
     put_rec(b, 2, (Str[]){S("autofill-keep"), s->autofill_keep ? S("1") : S("0")});
 }
 
@@ -1102,6 +1101,8 @@ void profile_settings_text(const Profile* p, Buf* out) {
     put_rec(&b, 2, (Str[]){S("print"), str_c(wish)});
     put_rec(&b, 2, (Str[]){S("archive"), num_str(t, p->set.archive)});
     put_rec(&b, 2, (Str[]){S("tidy-after"), num_str(t, p->set.tidy_after)});
+    if (p->set.phones)
+        put_rec(&b, 2, (Str[]){S("phones"), S("1")});
     if (p->set.agents)
         put_rec(&b, 2, (Str[]){S("agents"), S("1")});
     put_rec(&b, 2, (Str[]){S("updates"), num_str(t, p->set.updates)});
@@ -1259,6 +1260,8 @@ static void archive_setting_load(Settings* s, const Str* f, int n) {
         s->save_energy = (u8)CLAMP(to_int(f[1]), 0, 2);
     else if (n == 2 && str_eq(f[0], S("tidy-after")))
         s->tidy_after = (u8)CLAMP(to_int(f[1]), 0, 3);
+    else if (n == 2 && str_eq(f[0], S("phones")))
+        s->phones = to_int(f[1]) == 1;
     else if (n == 2 && str_eq(f[0], S("agents")))
         s->agents = to_int(f[1]) == 1;
 }
@@ -1309,6 +1312,8 @@ static void vault_setting_load(Settings* s, const Str* f, int n) {
         s->keep_told = to_int(f[1]) != 0;
     else if (str_eq(f[0], S("autofill")))
         s->autofill = to_int(f[1]) != 0;
+    else if (str_eq(f[0], S("handoff")))
+        s->handoff = to_int(f[1]) != 0;
     else if (str_eq(f[0], S("autofill-keep")))
         s->autofill_keep = to_int(f[1]) != 0;
 }
@@ -1456,7 +1461,7 @@ void profile_save_downloads(Profile* p) {
                         str_c(d->host ? d->host : ""),
                         num_str(t[3], v->kind + 100 * v->inside + 1000 * v->trick),
                         d->once  ? secure ? S("1 once") : S("0 once")
-                         : secure ? S("1")
+                        : secure ? S("1")
                                  : S("0"),
                         !open                               ? num_str(t[5], d->jar)
                         : d->state == DL_ACTIVE || d->offer ? S("new")

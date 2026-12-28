@@ -239,23 +239,21 @@ f64 sleep_run(f64 now) {
     if (now < app.sleep_due)
         return app.sleep_due;
     f64 wall = wall_ms(), wait = patience(), next = AGAIN_MS;
-    for (size_t i = 0; i < app.wins.n; i++)
-        for (size_t k = 0; k < app.wins.p[i]->tabs.n; k++) {
-            Tab* t = app.wins.p[i]->tabs.p[k];
-            if (!t->page || win_layer(t) != L__N)
-                continue;
-            f64 left  = t->drowsy ? 0 : MAX(t->seen + wait, t->awake_till) - wall;
-            t->drowsy = false;
-            if (left <= 0 && tab_may_sleep(t)) {
-                tab_sleep(t);
-                return now;
-            }
-            if (left <= 0) {
-                t->awake_till = wall + AGAIN_MS;
-                left          = AGAIN_MS;
-            }
-            next = MIN(next, left);
+    EACH_TAB(t) {
+        if (!t->page || win_layer(t) != L__N)
+            continue;
+        f64 left  = t->drowsy ? 0 : MAX(t->seen + wait, t->awake_till) - wall;
+        t->drowsy = false;
+        if (left <= 0 && tab_may_sleep(t)) {
+            tab_sleep(t);
+            return now;
         }
+        if (left <= 0) {
+            t->awake_till = wall + AGAIN_MS;
+            left          = AGAIN_MS;
+        }
+        next = MIN(next, left);
+    }
     app.pressure         = 0;
     return app.sleep_due = now + MAX(next, 1000);
 }
