@@ -561,6 +561,20 @@ static int kind_of(Str m) {
 }
 
 /**
+ * Tell whether an answer says it is of a type that no document can show.
+ * @param h (const Headers*)
+ * @return (bool)
+ */
+bool nav_unshowable(const Headers* h) {
+    Str type       = {0};
+    const bool raw = str_ieq(str_trim(headers_get(h, S("x-content-type-options"))), S("nosniff"));
+    resp_type(h, &type);
+    const bool is = type.n && kind_of(net_mime_sniff(type, S(""), raw, NULL)) < 0;
+    drop_own(&type);
+    return is;
+}
+
+/**
  * document.referrer: what the request was allowed to say (Referrer Policy, "determine request's
  * referrer").
  * @param v (View*)

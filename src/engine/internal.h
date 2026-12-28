@@ -692,6 +692,7 @@ bool req_ok(const Req* q, const char* err);
 void decode_text(Str body, const char* enc, Buf* out);
 const char* enc_of_type(Str content_type);
 void resp_type(const Headers* h, Str* out);
+bool nav_unshowable(const Headers* h);
 void cors_attr(const View* v, const Element* e, bool module, ReqOpts* o);
 void view_block(View* v, int d);
 

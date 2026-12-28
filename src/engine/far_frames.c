@@ -444,7 +444,8 @@ static void frame_drop(Far* f) {
 }
 
 /**
- * Tell whether an answer is to be saved, or none, so that the frame goes on showing what it has.
+ * Tell whether an answer is to be saved, or none, or of a type that only a download takes, so that
+ * the frame goes on showing what it has.
  * @param up (Far*) the page around it
  * @param r (const NetResponse*)
  * @param sandbox (u32) of the frame
@@ -452,7 +453,8 @@ static void frame_drop(Far* f) {
  */
 static bool shows_nothing(Far* up, const NetResponse* r, u32 sandbox) {
     const Str how     = str_trim(headers_get(&r->raw_headers, S("content-disposition")));
-    const bool attach = how.n >= 10 && str_ieq(str_sub(how, 0, 10), S("attachment"));
+    const bool attach = (how.n >= 10 && str_ieq(str_sub(how, 0, 10), S("attachment"))) ||
+                        nav_unshowable(&r->raw_headers);
     const PageHost* h = far_host(up);
     if (attach && (!sandbox || sandbox & SB_DOWNLOADS) && h->download_from)
         h->download_from(h->ud, r->raw_url.href, S(""), page_origin(up->p), page_top_origin(up->p));

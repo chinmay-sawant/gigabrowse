@@ -952,6 +952,23 @@ static void controls(void) {
     in_frame("f.contentWindow", "u.files.length && u.files[0].name", "up.txt");
 }
 
+/**
+ * What a frame of another site cannot show does not keep its page loading.
+ * @return (void)
+ */
+static void unshown(void) {
+    static const char* const types[] = {"video/mp4", "audio/mpeg", "application/x-nothing"};
+    apart();
+    for (size_t i = 0; i < ARRAY_LEN(types); i++) {
+        serve(text("/k%d", (int)i), types[i], "x");
+        page("/top", text("<title>top</title><iframe src='~b~/k%d'></iframe>", (int)i));
+        go(text("~a~/top?%d", (int)i));
+        see("loading=0");
+        long p[2];
+        CHECK(!frames_of(0, p, 2));
+    }
+}
+
 static const Case cases[] = {
     RUN("a frame of another site has a process of its own", own_process),
     RUN("its picture is in that of the page", painted),
@@ -971,6 +988,7 @@ static const Case cases[] = {
     RUN("a frame inside a frame whose process ends", ends_inside),
     RUN("headers, sandbox and allow", limits),
     RUN("files to be saved", saves),
+    RUN("what a frame cannot show", unshown),
     RUN("the policy of the page around it", policy),
     RUN("what is stored stays apart", kept_apart),
     RUN("find and select", found),
