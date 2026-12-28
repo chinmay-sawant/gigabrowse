@@ -11,6 +11,9 @@
 #include "../../src/shell/shell.h"
 #include "../test.h"
 #include "media.h"
+#include "../media/make.h"
+#include "../image/vp8_samples.h"
+#include "../../src/image/imgutil.h"
 #include <math.h>
 #include <unistd.h>
 
@@ -193,6 +196,63 @@ static void test_bright(void) {
 }
 
 /**
+ * Append the pictures of an IVF file of VP8 as WebM, 40 ms each.
+ * @param out (Buf*)
+ * @param ivf (Str)
+ * @return (void)
+ */
+static void vp8_webm(Buf* out, Str ivf) {
+    Buf head = {0}, seg = {0}, t = {0}, e = {0}, v = {0};
+    mk_text(&head, 0x4282, S("webm"));
+    mk_el(out, 0x1A45DFA3, &head);
+    mk_num(&t, 0x2AD7B1, 1000000);
+    mk_el(&seg, 0x1549A966, &t);
+    mk_num(&e, 0xD7, 1);
+    mk_num(&e, 0x83, 1);
+    mk_text(&e, 0x86, S("V_VP8"));
+    mk_num(&v, 0xB0, rd16le((const u8*)ivf.p + 12));
+    mk_num(&v, 0xBA, rd16le((const u8*)ivf.p + 14));
+    mk_el(&e, 0xE0, &v);
+    mk_el(&t, 0xAE, &e);
+    mk_el(&seg, 0x1654AE6B, &t);
+    mk_num(&t, 0xE7, 0);
+    size_t at = 32;
+    for (u64 i = 0; at + 12 <= ivf.n; i++) {
+        const size_t n = rd32le((const u8*)ivf.p + at);
+        if (n > ivf.n - at - 12)
+            break;
+        buf_putc(&e, (char)0x81);
+        mk_be(&e, i * 40, 2);
+        buf_putc(&e, (char)(ivf.p[at + 12] & 1 ? 0 : 0x80));
+        buf_put(&e, ivf.p + at + 12, n);
+        mk_el(&t, 0xA3, &e);
+        at += 12 + n;
+    }
+    mk_el(&seg, 0x1F43B675, &t);
+    mk_el(out, 0x18538067, &seg);
+}
+
+/**
+ * VP8 plays to its end through the decoder of this Mac's platform.
+ * @return (void)
+ */
+static void test_vp8(void) {
+    for (size_t i = 0; i < ARRAY_LEN(vp8_samples); i++) {
+        Buf b = {0};
+        vp8_webm(&b, str_n((const char*)vp8_samples[i].data, vp8_samples[i].n));
+        MediaPlayer* p = open_file(NULL, &b);
+        MediaState s   = {0};
+        CHECK(p && await(p, false, &s));
+        if (p) {
+            media_player_play(p, true);
+            CHECK(await(p, true, &s) && s.shown > 1 && s.w > 0 && s.h > 0);
+            media_player_free(p);
+        }
+        buf_free(&b);
+    }
+}
+
+/**
  * Run the tests, or play files.
  * @param argc (int)
  * @param argv (char**)
@@ -209,6 +269,7 @@ int main(int argc, char** argv) {
         play(argv[i]);
     CHECK(media_can(CODEC_H264) && media_can(CODEC_AAC) && !media_can(CODEC_NONE));
     test_bright();
+    test_vp8();
     f32* pcm;
     int rate, channels;
     Buf b = {0};
