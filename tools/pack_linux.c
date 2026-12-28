@@ -10,6 +10,8 @@
 #define PROGRAM APP_PROGRAM
 #define SUMMARY "A web browser without tracking, written from scratch"
 
+#define PROFILE "etc/apparmor.d/" PROGRAM
+
 typedef struct Entry {
     char* path;
     Buf data;
@@ -60,6 +62,15 @@ static const char about[] =
     "  <provides><binary>" PROGRAM "</binary></provides>\n"
     "</component>\n";
 
+static const char apparmor[] =
+    "abi <abi/4.0>,\n"
+    "include <tunables/global>\n"
+    "\n"
+    "profile " PROGRAM " /usr{,/local}/bin/" PROGRAM " flags=(unconfined) {\n"
+    "  userns,\n"
+    "  include if exists <local/" PROGRAM ">\n"
+    "}\n";
+
 /**
  * Print the error with errno and exit with 1.
  * @param what (const char*)
@@ -90,6 +101,19 @@ static void add(Files* f, const char* path, int mode, Buf data) {
             vec_push(&f->v, ((Entry){.path = str_dupz(dir)}));
     }
     vec_push(&f->v, ((Entry){.path = str_dupz(str_c(path)), .data = data, .mode = mode}));
+}
+
+/**
+ * Free the files of a list.
+ * @param f (Files*)
+ * @return (void)
+ */
+static void files_free(Files* f) {
+    for (size_t i = 0; i < f->v.n; i++) {
+        free(f->v.p[i].path);
+        buf_free(&f->v.p[i].data);
+    }
+    vec_free(&f->v);
 }
 
 /**
@@ -253,8 +277,8 @@ static int libc_needed(Str program) {
 static Buf deb(const Files* f, const char* arch, int libc) {
     char text[1500];
     size_t bytes = 0;
-    Files c      = {0};
-    Buf ar       = copy(S("!<arch>\n"));
+    Files c = {0}, d = {0};
+    Buf ar = copy(S("!<arch>\n"));
     for (size_t i = 0; i < f->v.n; i++)
         bytes += (f->v.p[i].data.n + 4095) / 4096 * 4096;
     snprintf(text, sizeof text,
@@ -275,12 +299,23 @@ static Buf deb(const Files* f, const char* arch, int libc) {
              " It blocks ads and trackers, and contacts nobody unless you ask it to.\n",
              arch, bytes / 1024, libc);
     add(&c, "control", 0644, copy(str_c(text)));
-    Buf control = tar_gz(&c, "./"), data = tar_gz(f, "./usr/");
+    add(&c, "conffiles", 0644, copy(S("/" PROFILE "\n")));
+    for (size_t i = 0; i < f->v.n; i++) {
+        const Entry* e = &f->v.p[i];
+        char path[200];
+        snprintf(path, sizeof path, "usr/%s", e->path);
+        if (e->mode)
+            add(&d, path, e->mode, copy(buf_str(&e->data)));
+    }
+    add(&d, PROFILE, 0644, copy(str_c(apparmor)));
+    Buf control = tar_gz(&c, "./"), data = tar_gz(&d, "./");
     ar_member(&ar, "debian-binary", S("2.0\n"));
     ar_member(&ar, "control.tar.gz", buf_str(&control));
     ar_member(&ar, "data.tar.gz", buf_str(&data));
     buf_free(&control);
     buf_free(&data);
+    files_free(&c);
+    files_free(&d);
     return ar;
 }
 
@@ -392,10 +427,6 @@ int main(int argc, char** argv) {
     buf_free(&program);
     buf_free(&child);
     buf_free(&netchild);
-    for (size_t i = 0; i < f.v.n; i++) {
-        free(f.v.p[i].path);
-        buf_free(&f.v.p[i].data);
-    }
-    vec_free(&f.v);
+    files_free(&f);
     return 0;
 }
