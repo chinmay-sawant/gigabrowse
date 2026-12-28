@@ -477,6 +477,7 @@ const Algo* ly_algo(const LBox* b);
 extern const Algo ly_block_algo, ly_table_algo;
 void ly_cell_shift(LBox* o, f32 dy);
 void ly_tables(Layout* l);
+void ly_table_forget(Layout* l);
 
 extern const Algo ly_flex_algo, ly_grid_algo;
 f32 ly_len_axis(Layout* l, LBox* c, bool x, Len v, const Space* sp, f32 content);
@@ -872,6 +873,7 @@ struct Layout {
     u32 shortcuts;
     u32 laid, asks;
     VEC(LBox*) order, oofs, sticky, tables;
+    void* measured_table;
     VEC(LBox*) grafts;
     u32 newborn;
     u32 stride;

@@ -115,6 +115,7 @@ void layout_free(Layout* L) {
     vec_free(&L->loose);
     ly_pages_free(L);
     vec_free(&L->turned);
+    ly_table_forget(L);
     arena_free(&L->tmp);
     arena_free(&L->font_mem);
     free(L);
@@ -236,10 +237,10 @@ static bool scrollbars_changed(Layout* L, int round) {
         u8 ox = b->wm ? b->ovf_y : b->ovf_x, oy = b->wm ? b->ovf_x : b->ovf_y;
         Rect p = box_padding_rect(&b->b), o = b->b.overflow;
         bool has_v = b->b.sb_w > 0, has_h = b->b.sb_h > 0;
-        bool v = oy == OVF_AUTO &&
-                 (ly_scrolls_up(b) ? o.y < p.y - 0.5f : o.y + o.h > p.y + p.h + 0.5f),
-             h = ox == OVF_AUTO &&
-                 (ly_scrolls_left(b) ? o.x < p.x - 0.5f : o.x + o.w > p.x + p.w + 0.5f);
+        bool v     = oy == OVF_AUTO &&
+                     (ly_scrolls_up(b) ? o.y < p.y - 0.5f : o.y + o.h > p.y + p.h + 0.5f),
+             h     = ox == OVF_AUTO &&
+                     (ly_scrolls_left(b) ? o.x < p.x - 0.5f : o.x + o.w > p.x + p.w + 0.5f);
         bool dirty = false;
         if (oy == OVF_AUTO && v != has_v && (v || round == 0) && !(b->ls->scrollbar_gutter & 1)) {
             b->b.sb_w = v ? 1 : 0;
@@ -364,6 +365,7 @@ bool layout_update(Layout* L) {
     if (!L->merged_live)
         L->merged_live = L->merged.n;
     L->in_update = false;
+    ly_table_forget(L);
     arena_free(&L->tmp);
     if (L->stopped)
         drop_boxes(L);

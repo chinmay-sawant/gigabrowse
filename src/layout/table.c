@@ -59,6 +59,8 @@ typedef struct Table {
     const Sect *head, *foot;
     f32 head_h, foot_h;
     VEC(f32) heads, feet;
+    u32 laid;
+    u8 update_no;
 } Table;
 
 /**
@@ -273,6 +275,19 @@ static void grid_close(Table* t) {
     free(t->v);
     free(t->h);
     arena_free(&t->a);
+}
+
+/**
+ * Drop the model and column widths that measuring a table left behind.
+ * @param L (Layout*)
+ * @return (void)
+ */
+void ly_table_forget(Layout* L) {
+    if (!L->measured_table)
+        return;
+    grid_close(L->measured_table);
+    free(L->measured_table);
+    L->measured_table = NULL;
 }
 
 /**
@@ -1022,7 +1037,11 @@ static MinMax table_minmax(Layout* L, LBox* b, f32 h) {
     b->plain_max = MAX(plain, m.min) + s;
     m.min += s;
     m.max += s;
-    grid_close(&t);
+    ly_table_forget(L);
+    t.laid                     = L->laid;
+    t.update_no                = L->update_no;
+    L->measured_table          = xmalloc(sizeof t);
+    *(Table*)L->measured_table = t;
     return m;
 }
 
@@ -2009,6 +2028,26 @@ static void place_cell(Table* t, Cell* c, f32 inner, bool sized) {
 }
 
 /**
+ * Set up a table with its column widths; those just measured are taken when nothing but the table
+ * has been laid out since.
+ * @param t (Table*)
+ * @param L (Layout*)
+ * @param b (LBox*)
+ * @return (void)
+ */
+static void columns_open(Table* t, Layout* L, LBox* b) {
+    const Table* k = L->measured_table;
+    if (k && k->b == b && k->laid + 1 == L->laid && k->update_no == L->update_no) {
+        *t = *k;
+        free(L->measured_table);
+        L->measured_table = NULL;
+        return;
+    }
+    grid_open(t, L, b);
+    column_sizes(t);
+}
+
+/**
  * Lay out the grid box of a table: columns, rows, cells and the boxes behind them.
  * @param L (Layout*)
  * @param b (LBox*)
@@ -2017,8 +2056,7 @@ static void place_cell(Table* t, Cell* c, f32 inner, bool sized) {
  */
 static void table_layout(Layout* L, LBox* b, Inner* in) {
     Table t;
-    grid_open(&t, L, b);
-    column_sizes(&t);
+    columns_open(&t, L, b);
     place_columns(&t, in->w);
     const f32 cx = ly_cx(b), cy = ly_cy(b), inner = MAX(0, in->w - 2 * t.sx);
     f32 def = in->h;
