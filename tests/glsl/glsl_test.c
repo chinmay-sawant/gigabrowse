@@ -267,19 +267,19 @@ static void test_damaged(void) {
         "for(",   "sampler2D ", "const ", "uniform ",  ".xyzw",    ",",      "?",
         "",       "",           "",       ":",         "++"};
     const f64 until = now_ms() + 30000;
-    srandom(7);
+    srand(7);
     int good = 0;
     for (int i = 0; i < ROUNDS && now_ms() < until; i++) {
-        const Case* c   = &cases[(size_t)random() % ARRAY_LEN(cases)];
+        const Case* c   = &cases[(size_t)rand() % ARRAY_LEN(cases)];
         const Str s     = str_c(c->source);
-        const size_t at = (size_t)random() % s.n, cut = (size_t)random() % (i % 2 ? 12 : 3);
-        const Str piece = str_c(pieces[(size_t)random() % ARRAY_LEN(pieces)]);
+        const size_t at = (size_t)rand() % s.n, cut = (size_t)rand() % (i % 2 ? 12 : 3);
+        const Str piece = str_c(pieces[(size_t)rand() % ARRAY_LEN(pieces)]);
         Buf b = {0}, log = {0};
         buf_puts(&b, str_sub(s, 0, at));
         buf_puts(&b, piece);
         buf_puts(&b, str_sub(s, MIN(at + cut, s.n), s.n));
-        if (random() % 4 == 0)
-            b.p[(size_t)random() % b.n] = (char)random();
+        if (rand() % 4 == 0)
+            b.p[(size_t)rand() % b.n] = (char)rand();
         GlslShader* shader = compile(buf_str(&b), c->fragment, true, &log);
         memset(b.p, '?', b.n);
         if (glsl_ok(shader)) {

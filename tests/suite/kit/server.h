@@ -36,5 +36,5 @@ void exchange_free(Exchange* x);
 void exchange_target(Exchange* x, Str target);
 
 void serve_h2(Line* l);
-void serve_socket(Line* l, const Exchange* x);
+void serve_web_socket(Line* l, const Exchange* x);
 #endif

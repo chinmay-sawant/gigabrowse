@@ -348,21 +348,21 @@ static void test_damaged(void) {
     const Str s     = str_c(everything);
     const f64 until = now_ms() + 30000;
     int good        = 0;
-    srandom(7);
+    srand(7);
     for (int i = 0; i < ROUNDS && now_ms() < until; i++) {
         Buf b = {0};
         buf_puts(&b, s);
-        for (int k = (int)(random() % 2); k >= 0; k--) {
-            const size_t at = (size_t)random() % b.n, cut = (size_t)random() % (i % 2 ? 12 : 3);
+        for (int k = (int)(rand() % 2); k >= 0; k--) {
+            const size_t at = (size_t)rand() % b.n, cut = (size_t)rand() % (i % 2 ? 12 : 3);
             Buf next = {0};
             buf_puts(&next, str_sub(buf_str(&b), 0, at));
-            buf_puts(&next, str_c(pieces[(size_t)random() % ARRAY_LEN(pieces)]));
+            buf_puts(&next, str_c(pieces[(size_t)rand() % ARRAY_LEN(pieces)]));
             buf_puts(&next, str_sub(buf_str(&b), MIN(at + cut, b.n), b.n));
             buf_free(&b);
             b = next;
         }
-        if (random() % 4 == 0)
-            b.p[(size_t)random() % b.n] = (char)random();
+        if (rand() % 4 == 0)
+            b.p[(size_t)rand() % b.n] = (char)rand();
         WgslModule* m = wgsl_parse(buf_str(&b), &caps);
         size_t n;
         const WgslEntry* e = wgsl_entries(m, &n);

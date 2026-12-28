@@ -111,6 +111,15 @@ static void sandboxed(void) {
     see("title=\"popup\"");
     expect("self.origin", "null");
     CHECK(process_of(1) == process_of(0));
+    serve("/csp2", "text/html\nContent-Security-Policy: sandbox allow-scripts allow-popups",
+          "<a href='/r?body=<title>led</title>'>led</a>");
+    go("~h~/csp2");
+    expect("self.origin", "null");
+    ask("hold cmd shift");
+    click("a");
+    ask("hold");
+    see("title=\"led\"");
+    expect("self.origin", "null");
 }
 
 /**

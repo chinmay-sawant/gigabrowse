@@ -95,7 +95,7 @@ static bool shake_hands(Line* l, const Exchange* x) {
  * @param x (const Exchange*)
  * @return (void)
  */
-void serve_socket(Line* l, const Exchange* x) {
+void serve_web_socket(Line* l, const Exchange* x) {
     if (!strcmp(x->path, "/ws/refuse")) {
         line_write(l, S("HTTP/1.1 403 No\r\nContent-Length: 0\r\n\r\n"));
         return;

@@ -4,8 +4,20 @@
 #define SITE "http://site.t.example:~port~"
 #define FAR "http://far.t.example:~port~"
 #define BIG 4800000
+#define UNKNOWN "The proxy of your system is not known"
 
 static int lines, made;
+
+/**
+ * Go to an address and check the title of what comes.
+ * @param url (const char*)
+ * @param title (const char*)
+ * @return (void)
+ */
+static void leads(const char* url, const char* title) {
+    go(url);
+    expect("document.title", title);
+}
 
 /**
  * Start the browser with the proxy named on the command line, and begin to count.
@@ -140,14 +152,12 @@ static void gone(void) {
         .option = text("--proxy-server=http://localhost:%s", strrchr(text("~closed~"), ':') + 1)});
     lines = server_lines();
     made  = proxy_made();
-    go(SITE "/r?body=no");
-    expect("document.title", "The proxy does not answer");
-    go(text("https://site.t.example:%s/s", strrchr(text("~s~"), ':') + 1));
-    expect("document.title", "The proxy does not answer");
+    leads(SITE "/r?body=no", "The proxy does not answer");
+    leads(text("https://site.t.example:%s/s", strrchr(text("~s~"), ':') + 1),
+          "The proxy does not answer");
     check_all_through(0);
     CHECK(server_lines() == lines);
-    go("~h~/r?body=<title>here</title>");
-    expect("document.title", "here");
+    leads("~h~/r?body=<title>here</title>", "here");
 }
 
 /**
@@ -172,18 +182,15 @@ static void chosen(void) {
            "true");
     lines = server_lines();
     made  = proxy_made();
-    go(SITE "/r?body=<title>one</title>");
-    expect("document.title", "one");
+    leads(SITE "/r?body=<title>one</title>", "one");
     command(CMD_NEW_PRIVATE);
     see("private\n");
-    go(FAR "/r?body=<title>two</title>");
-    expect("document.title", "two");
+    leads(FAR "/r?body=<title>two</title>", "two");
     check_all_through(2);
     command(CMD_CLOSE_WINDOW);
     browser_quit();
     browser_start((Start){0});
-    go(SITE "/r?body=<title>three</title>");
-    expect("document.title", "three");
+    leads(SITE "/r?body=<title>three</title>", "three");
     check_all_through(3);
     spoil();
 }
@@ -201,14 +208,16 @@ static void login(void) {
     ask("field me");
     ask("field wrong");
     answer("login", "Your connections go through this proxy", "Log In");
+    see("It did not take the last ones");
     ask("field me");
     ask("field a b:c");
     answer("login", "It did not take the last ones", "Log In");
     expect("document.title", "in");
     answer("confirm", "It is kept with your other passwords", "OK");
     check_all_through(1);
-    go(text("https://site.t.example:%s/r?body=<title>safe</title>", strrchr(text("~s~"), ':') + 1));
-    expect("document.title", "safe");
+    leads(
+        text("https://site.t.example:%s/r?body=<title>safe</title>", strrchr(text("~s~"), ':') + 1),
+        "safe");
     check_all_through(2);
     proxy_does(PROXY_CARRIES);
     spoil();
@@ -235,13 +244,140 @@ static void login_not(void) {
 static void login_env(void) {
     behind("socks5", "BROWSER_PROXY_LOGIN=me:a b:c");
     proxy_does(PROXY_WANTS_NAME);
-    go(FAR "/r?body=<title>by itself</title>");
-    expect("document.title", "by itself");
+    leads(FAR "/r?body=<title>by itself</title>", "by itself");
     check_all_through(1);
     proxy_does(PROXY_CARRIES);
 }
 
+/**
+ * Start the browser on a system that has a proxy, and begin to count.
+ * @param proxy (const char*) the address of its script, or "unknown"
+ * @return (void)
+ */
+static void on_system(const char* proxy) {
+    proxy_does(PROXY_CARRIES);
+    browser_quit();
+    browser_start((Start){.env = text("BROWSER_SYSTEM_PROXY=%s", proxy)});
+    lines = server_lines();
+    made  = proxy_made();
+}
+
+/**
+ * A proxy that is not known stops everything, and the page leads to where one can be named.
+ * @return (void)
+ */
+static void unknown(void) {
+    on_system("unknown");
+    leads(SITE "/r?body=no", UNKNOWN);
+    leads(text("https://site.t.example:%s/s", strrchr(text("~s~"), ':') + 1), UNKNOWN);
+    leads("~h~/r?body=<title>here</title>", "here");
+    lines = server_lines();
+    go(SITE "/r?body=no");
+    click("a[href='about:settings#proxy']");
+    expect("document.title", "Settings");
+    expect("document.body.innerText.includes('so it connects to no site')", "true");
+    CHECK(server_lines() == lines);
+    made = proxy_made();
+    js("document.querySelector('#proxy + .set a:last-child').click()");
+    js(text("(f => { f.value = 'http://127.0.0.1:%d'; f.form.requestSubmit() })"
+            "(document.querySelector('[name=proxyurl]'))",
+            proxy_port()));
+    expect("document.body.innerText.includes('Everything that the browser loads goes through')",
+           "true");
+    leads(SITE "/r?body=<title>through</title>", "through");
+    check_all_through(1);
+    spoil();
+}
+
+/**
+ * The button to go without one counts for all windows and after a restart, and only the user has
+ * it.
+ * @return (void)
+ */
+static void unknown_without(void) {
+    on_system("unknown");
+    go("~h~/r?body=<title>page</title><a id=a href='about:trouble?direct'>x</a>");
+    js("document.querySelector('#a').click()");
+    leads("http://nobody.invalid/", UNKNOWN);
+    click("a[href='about:trouble?direct']");
+    expect("document.title", "Server not found");
+    command(CMD_NEW_PRIVATE);
+    see("private\n");
+    leads("http://nobody.invalid/", "Server not found");
+    command(CMD_CLOSE_WINDOW);
+    browser_quit();
+    browser_start((Start){.env = "BROWSER_SYSTEM_PROXY=unknown"});
+    leads("http://nobody.invalid/", "Server not found");
+    go("about:settings#proxy");
+    expect("document.body.innerText.includes('whatever your system says')", "true");
+    spoil();
+}
+
+/**
+ * A private window is stopped as well, and its button works.
+ * @return (void)
+ */
+static void unknown_private(void) {
+    on_system("unknown");
+    command(CMD_NEW_PRIVATE);
+    see("private\n");
+    leads(SITE "/r?body=no", UNKNOWN);
+    CHECK(server_lines() == lines);
+    expect("document.querySelectorAll('a[href^=\"about:settings\"]').length", "0");
+    leads("http://nobody.invalid/", UNKNOWN);
+    click("a[href='about:trouble?direct']");
+    expect("document.title", "Server not found");
+    spoil();
+}
+
+/**
+ * A script says for each site what it goes through, in private windows too, and the settings tell
+ * of it.
+ * @return (void)
+ */
+static void by_script(void) {
+    serve("/pac", "application/x-ns-proxy-autoconfig",
+          text("function FindProxyForURL(url, host) {"
+               "if (dnsDomainIs(host, '.t.example')) return 'PROXY 127.0.0.1:1; PROXY "
+               "127.0.0.1:%d';"
+               "if (host == 'loop.example') for (;;) ;"
+               "return host == 'nobody.invalid' ? 'DIRECT' : 'HTTPS 127.0.0.1:1; DIRECT' }",
+               proxy_port()));
+    on_system("~h~/pac");
+    leads(SITE "/r?body=<title>one</title>", "one");
+    CHECK(proxy_made() > made && has(proxy_asked_for(), "site.t.example:"));
+    leads("http://nobody.invalid/", "Server not found");
+    leads("http://odd.example/", UNKNOWN);
+    leads("http://loop.example/", UNKNOWN);
+    command(CMD_NEW_PRIVATE);
+    see("private\n");
+    made = proxy_made();
+    leads(FAR "/r?body=<title>two</title>", "two");
+    CHECK(proxy_made() > made);
+    command(CMD_CLOSE_WINDOW);
+    go("about:settings#proxy");
+    expect("document.body.innerText.includes('asks it for each site')", "true");
+    spoil();
+}
+
+/**
+ * A script that is not there stops everything.
+ * @return (void)
+ */
+static void no_script(void) {
+    on_system("~h~/r?status=404");
+    leads(SITE "/r?body=no", UNKNOWN);
+    go("about:settings#proxy");
+    expect("document.body.innerText.includes('so it connects to no site')", "true");
+    spoil();
+}
+
 static const Case cases[] = {
+    RUN("a script names it", by_script),
+    RUN("a script that is not there", no_script),
+    RUN("a proxy that is not known", unknown),
+    RUN("no proxy although one is wanted", unknown_without),
+    RUN("one that is not known, private", unknown_private),
     RUN("everything by http", by_http),
     RUN("everything by socks", by_socks),
     RUN("https and http/2", encrypted),

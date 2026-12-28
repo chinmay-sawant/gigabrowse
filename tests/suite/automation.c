@@ -14,17 +14,25 @@ static void begin(const char* env) {
 }
 
 /**
+ * Make a context.
+ * @param asks (const char*) JSON of what it is to be like
+ * @return (const char*) its id
+ */
+static const char* context(const char* asks) {
+    return tool_text(tool_ask("", "Target.createBrowserContext", "%s", asks), "browserContextId");
+}
+
+/**
  * Open a tab as tools do and attach to it.
- * @param context (const char*) or ""
+ * @param in (const char*) a context or ""
  * @return (const char*) the session
  */
-static const char* tab(const char* context) {
-    const char* target =
-        tool_text(tool_ask("", "Target.createTarget",
-                           *context ? "{'url':'about:blank','browserContextId':'%s'}"
-                                    : "{'url':'about:blank'%s}",
-                           context),
-                  "targetId");
+static const char* tab(const char* in) {
+    const char* target = tool_text(
+        tool_ask("", "Target.createTarget",
+                 *in ? "{'url':'about:blank','browserContextId':'%s'}" : "{'url':'about:blank'%s}",
+                 in),
+        "targetId");
     return tool_text(
         tool_ask("", "Target.attachToTarget", "{'targetId':'%s','flatten':true}", target),
         "sessionId");
@@ -122,12 +130,7 @@ static void input(void) {
 static void contexts(void) {
     begin(NULL);
     serve("/c", "text/html", "<title>quokka</title>");
-    const char *a = tool_text(
-                   tool_ask("", "Target.createBrowserContext", "{'disposeOnDetach':true}"),
-                   "browserContextId"),
-               *b = tool_text(
-                   tool_ask("", "Target.createBrowserContext", "{'disposeOnDetach':true}"),
-                   "browserContextId");
+    const char *a = context("{'disposeOnDetach':true}"), *b = context("{'disposeOnDetach':true}");
     const char *in_a = tab(a), *in_b = tab(b), *usual = tab("");
     visit(in_a, "~a~/c");
     visit(in_b, "~a~/c");
@@ -163,6 +166,65 @@ static void contexts(void) {
 }
 
 /**
+ * The way back leads to each place that a script adds, and a drag of a tool enters an element once.
+ * @return (void)
+ */
+static void journeys(void) {
+    begin(NULL);
+    serve("/j", "text/html",
+          "<title>j</title><div id=a draggable=true style=height:50px>a</div><div id=b "
+          "style=height:50px>b</div><script>log = []; a.ondragstart = e => "
+          "e.dataTransfer.setData('text', 'x'); b.ondragenter = b.ondragover = b.ondrop = e => { "
+          "e.preventDefault(); log.push(e.type.slice(4)) }</script>");
+    const char* s = tab(context("{}"));
+    visit(s, "~a~/j");
+    value(s, "history.pushState(1, 0, 1), history.pushState(2, 0, 2), location.pathname", "\"/2\"");
+    CHECK(has(tool_ask(s, "Page.getNavigationHistory", "{}"), "/1\""));
+    value(s, "new Promise(r => { onpopstate = () => r(location.pathname); history.back() })",
+          "\"/1\"");
+    tool_ask(s, "Input.setInterceptDrags", "{'enabled':true}");
+    tool_ask(s, "Input.dispatchMouseEvent", "{'type':'mouseMoved','x':20,'y':20}");
+    tool_ask(s, "Input.dispatchMouseEvent",
+             "{'type':'mousePressed','x':20,'y':20,'button':'left','clickCount':1}");
+    tool_ask(s, "Input.dispatchMouseEvent",
+             "{'type':'mouseMoved','x':20,'y':80,'button':'left','buttons':1}");
+    const char* const steps[] = {"dragEnter", "dragOver", "drop"};
+    for (size_t i = 0; i < ARRAY_LEN(steps); i++)
+        tool_ask(s, "Input.dispatchDragEvent",
+                 "{'type':'%s','x':20,'y':80,'data':{'items':[],'dragOperationsMask':1}}",
+                 steps[i]);
+    value(s, "log.join()", "\"enter,over,over,\"");
+    tool_leave();
+    browser_quit();
+}
+
+/**
+ * Only the requests of a context that names a proxy go through it.
+ * @return (void)
+ */
+static void through_proxy(void) {
+    begin(NULL);
+    proxy_does(PROXY_CARRIES);
+    serve("/p", "text/html", "<title>p</title>");
+    const char* one = tab(context(text("{'proxyServer':'localhost:%d',"
+                                       "'proxyBypassList':'<-loopback>'}",
+                                       proxy_port())));
+    const int made  = proxy_made();
+    visit(one, "http://site.t.example:~port~/p");
+    value(one, "document.title", "\"p\"");
+    CHECK(proxy_made() > made && has(proxy_asked_for(), "site.t.example:"));
+    const char* two = tab(context("{}"));
+    CHECK(has(tool_ask(two, "Page.navigate", "{'url':'http://site.t.example:~port~/p'}"),
+              "errorText"));
+    CHECK(has(tool_ask("", "Target.createBrowserContext", "{'proxyServer':'ftp://x'}"), "error"));
+    CHECK(has(tool_ask("", "Target.createBrowserContext",
+                       "{'proxyServer':'localhost:1','proxyBypassList':'10.0.0.0/8'}"),
+              "error"));
+    tool_leave();
+    browser_quit();
+}
+
+/**
  * A context that asks for it takes any certificate of a server on this computer; no other context
  * does, and the usual one cannot ask.
  * @return (void)
@@ -170,10 +232,8 @@ static void contexts(void) {
 static void certificates(void) {
     begin(NULL);
     const char* usual = tab("");
-    const char* one =
-        tab(tool_text(tool_ask("", "Target.createBrowserContext", "{}"), "browserContextId"));
-    const char* two =
-        tab(tool_text(tool_ask("", "Target.createBrowserContext", "{}"), "browserContextId"));
+    const char* one   = tab(context("{}"));
+    const char* two   = tab(context("{}"));
     CHECK(has(tool_ask(usual, "Security.setIgnoreCertificateErrors", "{'ignore':true}"), "error"));
     CHECK(has(tool_ask(one, "Page.navigate", "{'url':'~self~/x'}"), "ERR_CERT_"));
     CHECK(!has(tool_ask(one, "Security.setIgnoreCertificateErrors", "{'ignore':true}"), "error"));
@@ -182,11 +242,66 @@ static void certificates(void) {
     CHECK(has(tool_ask(usual, "Page.navigate", "{'url':'~self~/x'}"), "ERR_CERT_"));
     CHECK(!has(tool_ask(one, "Security.setIgnoreCertificateErrors", "{'ignore':false}"), "error"));
     CHECK(has(tool_ask(one, "Page.navigate", "{'url':'~self~/y'}"), "ERR_CERT_"));
+    CHECK(!has(tool_ask("", "Security.setIgnoreCertificateErrors", "{'ignore':true}"), "error"));
+    const char* three = tab(context("{}"));
+    CHECK(!has(tool_ask(three, "Page.navigate", "{'url':'~self~/x'}"), "errorText"));
+    CHECK(has(tool_ask(two, "Page.navigate", "{'url':'~self~/z'}"), "ERR_CERT_"));
+    CHECK(has(tool_ask(usual, "Page.navigate", "{'url':'~self~/z'}"), "ERR_CERT_"));
     tool_leave();
     browser_quit();
 }
 
-static const Case cases[] = {RUN("pages in renderers", sealed), RUN("mouse and keys", input),
-                             RUN("contexts", contexts), RUN("certificates", certificates)};
+/**
+ * Have a tab load a page by the proxy, up to where that asks who it is.
+ * @param s (const char*)
+ * @return (int) the number of the message
+ */
+static int ask_proxy(const char* s) {
+    tool_ask(s, "Fetch.enable", "{'handleAuthRequests':true}");
+    tool_forget();
+    const int sent = tool_send(s, "Page.navigate", "{'url':'http://site.t.example:~port~/p'}");
+    tool_ask(s, "Fetch.continueRequest", "{'requestId':'%s'}",
+             tool_text(tool_heard("Fetch.requestPaused"), "requestId"));
+    return sent;
+}
+
+/**
+ * A tool tells the proxy of a context who it is, and without a login the page fails.
+ * @return (void)
+ */
+static void proxy_login(void) {
+    begin(NULL);
+    proxy_does(PROXY_WANTS_NAME);
+    serve("/p", "text/html", "<title>p</title>");
+    const char* one = tab(context(text("{'proxyServer':'localhost:%d'}", proxy_port())));
+    const int made  = proxy_made();
+    int sent        = ask_proxy(one);
+    for (int i = 0; i < 2; i++) {
+        const char* asks = tool_heard("Fetch.authRequired");
+        CHECK(has(asks, "\"Proxy\"") && proxy_made() == made);
+        tool_forget();
+        tool_ask(one, "Fetch.continueWithAuth",
+                 "{'requestId':'%s','authChallengeResponse':{'response':'ProvideCredentials',"
+                 "'username':'me','password':'%s'}}",
+                 tool_text(asks, "requestId"), i ? "a b:c" : "wrong");
+    }
+    CHECK(!has(tool_answer(sent), "errorText"));
+    value(one, "document.title", "\"p\"");
+    CHECK(proxy_made() > made);
+    const char* two = tab(context(text("{'proxyServer':'localhost:%d'}", proxy_port())));
+    sent            = ask_proxy(two);
+    tool_ask(two, "Fetch.continueWithAuth",
+             "{'requestId':'%s','authChallengeResponse':{'response':'CancelAuth'}}",
+             tool_text(tool_heard("Fetch.authRequired"), "requestId"));
+    CHECK(has(tool_answer(sent), "ERR_PROXY_CONNECTION_FAILED"));
+    tool_leave();
+    proxy_does(PROXY_CARRIES);
+    browser_quit();
+}
+
+static const Case cases[] = {RUN("pages in renderers", sealed),   RUN("mouse and keys", input),
+                             RUN("contexts", contexts),           RUN("certificates", certificates),
+                             RUN("journeys", journeys),           RUN("a proxy", through_proxy),
+                             RUN("login of a proxy", proxy_login)};
 
 SUITE_MAIN("automation", cases)

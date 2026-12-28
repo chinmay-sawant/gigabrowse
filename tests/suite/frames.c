@@ -42,6 +42,19 @@ static int frames_of(int tab, long* out, int max) {
 }
 
 /**
+ * Wait until the first tab has so many frames in processes.
+ * @param out (long*) room for one more
+ * @param n (int)
+ * @return (void)
+ */
+static void await_frames(long* out, int n) {
+    for (int i = 0; frames_of(0, out, n + 1) != n; i++) {
+        CHECK(i < 400);
+        rest(50);
+    }
+}
+
+/**
  * Have a frame of the page run code, and wait until that gives what it should.
  * @param frame (const char*) the expression for its window
  * @param code (const char*)
@@ -356,6 +369,146 @@ static void shared(void) {
 }
 
 /**
+ * A window that a frame opens is in the process of its site, and the two still reach each other.
+ * @return (void)
+ */
+static void opened(void) {
+    long p[4];
+    page("/two", "<title>two</title>two" OBEYS);
+    page("/one", "<title>one</title>one" OBEYS
+                 "<script>opener.postMessage('here ' + (opener.closed || opener.length), '*')"
+                 "</script>");
+    framed("<body onclick=\"w = window.open('~s~/one'); onmessage = async e => { let r; if "
+           "(e.source === w) { heard = e.data + e.origin.slice(0, 5); return } try { r = await "
+           "eval(e.data) } catch (x) { r = x.name } parent.postMessage('' + r, '*') }\">",
+           "");
+    click("#f");
+    see("title=\"one\"");
+    CHECK(process_of(1));
+    command(CMD_PREV_TAB);
+    see("tab 0*");
+    CHECK(frames_of(0, p, 4) == 1);
+    CHECK(process_of(1) != p[0]);
+    CHECK(process_of(1) != process_of(0));
+    in_frame("f.contentWindow", "heard", "here 0https");
+    in_frame("f.contentWindow", "w.document", "SecurityError");
+    in_frame("f.contentWindow", "w.closed", "false");
+    in_frame("f.contentWindow",
+             "new Promise(y => { const old = onmessage; onmessage = e => { onmessage = old; "
+             "y(e.data + (e.source === w)) }; w.postMessage('1 + 1', '~s~') })",
+             "2true");
+    in_frame("f.contentWindow",
+             "new Promise(y => { const old = onmessage, m = new MessageChannel(); onmessage = e "
+             "=> { onmessage = old; y(e.data + '') }; w.postMessage('navigator.userActivation && "
+             "opener !== null', '*', [m.port1]) })",
+             "true");
+    in_frame("f.contentWindow", "w.location = '~h~/two', 1", "1");
+    see("title=\"two\"");
+    see("tab 0*");
+    CHECK(process_of(1) != p[0] && process_of(1) != process_of(0));
+    in_frame("f.contentWindow",
+             "new Promise(y => { const old = onmessage; onmessage = e => { onmessage = old; "
+             "y(e.data + (e.source === w)) }; w.postMessage('location.protocol', '*') })",
+             "http:true");
+    in_frame("f.contentWindow", "w.location = '~b~/two', 1", "1");
+    in_frame("f.contentWindow", "w.document.title + (w.opener === window)", "twotrue");
+    CHECK(process_of(1) == p[0]);
+    in_frame("f.contentWindow", "w.location = '~s~/two', 1", "1");
+    in_frame("f.contentWindow", "try { w.document } catch (e) { e.name }", "SecurityError");
+    in_frame("f.contentWindow", "w.closed", "false");
+    in_frame("f.contentWindow", "w.close(), w.closed", "true");
+    for (int i = 0; has(ask("state"), "\n  tab 1"); i++) {
+        CHECK(i < 100);
+        rest(50);
+    }
+}
+
+/**
+ * A window of another site may send the page that has opened it elsewhere, but not close it.
+ * @return (void)
+ */
+static void openers(void) {
+    apart();
+    page("/pop", "<title>pop</title><body onclick='opener.location = `~h~/next`'>pop" OBEYS);
+    page("/next", "<title>next</title>next");
+    page("/top", "<title>top</title><button id=b onclick=\"w = window.open('~b~/pop', "
+                 "'named')\">b</button><button id=c onclick=\"v = window.open('~b~/pop', "
+                 "'_blank', 'noopener')\">c</button>");
+    go("~a~/top");
+    click("#b");
+    see("title=\"pop\"");
+    CHECK(process_of(1) != process_of(0));
+    expect("name + (opener !== null) + opener.closed + opener.length", "namedtruefalse0");
+    expect("try { opener.document } catch (e) { e.name }", "SecurityError");
+    expect("opener.close(), opener.closed", "false");
+    rest(200);
+    see("title=\"top\"");
+    js("location = '~s~/pop'");
+    expect("location.protocol + (opener !== null) + name", "https:truenamed");
+    CHECK(process_of(1) != process_of(0));
+    command(CMD_PREV_TAB);
+    see("tab 0*");
+    expect("w.closed", "false");
+    js("v = window.open('~b~/pop?2', 'named')");
+    expect("v === w", "true");
+    see("/pop?2\"");
+    command(CMD_NEXT_TAB);
+    see("tab 1*");
+    expect("location.search", "?2");
+    click("body");
+    see("title=\"next\"");
+    expect("opener === null || opener.closed", "true");
+    command(CMD_CLOSE_TAB);
+    go("~a~/top");
+    click("#c");
+    see("title=\"pop\"");
+    expect("opener", "null");
+    command(CMD_CLOSE_TAB);
+    click("#b");
+    see("title=\"pop\"");
+    go("~s~/pop");
+    expect("location.protocol + opener", "https:null");
+    command(CMD_PREV_TAB);
+    see("tab 0*");
+    expect("w.closed", "true");
+}
+
+/**
+ * No two sites in frames share a process, and a page with too many has the last ones refused.
+ * @return (void)
+ */
+static void strangers(void) {
+    enum { SITES = 30, MOST = 64 };
+
+    long p[100];
+    apart();
+    page("/ad", "ad" OBEYS);
+    page("/top", "<script>const n = +location.search.slice(1); for (let i = 0; i < n; i++) "
+                 "document.write(`<iframe src='${'~a~'.replace('//a.', '//s' + i + "
+                 "'.')}/ad'></iframe>`)</script>");
+    go(text("~h~/top?%d", SITES));
+    await_frames(p, SITES);
+    for (int i = 0; i < SITES; i++) {
+        CHECK(p[i] && p[i] != process_of(0));
+        for (int k = 0; k < i; k++)
+            CHECK(p[i] != p[k]);
+    }
+    in_frame(text("frames[%d]", SITES - 1), "document.body.innerText", "ad");
+    go(text("~h~/top?%d", MOST + 6));
+    await_frames(p, MOST);
+    rest(500);
+    CHECK(frames_of(0, p, 100) == MOST);
+    for (int i = 0; i < MOST; i++)
+        for (int k = 0; k < i; k++)
+            CHECK(p[i] != p[k]);
+    in_frame("frames[0]", "document.body.innerText", "ad");
+    expect(text("length + '' + (() => { try { return frames[%d].document } catch (e) { return "
+                "e.name } })()",
+                MOST + 5),
+           text("%dSecurityError", MOST + 6));
+}
+
+/**
  * A frame whose process ends shows that, the page and other frames go on, and nothing of the
  * frame comes into the process of the page.
  * @return (void)
@@ -366,10 +519,7 @@ static void ends(void) {
     CHECK(frames_of(0, p, 4) == 2);
     one = process_of(0);
     CHECK(p[0] > 1 && !kill((pid_t)p[0], SIGKILL));
-    for (int i = 0; frames_of(0, p, 4) != 1; i++) {
-        CHECK(i < 100);
-        rest(50);
-    }
+    await_frames(p, 1);
     CHECK(process_of(0) == one);
     click("#b");
     expect("n", "1");
@@ -396,10 +546,7 @@ static void policy(void) {
     js("f.src = '~b~/r?status=302&h=Location:~b~/in'");
     in_frame("f.contentWindow", "document.body.innerText", "in");
     js("f.contentWindow.postMessage(\"location = '~s~/in'\", '*')");
-    for (int i = 0; frames_of(0, p, 4); i++) {
-        CHECK(i < 100);
-        rest(50);
-    }
+    await_frames(p, 0);
 }
 
 /**
@@ -628,6 +775,9 @@ static const Case cases[] = {
     RUN("a frame sends the tab elsewhere", sends_tab),
     RUN("a site around another one and itself", in_turn),
     RUN("many frames share few processes", shared),
+    RUN("a window that a frame opens", opened),
+    RUN("who has opened a window", openers),
+    RUN("frames of many sites share no process", strangers),
     RUN("a frame whose process ends", ends),
     RUN("headers, sandbox and allow", limits),
     RUN("files to be saved", saves),

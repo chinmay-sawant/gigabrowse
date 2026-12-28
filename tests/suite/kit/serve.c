@@ -481,7 +481,7 @@ static void serve_h1(Line* l) {
         on         = read_request(l, &carry, &x);
         if (on && !strncmp(x.path, "/ws/", 4)) {
             note(&x);
-            serve_socket(l, &x);
+            serve_web_socket(l, &x);
             on = false;
         } else if (on) {
             exchange_answer(&x);
