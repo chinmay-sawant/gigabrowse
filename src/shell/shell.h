@@ -1049,6 +1049,7 @@ struct Win {
     Focus focus;
     Omnibox omni;
     int searching;
+    bool key_ours, key_ext;
     bool find_open;
     TextField find;
     int find_n, find_i;
@@ -2082,6 +2083,7 @@ void pads_changed(void);
 void pads_script(int i, bool there, u32 pressed, f32 x, f32 y);
 u32 plat_pads(PadState* out);
 bool win_key_taken(Win* w);
+bool win_shortcut(Win* w, const KeyInfo* k, int cmd, bool* runs);
 bool win_key(Win* w, const KeyInfo* k, bool down);
 void win_insert_text(Win* w, Str s);
 void win_mark_text(Win* w, Str s, u32 sel_a, u32 sel_b);

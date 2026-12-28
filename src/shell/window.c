@@ -1,4 +1,5 @@
 #include "keep_ui.h"
+#include "keydown.h"
 #include "agents.h"
 #include "pick.h"
 #include "same.h"
@@ -2333,7 +2334,8 @@ bool win_drag_cancel(Win* w) {
  */
 static bool card_key(Win* w, const KeyInfo* k, bool dn) {
     return dev_overlay_key(w, k, dn) || inspect_key(w, k, dn) || picture_key(w, k, dn) ||
-           login_key(w, k, dn) || boost_key(w, k, dn) || (dn && ext_key(w, k));
+           login_key(w, k, dn) || boost_key(w, k, dn) ||
+           (dn && !w->key_ours && (w->key_ext = ext_key(w, k)));
 }
 
 /**
@@ -2403,6 +2405,29 @@ bool win_key(Win* w, const KeyInfo* k, bool dn) {
             fill_look(w, true);
     }
     return false;
+}
+
+/**
+ * Give a key that has gone down and may be a shortcut of the browser to the window, and tell
+ * whether the command of the browser still is to run: not when an extension or the page has the
+ * key, but for the ways out of a page, which are never given to extensions.
+ * @param w (Win*)
+ * @param k (const KeyInfo*)
+ * @param cmd (int) 0 when the browser has none for the key
+ * @param runs (bool*) the command is to run
+ * @return (bool) true when the key has done its work and means nothing more
+ */
+bool win_shortcut(Win* w, const KeyInfo* k, int cmd, bool* runs) {
+    const bool ours = cmd && keys_reserved(cmd);
+    w->key_ours     = ours;
+    w->key_ext      = false;
+    const bool took = win_key(w, k, true);
+    *runs           = false;
+    if (!win_alive(w))
+        return took;
+    w->key_ours = false;
+    *runs       = cmd && (ours || (!w->key_ext && (took || !win_key_taken(w))));
+    return took;
 }
 
 /**

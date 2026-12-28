@@ -361,6 +361,10 @@ static void test_button(Ext* e) {
     const KeyInfo k = {.key = S("K"), .code = S("KeyK"), .alt = true, .shift = true};
     CHECK(ext_key(w, &k));
     KEPT(e, "command", "\"go\"");
+    bool runs;
+    CHECK(win_shortcut(w, &k, CMD_LOCATION, &runs) && !runs);
+    win_shortcut(w, &k, CMD_NEW_TAB, &runs);
+    CHECK(runs && !w->key_ext);
     const KeyInfo other = {.key = S("K"), .code = S("KeyK"), .alt = true};
     CHECK(!ext_key(w, &other));
 }

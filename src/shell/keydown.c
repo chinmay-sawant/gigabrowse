@@ -523,13 +523,14 @@ void keys_down(Win* w, const KeyIn* k) {
     const Str name  = key_name(k, store);
     const int cmd   = shortcut_of(w, name, m);
     const KeyInfo i = keys_info(k);
-    const bool took = win_key(w, &i, true);
+    bool runs;
+    const bool took = win_shortcut(w, &i, cmd, &runs);
     if (!win_alive(w) || (took && !(cmd && m & HELD)))
         return;
     if (cmd && k->repeat && !keys_repeat(cmd))
         return;
     if (cmd) {
-        if (took || keys_reserved(cmd) || !win_key_taken(w))
+        if (runs)
             win_command(w, cmd);
         return;
     }

@@ -1516,8 +1516,9 @@ static bool shortcut(id self, id ev) {
     if (k.mods & KEY_META) {
         KeyIn in     = key_in(ev, true);
         KeyInfo info = keys_info(&in);
-        if (!win_key(p->w, &info, true) && pw_of(self) && !keys_reserved(cmd) &&
-            win_key_taken(p->w)) {
+        bool runs;
+        win_shortcut(p->w, &info, cmd, &runs);
+        if (!runs) {
             plat_wake();
             return true;
         }
