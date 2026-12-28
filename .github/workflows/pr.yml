@@ -1,0 +1,35 @@
+name: pr
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: rules
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the pull request
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PR_OWNER: ${{ github.event.pull_request.author_association == 'OWNER' && '1' || '0' }}
+        run: |
+          git show "$BASE:tools/prcheck.c" > "$RUNNER_TEMP/prcheck.c"
+          cc -std=c17 -O1 -o "$RUNNER_TEMP/prcheck" "$RUNNER_TEMP/prcheck.c"
+          "$RUNNER_TEMP/prcheck" "$BASE" "$HEAD"
