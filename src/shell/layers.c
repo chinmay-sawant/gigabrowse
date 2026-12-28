@@ -327,9 +327,9 @@ static void refresh(Win* w, Layers* k, LayerId l, u32 dirty, Rect* damage) {
  * @return (void)
  */
 static void sort_pages(Win* w, Layers* k) {
-    for (int l = L_PAGE5; l <= L_PAGE; l++) {
+    for (int l = L_PAGE6; l <= L_PAGE; l++) {
         const Tab* t = win_shown(w, (LayerId)l);
-        for (int o = L_PAGE5; t && k->tab[l] != t->id && o <= L_PAGE; o++) {
+        for (int o = L_PAGE6; t && k->tab[l] != t->id && o <= L_PAGE; o++) {
             if (!k->s[o] || k->tab[o] != t->id)
                 continue;
             Surface* const s    = k->s[o];

@@ -94,6 +94,8 @@ static void insert_remove(void) {
     CHECK(is(&p, "r(0.5000c(0.5000 0.5000) 0.5000c(0.5000 0.5000))"));
     split_turn(&p);
     CHECK(is(&p, "c(0.5000r(0.5000 0.5000) 0.5000r(0.5000 0.5000))"));
+    p = split_plan(PANE_MAX);
+    CHECK(p.panes == 5 && p.lines == 3);
 }
 
 /**
@@ -159,7 +161,7 @@ static void damaged(void) {
         "x(.5 .5)",
         "r(.5 .5r(.5 .5))",
         "r(.5 .5c(.5))",
-        "r(.2 .2 .2 .2 .2)",
+        "r(.2 .2 .2 .2 .1 .1)",
         "r(.5c(.5r(.5c(.5r(.5 .5) .5) .5) .5) .5)",
     };
     SplitPlan p = split_plan(2);

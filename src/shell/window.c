@@ -2963,7 +2963,7 @@ static void drag_tab(Win* w, f32 x, f32 y) {
     Tab *t = split_head(w->drag.tab), *from = w->drag.from;
     w->drag.tab = t;
     bool out    = side ? x > g->area.x : y > g->area.y;
-    if (from && from != t && !t->split && tabs_find(w, from) >= 0) {
+    if (from && from != t && !(t->split && from->split == t->split) && tabs_find(w, from) >= 0) {
         if (win_base(w) != (out ? from : t))
             win_select(w, tabs_find(w, out ? from : t));
         if (tabs_find(w, t) < 0)
@@ -4911,7 +4911,7 @@ static bool drag_pages(Win* w, f32 x, f32 y, int phase, const Str* paths, int n,
     HitId h   = chrome_hit(w, x, y);
     Tab* over = phase == 1 ? NULL : tab_under(w, h);
     bool took = false;
-    for (int l = L_PAGE; l >= L_PAGE5 && !app.in_page && !w->closing; l--) {
+    for (int l = L_PAGE; l >= L_PAGE6 && !app.in_page && !w->closing; l--) {
         Tab* t = win_shown(w, (LayerId)l);
         if (!t || !t->page)
             continue;
@@ -6078,7 +6078,7 @@ static bool unfit(Win* w, LayerId l) {
     return t->pw != pw || t->ph != ph || t->pdpr != dpr;
 }
 
-static const LayerId page_layers[] = {L_PAGE, L_PAGE2, L_PAGE3, L_PAGE4, L_PAGE5};
+static const LayerId page_layers[] = {L_PAGE, L_PAGE2, L_PAGE3, L_PAGE4, L_PAGE5, L_PAGE6};
 
 /**
  * Tell whether a window shows a spinner.
@@ -6233,7 +6233,7 @@ void win_frame(Win* w, f64 now) {
     }
     if (w->dirty & DIRTY(L_CHROME))
         w->dirty |= (w->sw.shown ? DIRTY(L_POPUP) : 0) | (w->sw.preview ? DIRTY(L_TIP) : 0) |
-                    (w->g.panes.npanes ? DIRTY(L_BAR4 + 1) - DIRTY(L_BAR1) : 0);
+                    (w->g.panes.npanes ? DIRTY(L_BAR_LAST + 1) - DIRTY(L_BAR1) : 0);
 }
 
 /**

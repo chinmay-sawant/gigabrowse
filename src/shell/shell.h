@@ -848,7 +848,8 @@ typedef VEC(HitId) HitIds;
 
 typedef enum {
     L_BAR1,
-    L_BAR4 = L_BAR1 + PANE_MAX - 1,
+    L_BAR_LAST = L_BAR1 + PANE_MAX - 1,
+    L_PAGE6,
     L_PAGE5,
     L_PAGE4,
     L_PAGE3,
@@ -1624,7 +1625,7 @@ void win_command(Win* w, int cmd);
 bool win_command_enabled(Win* w, int cmd, bool* checked);
 void win_dirty(Win* w, u32 layers);
 #define DIRTY(l) (1u << (l))
-#define DIRTY_PAGES (((1u << (L_PAGE + 1)) - (1u << L_PAGE5)) & ~DIRTY(L_PEEK))
+#define DIRTY_PAGES (((1u << (L_PAGE + 1)) - (1u << L_PAGE6)) & ~DIRTY(L_PEEK))
 #define DIRTY_UI (((1u << L__N) - 1) & ~DIRTY_PAGES)
 
 bool tab_shown(const Win* w, const Tab* t);
@@ -1734,6 +1735,7 @@ void split_gather(Win* w);
 void split_scatter(Win* w, Tab* t);
 SplitPlan split_with(const Tab* beside, const Tab* t, PaneEdge edge, bool all, int* at);
 bool split_add(Win* w, Tab* beside, Tab* t, PaneEdge edge, bool all);
+bool split_join(Win* w, Tab* beside, Tab* t, PaneEdge edge, bool all);
 void split_rejoin(Win* w, Tab* t, const ClosedTab* c);
 void split_refit(Win* w);
 void split_leave(Tab* t);

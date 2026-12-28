@@ -78,6 +78,8 @@ SplitPlan split_plan(int panes) {
         split_insert(&p, 1, EDGE_BOTTOM);
     if (panes > 3)
         split_insert(&p, 0, EDGE_BOTTOM);
+    if (panes > 4)
+        split_insert(&p, -1, EDGE_RIGHT);
     return p;
 }
 

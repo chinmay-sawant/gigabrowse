@@ -332,7 +332,7 @@ static void show_keys(Profile* p, Element* m) {
                 {CMD_NEW_TAB, "Search, enter an address, or go to an open tab", false},
                 {CMD_LOCATION, "Edit the address of this page", false},
                 {CMD_PIN, "Pin a tab, or unpin it", false},
-                {CMD_SPLIT, "Up to four pages in one view", false}};
+                {CMD_SPLIT, "Up to five pages in one view", false}};
 
     Element* row = add(m, T_div, "options sets");
     for (int i = 0; i < KEYS__N; i++)

@@ -40,8 +40,9 @@ static Rect landing(Win* w) {
         return (Rect){0};
     if (w->panes.swap)
         return w->g.panes.pane[split_pane(at)];
-    bool here = w->panes.lift && w->panes.lift->split == at->split;
-    if (!here && split_count(at) >= PANE_MAX)
+    bool here      = w->panes.lift && w->panes.lift->split == at->split;
+    const int more = w->drag.on && w->drag.tab ? split_count(w->drag.tab) : 1;
+    if (!here && split_count(at) + more > PANE_MAX)
         return (Rect){0};
     int k;
     SplitPlaces g;
@@ -463,7 +464,7 @@ void panes_land(Win* w, Tab* t) {
     if (t && at && w->panes.swap)
         split_swap(t, at);
     else if (at)
-        split_add(w, at, t, w->panes.edge, w->panes.all);
+        split_join(w, at, t, w->panes.edge, w->panes.all);
     panes_aim_off(w);
 }
 

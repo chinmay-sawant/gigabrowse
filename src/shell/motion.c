@@ -280,7 +280,7 @@ bool layers_animate(Win* w, f32 dt) {
             w->floats[l].at = r;
         moving |= motion_fade(&w->floats[l].a, here, here ? MOTION_ENTER : MOTION_LEAVE, dt);
     }
-    for (int l = L_PAGE5; l <= L_PAGE; l++) {
+    for (int l = L_PAGE6; l <= L_PAGE; l++) {
         Tab* t = win_shown(w, (LayerId)l);
         if (t)
             moving |= motion_fade(&t->pale, 0, MOTION_ENTER, dt);

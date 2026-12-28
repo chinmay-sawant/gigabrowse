@@ -196,9 +196,51 @@ static bool sound(Win* w) {
         fake_size(t->page, &pw, &ph, &dpr);
         Rect r = chrome_layer_rect(w, win_layer(t));
         ok     = win_layer(t) != L__N && (r.w < 2 || abs(pw - (int)r.w) < 2) &&
-             (r.h < 2 || abs(ph - (int)r.h) < 2);
+                 (r.h < 2 || abs(ph - (int)r.h) < 2);
     }
     return ok;
+}
+
+/**
+ * Check that a view takes a fifth page and no sixth.
+ * @param w (Win*)
+ * @return (void)
+ */
+static void fifth(Win* w) {
+    Tab* t[6];
+    open_view(w, 4, t, 2);
+    t[4] = w->tabs.p[4];
+    t[5] = w->tabs.p[5];
+    win_select(w, tabs_find(w, t[0]));
+    CHECK(split_add(w, t[0], t[4], EDGE_RIGHT, true));
+    settle(w);
+    CHECK(split_count(t[0]) == 5 && w->g.panes.npanes == 5 && w->g.panes.nbars == 4 && sound(w));
+    for (int i = 0; i < 5; i++)
+        CHECK(win_layer(split_tab(t[0], i)) != L__N);
+    CHECK(!split_add(w, t[0], t[5], EDGE_LEFT, false) && !win_command_enabled(w, CMD_SPLIT, &(bool){0}));
+    CHECK_STR(str_c(w->toast.text), S("Five pages fit in one view"));
+}
+
+/**
+ * Check that dragging the tab of one view onto a page of another brings all its pages along.
+ * @param w (Win*)
+ * @return (void)
+ */
+static void views_joined(Win* w) {
+    Tab* t[4];
+    open_tabs(w, 4, t);
+    CHECK(split_add(w, t[0], t[1], EDGE_RIGHT, false));
+    CHECK(split_add(w, t[2], t[3], EDGE_RIGHT, false));
+    win_select(w, tabs_find(w, t[0]));
+    settle(w);
+    Tab* lead = split_head(t[2]);
+    Point to  = spot(w->g.panes.pane[1], .5f, .95f);
+    pull(w, (Point){lead->tx + 60, lead->ty + 16}, to);
+    CHECK(w->panes.at && w->panes.at->split == t[0]->split && !rect_empty(w->g.drop));
+    mouse(w, 'u', to);
+    settle(w);
+    CHECK(split_count(t[0]) == 4 && t[2]->split == t[0]->split && t[3]->split == t[0]->split);
+    CHECK(sound(w));
 }
 
 /**
@@ -213,8 +255,6 @@ static void places(Win* w) {
     const Geom* g = &w->g;
     CHECK(looks(t[0], "acbd c(0.5000r(0.5000c(0.5000 0.5000) 0.5000) 0.5000)"));
     CHECK(g->panes.npanes == 4 && g->panes.nbars == 3 && sound(w));
-    CHECK(!split_add(w, t[0], win_open(w, S("https://e.example/"), false, -1), EDGE_LEFT, false));
-    CHECK_STR(str_c(w->toast.text), S("Four pages fit in one view"));
     for (int i = 0; i < 4; i++) {
         w->dirty = 0;
         win_dirty(w, 0);
@@ -233,7 +273,7 @@ static void places(Win* w) {
     win_command(w, CMD_PANES_TURN);
     CHECK(sound(w));
     win_command(w, CMD_PANES_APART);
-    CHECK(!t[0]->split && !t[3]->split && w->tabs.n == 5 && !g->panes.npanes);
+    CHECK(!t[0]->split && !t[3]->split && w->tabs.n == 4 && !g->panes.npanes);
     app_pump(1);
 }
 
@@ -924,6 +964,8 @@ int main(void) {
     Win* w = app.wins.p[0];
     win_resize(w, 1200, 800, 2);
     places(w);
+    fifth(w);
+    views_joined(w);
     dividers(w);
     bars(w);
     landing(w);

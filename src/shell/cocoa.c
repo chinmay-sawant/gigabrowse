@@ -345,9 +345,9 @@ static void show_extras(PWin* p, LayerId l, Tab* t) {
  * @return (void)
  */
 static void sort_pages(PWin* p) {
-    for (int l = L_PAGE5; l <= L_PAGE; l++) {
+    for (int l = L_PAGE6; l <= L_PAGE; l++) {
         const Tab* t = win_shown(p->w, (LayerId)l);
-        for (int k = L_PAGE5; t && p->buf[l].tab != t->id && k <= L_PAGE; k++) {
+        for (int k = L_PAGE6; t && p->buf[l].tab != t->id && k <= L_PAGE; k++) {
             if (!p->buf[k].w || p->buf[k].tab != t->id)
                 continue;
             LayerBuf other = p->buf[k];
@@ -609,7 +609,7 @@ static void beat(const PWin* p) {
     const int asked = drive_frames();
     const long hz   = asked ? asked : screen ? MSG(long, screen, "maximumFramesPerSecond") : MAX_HZ;
     const long most = power_saving() ? 60 : MAX_HZ;
-    for (int l = L_PAGE5; l <= L_PAGE; l++) {
+    for (int l = L_PAGE6; l <= L_PAGE; l++) {
         const Tab* t = win_shown(p->w, (LayerId)l);
         if (t && t->page)
             page_set_beat(t->page, p->ticked, 1000. / (f64)CLAMP(hz, 30, most));

@@ -32,7 +32,7 @@ Tab* win_tab(Win* w) { return w && w->peek ? w->peek : win_base(w); }
  */
 Tab* win_shown(Win* w, LayerId l) {
     Tab* base = win_base(w);
-    if (!base || l > L_PAGE || l < L_PAGE5 || l == L_PEEK)
+    if (!base || l > L_PAGE || l < L_PAGE6 || l == L_PEEK)
         return NULL;
     if (l == L_PAGE)
         return win_tab(w);
@@ -51,7 +51,7 @@ Tab* win_shown(Win* w, LayerId l) {
  * @return (LayerId) L__N when it is not shown
  */
 LayerId win_layer(const Tab* t) {
-    for (int l = L_PAGE; t->win && l >= L_PAGE5; l--)
+    for (int l = L_PAGE; t->win && l >= L_PAGE6; l--)
         if (win_shown(t->win, (LayerId)l) == t)
             return (LayerId)l;
     return L__N;
@@ -359,7 +359,7 @@ bool split_add(Win* w, Tab* beside, Tab* t, PaneEdge edge, bool all) {
         return false;
     bool here = t->split && t->split == beside->split;
     if (!here && split_count(beside) >= PANE_MAX) {
-        win_toast(w, "Four pages fit in one view", 0);
+        win_toast(w, "Five pages fit in one view", 0);
         return false;
     }
     if (!here)
@@ -373,6 +373,36 @@ bool split_add(Win* w, Tab* beside, Tab* t, PaneEdge edge, bool all) {
     const bool seen = win_layer(t) != L__N;
     put(w, beside, t, &plan, at);
     t->pale = !seen;
+    win_select(w, tabs_find(w, t));
+    return true;
+}
+
+/**
+ * Show a tab beside another one; a tab of another view brings that view along, its pages in a line
+ * from where the first one goes.
+ * @param w (Win*)
+ * @param beside (Tab*)
+ * @param t (Tab*)
+ * @param edge (PaneEdge) where it goes
+ * @param all (bool) beside the whole view, not that one pane
+ * @return (bool) false when there is no room
+ */
+bool split_join(Win* w, Tab* beside, Tab* t, PaneEdge edge, bool all) {
+    const int n = split_count(t);
+    if (n < 2 || t->split == beside->split)
+        return split_add(w, beside, t, edge, all);
+    if (split_count(beside) + n > PANE_MAX) {
+        win_toast(w, "Five pages fit in one view", 0);
+        return false;
+    }
+    Tab* v[PANE_MAX];
+    for (int i = 0; i < n; i++)
+        v[i] = split_tab(t, i);
+    split_apart(t);
+    if (!split_add(w, beside, v[0], edge, all))
+        return false;
+    for (int i = 1; i < n; i++)
+        split_add(w, v[i - 1], v[i], edge <= EDGE_RIGHT ? EDGE_RIGHT : EDGE_BOTTOM, false);
     win_select(w, tabs_find(w, t));
     return true;
 }

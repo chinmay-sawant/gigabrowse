@@ -3,7 +3,7 @@
 #include "base.h"
 #include "gfx.h"
 
-#define PANE_MAX 4
+#define PANE_MAX 5
 
 typedef enum { EDGE_LEFT, EDGE_RIGHT, EDGE_TOP, EDGE_BOTTOM } PaneEdge;
 

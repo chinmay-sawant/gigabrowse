@@ -1024,7 +1024,7 @@ static Rect popup_layer(Win* w) {
  */
 Rect chrome_layer_rect(Win* w, LayerId l) {
     Geom* g = &w->g;
-    if (l <= L_BAR4)
+    if (l <= L_BAR_LAST)
         return panes_bar(g, l - L_BAR1);
     if (l <= L_PAGE2)
         return g->rest[L_PAGE2 - l];
@@ -2359,7 +2359,7 @@ static void paint_own_layer(Win* w, LayerId l, Canvas* c, const Theme* t) {
         passkey_paint(w, c, t);
     else if (l == L_STUCK)
         stuck_paint(w, c, t);
-    else if (l <= L_BAR4)
+    else if (l <= L_BAR_LAST)
         panes_paint_bar(w, c, l - L_BAR1);
 }
 
