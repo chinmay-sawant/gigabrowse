@@ -16,6 +16,8 @@
 
 GigaBrowse is a web browser written from scratch in C17: its own engine, JavaScript included, and its own interface, with OpenSSL as the only third-party library.
 
+Website: [jaywyawhare.github.io/gigabrowse](https://jaywyawhare.github.io/gigabrowse/)
+
 ## Status
 
 Version 0.1, early. No outside party has reviewed its security.
@@ -51,6 +53,7 @@ Other systems: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 - Passwords, one-time codes, passkeys, cards and addresses, kept in the system keychain.
 - A PDF reader, a reader view, printing to PDF, saved page copies with highlights.
 - Video, audio, WebGL and calls (WebRTC) on macOS.
+- "Connect a Phone": pages, texts and one-time codes from a phone over your own network, without an account. Off by default.
 - Extensions in the `.crx` format, and import of bookmarks and sign-ins from other browsers.
 - Sync through a folder you choose, encrypted, without an account.
 - Developer tools, a DevTools protocol port for automation, and a headless mode.
@@ -59,7 +62,7 @@ Other systems: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 - Many sites look or behave wrong. There is no protected video (DRM), no translation and no Payment Request.
 - **Security:** not reviewed by an outside party. Do not use it for banking or mail; use a scratch profile.
-- On macOS, each site's pages run in a confined process, and so does the network code. Frames of other sites still share their page's process. On Linux and Windows, pages and network code run in the browser process.
+- On macOS, each site's pages run in a confined process. Frames of other sites still share their page's process. Network code is confined on macOS and Linux. On Linux and Windows, pages run in the browser process.
 - Scripts, layout and painting share one thread: a busy page stalls the interface until it is stopped.
 - The interface translations are machine made and not checked by native speakers.
 - The app is not notarized, and no update server exists.
@@ -75,6 +78,7 @@ The full list is in [docs/LIMITS.md](docs/LIMITS.md).
 | [docs/LIMITS.md](docs/LIMITS.md) | what is missing or weak |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | what sites and servers learn |
 | [docs/SANDBOX.md](docs/SANDBOX.md) | processes and confinement |
+| [docs/PAIRING.md](docs/PAIRING.md) | how two of our browsers pair |
 | [docs/SECURITY-PATTERNS.md](docs/SECURITY-PATTERNS.md) | known kinds of browser bugs, checked here |
 | [docs/EXTENSIONS.md](docs/EXTENSIONS.md) | what extensions can do |
 | [docs/SYNC.md](docs/SYNC.md) | how sync works |

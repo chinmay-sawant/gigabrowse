@@ -1,6 +1,6 @@
 # Extensions
 
-What extensions can do here. Packages in Chrome's format: `.crx` (version 3, signature checked), `.zip` and unpacked folders. Manifest V3, and of V2 what content blockers need.
+What extensions can do here. Packages: `.crx` (version 3, signature checked), `.zip` and unpacked folders. Manifest V3, and of V2 what content blockers need.
 
 Released packages of uBlock Origin, uBlock Origin Lite, Dark Reader and Vimium were tried; Bitwarden and 1Password start and open their windows, but what they do in fields was not checked.
 
@@ -33,12 +33,12 @@ an extension works is loaded anew by Back and Forward; all others come back as t
 
 ## Apps on the computer (native messaging)
 
-`runtime.connectNative` and `runtime.sendNativeMessage` work on macOS and Linux as in Chrome. The program is found through its manifest `NAME.json`,
+`runtime.connectNative` and `runtime.sendNativeMessage` work on macOS and Linux. The program is found through its manifest `NAME.json`,
 looked for in this order, and only when an extension with the permission asks for that name:
 
 1. ours: `~/Library/Application Support/GigaBrowse/NativeMessagingHosts` and `/Library/Application Support/GigaBrowse/NativeMessagingHosts`; on Linux
    `~/.local/share/gigabrowse/native-messaging-hosts` and `/etc/gigabrowse/native-messaging-hosts`
-2. those of Chrome and Chromium for all users, then those of Chrome, Brave, Edge, Vivaldi and Arc in the home folder
+2. those of other browsers for all users, then those in the home folder
 
 Others' folders are read because the apps write their manifest there and nowhere else: without that no password manager would be found. A manifest
 gives an extension nothing by itself. It says which extensions the app wants, and the user is asked in any case.
@@ -55,7 +55,7 @@ to `sendNativeMessage`. When a port closes, the program has two seconds to end, 
 stays awake. Private windows have no extensions, so nothing of this.
 
 Apps may refuse this browser: 1Password checks the signature of the browser that starts its program, and ours is not among those it knows. KeePassXC
-writes its manifest for the browsers chosen in its settings: choose Chrome there. Bitwarden writes it when its integration with browsers is turned on.
+writes its manifest for the browsers chosen in its settings. Bitwarden writes it when its integration with browsers is turned on.
 None of these apps has been tried with this browser.
 
 ## The chrome object

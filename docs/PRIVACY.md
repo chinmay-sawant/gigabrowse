@@ -4,12 +4,12 @@ What sites, servers and the network learn from this browser. It does not make an
 
 ## Looking like the common browser
 
-We offer the TLS ClientHello that the desktop version of Chrome named in our user agent string offers (JA4 `t13d1517h2_8daaf6152771_cb7bf5808d99`). Extension order, GREASE values and keys are new for each connection, as there.
+We offer the TLS ClientHello that the common desktop browser named in our user agent string offers (JA4 `t13d1517h2_8daaf6152771_cb7bf5808d99`). Extension order, GREASE values and keys are new for each connection, as there.
 
 - HTTP/2 settings, priorities, header names and order, and the first QUIC packets follow the same browser.
-- The user agent is Chrome on the same kind of system, with a fixed system version. It does not name this browser.
+- The user agent is that browser on the same kind of system, with a fixed system version. It does not name this browser.
 
-A server that looks closely can still tell us from Chrome:
+A server that looks closely can still tell us apart:
 
 - `Accept` leaves out image formats we cannot decode.
 - `Sec-GPC: 1` is sent unless turned off; the browser we name does not send it.
@@ -48,7 +48,25 @@ A proxy set in the system (HTTP or SOCKS 5) is used for everything. Settings > P
 - The proxy sees site names, amounts, times and all plain http. The connection to the proxy is not encrypted.
 - A proxy login is kept in memory, can be saved with passwords, and is in no log.
 - Behind a proxy, local network protection judges by name only.
-- Not supported: TLS proxies, SOCKS 4, PAC and WPAD scripts, Digest, NTLM, Kerberos.
+- **A proxy that cannot be determined stops everything.** The page says so and offers to connect without one. Nothing goes direct by itself.
+- **Proxy scripts (PAC)** are followed on macOS, Windows and KDE; other Linux desktops run them themselves. A script is fetched without proxy and cookies, every hour, and runs in a confined process without files or network (`src/sandbox/pac.c`), 2 seconds and 64 MB at most. It hears scheme, host and port, never the rest. The names it asks for go to the system's name server, unless encrypted DNS is on.
+- **Linux:** environment variables count first, then KDE's settings, then the desktop portal, which hears scheme and host. No desktop or no portal means no proxy.
+- **Windows:** automatic detection searches the network for a script for up to 10 seconds, again every 5 minutes. Finding none means no proxy.
+- Not supported: TLS proxies (left out when a script names one), SOCKS 4, Digest, NTLM, Kerberos.
+
+## Certificates
+
+When a server leaves out an intermediate certificate, the browser fetches it from the address in the server's certificate (`src/net/issuer.c`). Its issuer sees your IP address and that somebody visits a site with that certificate.
+
+## Phones in your network
+
+"Connect a Phone" is off until you turn it on. While it is off, no socket is open for it.
+
+- The browser speaks only in networks that you called your own, known by a hash of the router's addresses. Whoever knows those can imitate the network, and learns the name and id below.
+- Everybody in that network can read the name you gave this computer and a random id.
+- A phone is known by its whole certificate. Others are refused before TLS, except for three minutes while you look for a phone.
+- Pairing with the KDE Connect app can be attacked from the same network. Two of our own browsers pair in a stronger way: [PAIRING.md](PAIRING.md).
+- What a phone sends stays in memory: codes for two minutes, pages and texts for ten. Private windows take no part.
 
 ## "Find the Cause"
 
@@ -72,7 +90,7 @@ The switch "Block ads and trackers" (per site in the lock card, or for all in se
 | Fonts, by name, `local()` or fallback | those that come with macOS, never the ones you installed | Installed fonts are the best name of all. Web fonts are not touched |
 | Clock (`performance.now`, times of events and requests) | steps of 0.1 ms | No fingerprint needs more than that, and games and tests of speed do |
 | Shared memory (`SharedArrayBuffer`) | absent, unless the page sends the two headers that isolate it (then `crossOriginIsolated` is true, also in frames of the same origin and in those with `allow="cross-origin-isolated"`; pictures, scripts and frames of other origins then need their consent, or come without cookies; a frame of another origin without that `allow` can make such memory, but not share it with another thread) | Counting in it makes a clock a thousand times finer |
-| User agent, `userAgentData` | Chrome on a Mac, with fixed versions of the system; the high entropy values are the same for all | See the first part: one of many |
+| User agent, `userAgentData` | the common browser on a Mac, with fixed versions of the system; the high entropy values are the same for all | See the first part: one of many |
 | Languages, `Accept-Language`, `Intl` | `en-US`, `en` | It costs those who read other languages a click on many sites. We think it is right for now, and it needs a setting |
 | Time zone | the truth | A wrong one breaks calendars, tickets and chats |
 | Plugins, MIME types | the five names that the HTML standard gives to a built-in viewer for PDF files, and its two types | We show PDF files, and a browser that does and has no plugins would be the only one |
@@ -104,7 +122,7 @@ The switch "Block ads and trackers" (per site in the lock card, or for all in se
 - Window size is the truth.
 - The canvas noise is one low bit; a page that ignores it can tell the macOS version and perhaps the processor.
 - Timing and fonts show the chip and the macOS version.
-- A page can find out that this is not Chrome and that noise is added. Few users make that stand out.
+- A page can find out that this is not the browser it names and that noise is added. Few users make that stand out.
 - Cookies make a profile known after a restart. Session cookies are also written while "Restore Windows and Tabs" is on, and are reused only for a tab that comes back.
 - A driven browser (`--headless`, `--drive`, `--remote-debugging-port`) reports `navigator.webdriver`.
 

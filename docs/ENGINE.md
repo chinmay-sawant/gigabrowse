@@ -65,7 +65,7 @@ One `turn`: network, history, commits, then for all views parse, sheets and imag
 ## Tools
 
 - `tool-browser --timing` prints where a load's time went; `--get-only` refuses requests that are not GET (use on real sites).
-- `tool-sites` captures the sites of its table (time, memory, script errors; `-c` adds headless Chrome's picture).
+- `tool-sites` captures the sites of its table (time, memory, script errors; `-c` adds the picture of a reference browser).
 - `build/release/top500 -b build/release/browser -d build/top500` visits the 500 most visited sites once (robots.txt respected, GET only, four at a time, about 20 minutes) and reports blank or broken pages and changes since the last run. Run it by hand, weekly at most.
 
 ## Tests

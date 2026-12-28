@@ -23,7 +23,7 @@ What the browser does, mostly on macOS. Keys: [SHORTCUTS.md](SHORTCUTS.md). Gaps
 - Own rules remove ads from YouTube player answers; they are tested on copies of those answers only.
 - Optional lists of phishing and malware sites (HaGeZi Threat Intelligence Feeds, Phishing.Database), looked up on your computer.
 - Risky downloads wait for "Keep" or "Delete"; secure pages get no files over plain http.
-- Strips tracking parameters, limits referrers, partitions third-party storage, sends `Sec-GPC`, tries https first. Optional https-only mode, encrypted DNS and proxy settings.
+- Strips tracking parameters, limits referrers, partitions third-party storage, sends `Sec-GPC`, tries https first. Optional https-only mode, encrypted DNS and proxy settings, proxy scripts included.
 - The browser contacts no server of its own accord, unless you allowed a site to push (`tests/shell/test_quiet.c`).
 - Site questions (location, camera and so on) are answered per visit, session or always; `about:permissions` takes answers back.
 - A page of the internet asks before it reaches your local network or this computer.
@@ -35,19 +35,26 @@ What the browser does, mostly on macOS. Keys: [SHORTCUTS.md](SHORTCUTS.md). Gaps
 - One-time codes (TOTP), CSV import and export, passkeys and USB security keys (CTAP 2).
 - Addresses in a profile file, cards in the keychain without security code.
 
+## Phone
+
+- "Connect a Phone" (`about:phone`, off by default) brings pages, texts, the clipboard and one-time codes from a phone, and sends pages to it, over your own network. It uses the KDE Connect app, or our own browser on Android ([PAIRING.md](PAIRING.md)).
+- Files, commands, remote control, contacts and SMS are refused. Nothing opens or fills by itself.
+- A pasted message leaves only its code in a field for one-time codes.
+- On macOS a page can be offered to your other Apple devices (Handoff). Off by default.
+
 ## Reading and media
 
 - Pickers for date, time, month, week and color fields; spelling checked by macOS.
 - PDF reader of our own, with search, forms and passwords. Scripts in PDF files never run.
 - Reader view, print preview with PDF output, "Take Picture of Page", "Save Page as Markdown".
-- Kept pages (⌘D) store a text copy, note and highlights, searchable and readable when the page is gone.
+- Kept pages (⌘D) store a text copy, note and highlights, searchable and readable when the page is gone. Collections can fill themselves by a saved search; export as a bookmarks file or Markdown.
 - Video and audio including Media Source and HLS, AVIF, WebGL 1 and 2, Web Audio, WebRTC calls and recording.
 - Game controllers, Pointer Lock and full screen; Esc always gets out.
 
 ## Other
 
 - Extensions: [EXTENSIONS.md](EXTENSIONS.md). Sync: [SYNC.md](SYNC.md).
-- Import (`about:import`, `about:signins`): bookmarks, history and, if chosen, cookies from Chrome, Brave, Edge, Vivaldi, Helium, Safari, Firefox and Zen; also the spaces, favorites and pinned tabs of Arc. Exported bookmark and password files.
+- Import (`about:import`, `about:signins`): bookmarks, history and, if chosen, cookies from other browsers on this computer; also spaces, favorites and pinned tabs where the other browser has them. Exported bookmark and password files.
 - AI agents on this computer can use pages over MCP (`browser --mcp`). Off until turned on at `about:agents`; each right is asked for; no access to private windows, locked spaces or password and card fields.
 - Interface in English, Hindi, Spanish, German, French, Portuguese, Japanese and Arabic.
 - Screen reader support (VoiceOver; parts only on Linux and Windows), keyboard access, contrast held to WCAG 2.2 AA by tests.
@@ -56,7 +63,7 @@ What the browser does, mostly on macOS. Keys: [SHORTCUTS.md](SHORTCUTS.md). Gaps
 ## Developer tools and automation
 
 - Panels: Elements, Console, Sources, Device, Network, Performance, Storage.
-- DevTools protocol for Playwright (`chromium.connectOverCDP`) and Puppeteer (`puppeteer.connect`). Closed until "Let Other Developer Tools Connect" or `--remote-debugging-port=0 --profile=DIR`; listens on this computer only.
+- DevTools protocol for automation tools. Closed until "Let Other Developer Tools Connect" or `--remote-debugging-port=0 --profile=DIR`; listens on this computer only.
 - `--headless` prints DOM, Markdown, a picture, PDF or links; `--eval`, `--wait-for`, `--jobs`, `--status`.
 
 ## Profile and app

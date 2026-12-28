@@ -9,7 +9,7 @@ There is no account and no server of ours, and nothing is written before the use
 ## Files of the folder
 
 Every device writes its own files only, so whatever carries the folder never has two versions of one to settle. There are
-up to three for each device, one for each part (`m` bookmarks, spaces, favorites, settings; `h` history; `p` passwords), and a letter
+up to three for each device, one for each part (`m` bookmarks with their notes and highlights, spaces, favorites, settings; `h` history; `p` passwords), and a letter
 (`l`) once it has removed another device. In each is all that the device knows of that part.
 
 - Root key: 128 random bits, shown as twelve words (BIP 39) or as a picture code of the same words.
@@ -33,6 +33,7 @@ one. Versions made apart are settled alike everywhere, in whatever order they me
 - changed here and deleted there: it stays (but a deleted page of the history goes, unless it was visited later);
 - two addresses for one bookmark or pinned tab: both stay, one as an entry of its own;
 - two passwords for one account: the one changed last, the other as its previous one or in its note;
+- two versions of what is known about a kept page: the highlights of both, and both notes, one below the other;
 - anything else, such as a setting: the change made last.
 
 Only what the profile has had can be deleted by it, and what is missing at the first look after a start was lost with a file, not
@@ -46,6 +47,8 @@ themselves. The removed device keeps what it has read. If two devices remove oth
 
 ## Limits
 
+- Copies of kept pages stay on each device, and so does all that was kept in a space with a lock but its address. A highlight or
+  a note that one device deletes while another changes something about the same page comes back. A note has room for 4000 bytes.
 - Cards, passkeys, extensions, site searches of your own, live folders, cookies, and open tabs stay on each device.
 - A device that was removed and has kept the old root can still write a letter under it. Those who have gone on do not
   look for files under the old root any more, but one that was off in the meantime might follow the wrong letter; it

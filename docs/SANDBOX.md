@@ -14,7 +14,9 @@ The design is ahead of the browser, and no outside party has reviewed it.
 | PDF files | confined process per file |
 | Pages | a renderer per site on macOS; `BROWSER_PROCESSES=0` turns it off. Linux, Windows: off, not tried |
 | Frames of other sites | in the page's process. `BROWSER_FRAMES=1` separates them (macOS, not reviewed) |
-| Connections (HTTP, TLS, WebSockets, DNS, decompression) | network process on macOS, `BROWSER_NETWORK_PROCESS=0` turns it off. Linux, Windows: browser process |
+| Connections (HTTP, TLS, WebSockets, DNS, decompression) | network process on macOS and Linux, `BROWSER_NETWORK_PROCESS=0` turns it off. Linux without namespaces and Landlock, Windows, Android: browser process |
+| "Connect a Phone" (TLS, packets, codes in messages) | confined process without network on macOS and Linux; where Linux cannot confine it, the feature stays off |
+| Proxy scripts | confined process with the interpreter only |
 | Native messaging programs | **not confined**; they are your own apps, started after a yes |
 | Web fonts, SVG, picture headers | where the page is |
 | Calls | packets of strangers are read in the renderer (macOS); system codecs run from the browser process |
@@ -33,6 +35,7 @@ So on macOS a hole in the script engine, layout or file readers ends in a proces
 | media, PDF | as decoder (PDF with threads) | open file |
 | video decoder | as decoder, no processor limit | playing video, 64 at most |
 | gpu (macOS) | threads, graphics driver, system shader compiler | page using WebGL, and one for WebGPU; three lost contexts and the page gets no more |
+| phone, proxy script | as decoder (script with threads) | browser; cookie jar |
 | network | internet sockets, names, root certificates, no directory | cookie jar (usual, private, each space with own sign-ins) |
 
 A child starts without environment, arguments or open files beside its channel. It enters the sandbox, reports the layers that hold, and is refused if one is missing. Nothing from the web is sent before that. Code: `include/sandbox.h`, `src/sandbox/`.
@@ -50,7 +53,7 @@ A child starts without environment, arguments or open files beside its channel. 
 The browser process keeps windows, tabs, history, network caches, cookies, stored data, databases, permissions, passwords, downloads and clipboard. A renderer has documents, scripts, workers, layout and painting.
 
 - The browser picks the process from the address of the answer. Tabs of one site share it. No header or policy a site sends brings its documents into the browser process (`tests/suite/processes.c`). Internal pages, typed `data:` and `file:` addresses and frames around PDF and video files are drawn in the browser process.
-- A window opened by script stays in its opener's process while one holds the other, also across sites.
+- A window opened by script stays in its opener's process while one holds the other, also across sites. With `BROWSER_FRAMES=1` it moves to the process of each site it visits; messages, `close` and `location` go through the browser (`far_ties.c`).
 - "The user just did something" is noted by the browser, never told by the renderer.
 - Painting goes through shared memory; the browser checks a copy of the description (`far_scene.c`, `tests/engine/scene_test.c`).
 - Files chosen by the user reach a page as bytes, not paths.
@@ -60,9 +63,11 @@ The browser process keeps windows, tabs, history, network caches, cookies, store
 
 ## Frames in processes of their own (off)
 
-With `BROWSER_FRAMES=1` the browser compares the site of the answer with the renderer's sites and sends another site's document to its own process; no renderer has a say. Each process gets only its frame's pixels, input and typed text. `postMessage` origins are checked by the browser. At most 24 processes are only for frames; beyond that such sites share one.
+With `BROWSER_FRAMES=1` the browser compares the site of the answer with the renderer's sites and sends another site's document to its own process; no renderer has a say. Each process gets only its frame's pixels, input and typed text. `postMessage` origins are checked by the browser. No two sites share a process. A tab gets 64 frame processes at most, a `Browser` 200; a frame beyond that shows an error. Of a window of another site only the window itself is known (no `opener.parent`, no `w.frames`).
 
-Frames stay with the page when they are same site, `about:blank`, `srcdoc`, `data:`, `blob:`, of a site with a scripted window there, while developer tools are attached, on Linux and Windows, or with `BROWSER_PROCESSES=0`.
+Cost on macOS, medians of 5: 30 frames of 30 sites take 493 MB and 135 ms, against 148 MB and 46 ms in one process.
+
+Frames stay with the page when they are same site, `about:blank`, `srcdoc`, `data:`, `blob:`, while developer tools are attached, on Linux and Windows, or with `BROWSER_PROCESSES=0`.
 
 ## Network process
 
@@ -71,7 +76,8 @@ The browser decides what is asked (CORS, redirects, cookies, cache, extension ru
 - What it says is checked (unknown request numbers, bad heads, wrong lengths end it).
 - A taken-over network process can read and change what passes through it, TLS keys included. It cannot read other cookies, history or files.
 - If it ends it is restarted (after a wait when it ends often). `GET`, `HEAD`, `OPTIONS` without an answer are sent again; other requests fail; WebSockets close with 1006.
-- If the app's files are replaced while it runs (macOS), later children start from a copy of the old version in the temporary folder, up to 33 MB, which a crash leaves behind.
+- If the app's files are replaced while it runs, later children still start from the old version: on Linux from the open file, on macOS from a copy in the temporary folder, up to 33 MB, which a crash leaves behind.
+- On Linux, changed name settings (`resolv.conf`, `hosts`) start a new process. Local names (`.local`, `.lan`) are looked up in the browser process.
 
 ## The broker (`src/sandbox/broker.c`)
 
@@ -102,14 +108,14 @@ Cross-origin answers without CORS are passed only as pictures, sound, fonts, scr
 
 Frames of other sites are not separate by default, and the sandbox has had no attacks, long fuzzing or bug bounty against it. Also:
 
-- A renderer can, after a click in its page, open a window, lead it to any site and read the result with your cookies. **This is the widest gap.**
+- A renderer can, after a click in its page, open a window, lead it to any site and read the result with your cookies. **This is the widest gap.** `BROWSER_FRAMES=1` closes it.
 - Frames mode: no service worker answers for the frame's document; no drag and drop or touch into frames; frames print as pictures; `CryptoKey`, `ImageBitmap` and streams do not cross processes.
 - Kernel attacks through allowed calls (macOS exempts about twenty from filters).
 - A child can use processor time and memory up to its limit (3 GB decoder, 8 GB renderer) and signal by timing.
 - The network process can reach any address, the local network included.
 - The graphics process knows the user name and talks to the kernel driver and system compiler.
 - `file:` pages share one site.
-- No separate processes for sound, video codecs, printing or proxy scripts.
+- No separate processes for sound, video codecs or printing.
 
 ## Test it
 
@@ -122,6 +128,7 @@ Also `tests/sandbox/test_pages.c`, `test_frames.c`, `test_network.c`, `test_far_
 | System | Tries | Work unconfined | Open in a child |
 |---|---|---|---|
 | macOS 26.7 arm64 | 76 | 72 | 0 |
+| Arch Linux x86_64 | 76 | 67 | 0 (also with Landlock alone) |
 | Ubuntu 26.04 arm64, VM | 76 | 67 | 0 (also without mounts) |
 | Android 14 arm64, container | 76 | 62 | 0; network process: 1 (a user name) |
 | Windows under Wine | 41 | 40 | 37 before the emulator crashed; proves nothing |
