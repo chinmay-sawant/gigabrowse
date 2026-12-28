@@ -378,6 +378,54 @@ static const char* const stmts[] = {
     "{ const o = {l: [1, 2, 3, 4], n: 0}; for (let @ = 0; @ < 30; @++) { o.n += o.l[@ & 3]; if (@ "
     "== 12) o.l = [$]; } % = String(o.n).length; }",
     "for (let @ = 2147483640, n = 0; n < 12; n++, @++) % = U8[@] === undefined ? @ : 0;",
+    "for (let @ = 0; @ < 90; @++) { const u = pair(@ == 60 ? $ : @, %); % = u.p; % += u.q; }",
+    "for (let @ = 0; @ < 90; @++) { const u = cell(@); u.up(); u.put(@ == 70 ? $ : 3); % = u.up() "
+    "+ "
+    "u.mix(@); if (@ == 80) K = u.get; }",
+    "for (let @ = 0; @ < 90; @++) { const u = {x: %, y: {z: @}}; u.x = @ == 50 ? $ : u.y.z; u.y.z "
+    "= "
+    "u.x; % = u.y.z; if (@ == 85) O = u; }",
+    "for (let @ = 0; @ < 90; @++) { const u = {x: @, y: %}, v = w => u.x + w; % = v(@ == 65 ? $ : "
+    "2); O.x = u.y; % = v(1); }",
+    "for (let @ = 0; @ < 90; @++) { % = both(pair(@, @ == 75 ? $ : %)); % = swap(pair(%, @)).q; }",
+    "for (let @ = 0; @ < 90; @++) { const u = {x: %}; % = @ == 40 ? $ : u.toString === %; % = u.y; "
+    "}",
+    "{ const u = {x: %}, v = {u, y: $}; % = v.u.x; % = v.y; v.u.x = %; % = v.u.x; }",
+    "try { for (let @ = 0; @ < 90; @++) { const u = cell(@), v = pair(%, @ == 77 ? $ : @); % = "
+    "u.mix(v.q); if (@ == 88) throw v; } } catch (@) { % = @; }",
+    "for (let @ = 0; @ < 90; @++) { let u; % = [%, (u = {x: @, y: %}).x, u.x + (@ == 70 ? $ : 1), "
+    "[u.y], u.x * %]; if (@ == 71) A = %; % = %.length; }",
+    "{ const g = (i, v) => { let u; return [(u = pair(i, v)).p, u.p + v, u.q - i, u.p]; }; for "
+    "(let "
+    "@ = 0; @ < 90; @++) % = g(@, 2); % = g(3, $).join(); % = g($, %).length; }",
+    "{ const g = (i, v) => { let u; return {x: (u = cell(i)).up(), y: [u.up(), u.get() * v], z: "
+    "u.get()}; }; for (let @ = 0; @ < 90; @++) % = g(@, 2).z; % = JSON.stringify(g(3, $)); }",
+    "{ const o = {a: $, b: 1}; const q = {o, a: 2}; o.a = q.a; q.a = $; % = o.a + q.o.b; }",
+    "{ const o = {a: 1, b: $}; const t = o.a; o.a = o.b; o.b = t; % = o.a; % = `${o.b}${%}`; }",
+    "{ const o = {a: $}; o.self = o; const w = o.self.self; w.a = 5; % = o.a; if ($) % = w; }",
+    "for (let @ = 0; @ < 40; @++) { let n = @; const c = {up: () => ++n, get: () => n}; c.up(); % "
+    "= "
+    "c.get(); if (@ == 30) M.set('c', c); }",
+    "for (let @ = 0; @ < 40; @++) { const p = pair(@, $), q = pair(p.q, p.p); % = q.p; if (@ == "
+    "25) "
+    "O = p; }",
+    "{ const f = v => { const o = {v, w: v}; o.v += 1; return @ == 9 ? o : o.v + o.w; }; let @ = "
+    "0; "
+    "for (; @ < 20; @++) % = f(@); }",
+    "for (let @ = 0; @ < 30; @++) { const g = () => late1; if (@ == 20) try { g(); } catch (x) { % "
+    "= "
+    "x.name; } let late1 = @; % = g(); }",
+    "for (let @ = 0; @ < 30; @++) { const o = {a: @, b: {c: @ == 22 ? $ : 1}}; O.x = o.b.c; % = "
+    "o.a "
+    "+ o.b.c; }",
+    "for (let @ = 0; @ < 30; @++) { const o = {a: 1}; % = o.zz; % = 'a' in o; % = o.toString === "
+    "Object.prototype.toString; }",
+    "for (let @ = 0; @ < 30; @++) { const o = {n: %, m() { return this.n; }}; % = o.m(); % = (@ == "
+    "17 "
+    "? {n: $, m: o.m} : o).m(); }",
+    "for (let @ = 0; @ < 30; @++) { const o = {a: @, get b() { return this.a; }}; o.a = $; % = "
+    "o.b; "
+    "}",
     "throw $;",
     "{ class T { static x = %; static { % = this.x; } get y() { return $; } } % = new T().y; }",
     "{ function g(n) { return n > 0 ? g(n - 1) + 1 : $; } % = g(9); }",
@@ -509,6 +557,11 @@ static const char* const number_stmts[] = {
     "for (let @ = 0; @ < 90; @++) { % = lim(inc(@), 3, $) + AC.up(); CC.mix(@); }",
     "for (let @ = 0; @ < 90; @++) % += two(at(F64, @ & 7)) + twofold(@) + far(@, 5);",
     "for (let @ = 0; @ < 90; @++) { const u = cell(@); u.up(); % += u.mix(1); AC.set(@); }",
+    "for (let @ = 0; @ < 90; @++) { const u = pair(@, %), v = pair(u.q, u.p); % = u.p - v.p; % = "
+    "both(v) * 0.5; }",
+    "for (let @ = 0; @ < 90; @++) { const u = cell(@), v = {x: $}; v.x += u.up(); % = u.put(v.x); "
+    "% "
+    "= u.get() + v.x; }",
     "for (let @ = 0; @ < 90; @++) { store(U8, @ & 7, @); % = pair(@, %).p + AC.scale(@); }",
 };
 
@@ -619,7 +672,8 @@ static const char world[] = PRELUDE
     "=> "
     "o[k], twofold = (v, w = 2) => v * w, lim = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v, pair "
     "= "
-    "(p, q) => ({p, q}), pick = [inc, two];\n"
+    "(p, q) => ({p, q}), pick = [inc, two], both = o => o.p + o.q, swap = o => ({p: o.q, q: "
+    "o.p});\n"
     "const charAt = String.prototype.charAt;\n"
     "const chars = [(s, i) => { let t = ''; for (let k = 0; k < 24; k++) t = s[k + i]; return t; "
     "}, (s, i) => { let t = i; for (let k = 0; k < s.length && k < 99; k++) t = t * 33 ^ "

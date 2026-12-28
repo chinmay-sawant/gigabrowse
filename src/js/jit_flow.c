@@ -5,10 +5,10 @@
 #define AT(f, i) ((f "\0\0\0\0\0\0")[i])
 #define FMT(f, i) (AT(f, i) == 0 || AT(f, i) == 'x' ? 0 : AT(f, i) == 'j' ? 2 : 1)
 #define LEN(n, f) [OP_##n] = UNITS(f),
-const u8 jit_ins_len[256] = {
-    OPS(LEN)[JOP_INLINE] = 6, [JOP_ENVOF] = 3,  [JOP_PIN] = 5,   [JOP_GETPIN] = 6,
-    [JOP_PUTPIN] = 6,         [JOP_LENPIN] = 4, [JOP_HOIST] = 3, [JOP_HOISTED] = 4,
-    [JOP_ROUND] = 3,          [JOP_CHARPIN] = 7};
+const u8 jit_ins_len[256] = {OPS(LEN)[JOP_INLINE] = 6, [JOP_ENVOF] = 3,   [JOP_PIN] = 5,
+                             [JOP_GETPIN] = 6,         [JOP_PUTPIN] = 6,  [JOP_LENPIN] = 4,
+                             [JOP_HOIST] = 3,          [JOP_HOISTED] = 4, [JOP_ROUND] = 3,
+                             [JOP_CHARPIN] = 7};
 
 #define JUMPS(n, f) [OP_##n] = HAS_J(f),
 #define HAS_J(f) (AT(f, 0) == 'j' || AT(f, 1) == 'j' || AT(f, 2) == 'j' || AT(f, 3) == 'j')
@@ -412,7 +412,7 @@ static void find_blocks(JitFlow* f) {
         if (jflow_jump(i, &target)) {
             leader(f, target);
             leader(f, pc);
-        } else if (jflow_ends(i.op) || !jflow_known(i.op))
+        } else if (jflow_ends(i.op) || !jflow_known(i.op) || (f->origin && f->origin[i.pc].cold))
             leader(f, pc);
     }
     for (u32 pc = 0; pc < f->nbc; pc++)
@@ -1022,6 +1022,17 @@ static bool is_loop(const JitFlow* f, u32 pc) {
 }
 
 /**
+ * Tell whether an instruction is the first of those that go on at the same other place when they
+ * fail.
+ * @param f (const JitFlow*)
+ * @param i (JitIns)
+ * @return (bool)
+ */
+static bool begins_fallback(const JitFlow* f, JitIns i) {
+    return i.fallback && (!i.pc || f->origin[i.pc - 1].fallback != i.fallback);
+}
+
+/**
  * Find the types at the start of every block.
  * @param f (JitFlow*)
  * @return (void)
@@ -1043,6 +1054,8 @@ static void find_types(JitFlow* f) {
             for (u32 pc = bl->start; pc < bl->end;) {
                 JitIns i = jit_ins(f, pc);
                 u32 target;
+                if (begins_fallback(f, i))
+                    merge_types(f, i.fallback, t);
                 jflow_step(f, i, t);
                 pc += i.len;
                 if (!jflow_known(i.op))
@@ -1057,20 +1070,39 @@ static void find_types(JitFlow* f) {
 }
 
 /**
- * Analyse a compiled function; false when it is too large to be worth it.
+ * Give the function new bytecode, of which jumps and origins are right already.
  * @param f (JitFlow*)
- * @param c (FnCode*)
- * @return (bool)
+ * @param bc (u16*) becomes the function's
+ * @param origin (JitOrigin*) the same
+ * @param n (u32) units
+ * @param moved (const u32*) where each unit went
+ * @return (void)
  */
-bool jflow_build(JitFlow* f, FnCode* c) {
-    *f = (JitFlow){.c = c, .bc = c->bc, .nbc = c->nbc, .handlers = c->handlers, .nregs = c->nregs};
-    if (c->nregs > JIT_MAX_REGS || c->nbc > JIT_MAX_UNITS || !c->nregs)
-        return false;
-    if (c->jit_tries < JIT_INLINES)
-        jinline_calls(f);
-    f->nwindow = f->nregs;
-    if (c->jit_tries < JIT_PINS)
-        jpin_loops(f);
+void jflow_replace(JitFlow* f, u16* bc, JitOrigin* origin, u32 n, const u32* moved) {
+    Handler* handlers = xcalloc(f->c->nhandlers + 1, sizeof(Handler));
+    for (u32 k = 0; k < f->c->nhandlers; k++)
+        handlers[k] = (Handler){moved[f->handlers[k].start], moved[f->handlers[k].end],
+                                moved[f->handlers[k].target]};
+    if (f->origin) {
+        free((void*)(uintptr_t)f->bc);
+        free((void*)(uintptr_t)f->handlers);
+        free(f->origin);
+    } else {
+        f->codes    = xcalloc(1, sizeof(FnCode*));
+        f->codes[0] = f->c;
+    }
+    f->bc       = bc;
+    f->nbc      = n;
+    f->origin   = origin;
+    f->handlers = handlers;
+}
+
+/**
+ * Find blocks and live registers of the bytecode in f.
+ * @param f (JitFlow*)
+ * @return (void)
+ */
+static void find_lives(JitFlow* f) {
     f->words    = (f->nregs + 63) / 64;
     f->block_at = xcalloc(f->nbc + 1, 4);
     f->ins_at   = xcalloc(f->nbc + 1, 4);
@@ -1079,6 +1111,48 @@ bool jflow_build(JitFlow* f, FnCode* c) {
     f->live_in  = xcalloc((size_t)f->nins * f->words, 8);
     f->live_out = xcalloc((size_t)f->nins * f->words, 8);
     find_live(f);
+}
+
+/**
+ * Describe a function as the interpreter sees it.
+ * @param c (FnCode*)
+ * @return (JitFlow)
+ */
+static JitFlow plain_flow(FnCode* c) {
+    return (JitFlow){
+        .c = c, .bc = c->bc, .nbc = c->nbc, .handlers = c->handlers, .nregs = c->nregs};
+}
+
+/**
+ * Find the live registers of a function's own bytecode; types stay unknown.
+ * @param f (JitFlow*) to be freed with jflow_free
+ * @param c (FnCode*)
+ * @return (void)
+ */
+void jflow_lives(JitFlow* f, FnCode* c) {
+    *f         = plain_flow(c);
+    f->nwindow = f->nregs;
+    find_lives(f);
+}
+
+/**
+ * Analyse a compiled function; false when it is too large to be worth it.
+ * @param f (JitFlow*)
+ * @param c (FnCode*)
+ * @return (bool)
+ */
+bool jflow_build(JitFlow* f, FnCode* c) {
+    *f = plain_flow(c);
+    if (c->nregs > JIT_MAX_REGS || c->nbc > JIT_MAX_UNITS || !c->nregs)
+        return false;
+    if (c->jit_tries < JIT_INLINES)
+        jinline_calls(f);
+    if (c->jit_tries < JIT_MELTS)
+        jmelt_objects(f);
+    f->nwindow = f->nregs;
+    if (c->jit_tries < JIT_PINS)
+        jpin_loops(f);
+    find_lives(f);
     Types* types = xcalloc((size_t)f->nblocks * f->nregs, sizeof(Types));
     for (u32 b = 0; b < f->nblocks; b++)
         f->blocks[b].types = types + (size_t)b * f->nregs;

@@ -196,6 +196,24 @@ bool jinline_calm(JitIns i) {
 }
 
 /**
+ * Tell what an instruction may do where nothing may go on in the interpreter.
+ * @param i (JitIns)
+ * @return (u32) JE_*
+ */
+u32 jinline_effect(JitIns i) {
+    BodyKind kind = (BodyKind)body_kinds[i.op];
+    if (i.op == JOP_INLINE)
+        return JE_GIVES_UP;
+    if (i.op == JOP_ENVOF || kind == BODY_QUIET)
+        return JE_NOTHING;
+    if (i.op == OP_CALL || !jinline_calm(i))
+        return JE_NEVER;
+    return kind == BODY_ENV     ? JE_STORES
+           : kind == BODY_STORE ? JE_STORES | JE_GIVES_UP
+                                : JE_GIVES_UP;
+}
+
+/**
  * Tell whether an instruction may be in the body of an inlined function at this point, and note
  * what it changes.
  * @param w (Weave*)

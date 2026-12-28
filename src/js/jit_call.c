@@ -1,5 +1,10 @@
 #include "jit_emit.h"
 
+enum {
+    MAX_NEAR   = 4000,
+    MAX_FILLED = 8,
+};
+
 /**
  * Add a stub for the current instruction, with what is held now.
  * @param j (Jit*)
@@ -18,6 +23,26 @@ Stub* new_stub(Jit* j, void (*emit)(Jit*, const Stub*)) {
               .probe  = NOREG};
     vec_push(&j->stubs, s);
     return &vec_last(&j->stubs);
+}
+
+/**
+ * Load a number that takes several instructions to make, from behind the code if that is in reach.
+ * @param j (Jit*)
+ * @param g (u32)
+ * @param v (u64)
+ * @return (void)
+ */
+void load_number(Jit* j, u32 g, u64 v) {
+    if (j->f.nbc > MAX_NEAR) {
+        a_imm(&j->a, g, v);
+        return;
+    }
+    size_t i = 0;
+    while (i < j->numbers.n && j->numbers.p[i].v != v)
+        i++;
+    if (i == j->numbers.n)
+        vec_push(&j->numbers, ((NumberAt){label_new(&j->a), v}));
+    a_ldr_at(&j->a, g, j->numbers.p[i].at);
 }
 
 /**
@@ -349,6 +374,7 @@ static void after_call_helper(Jit* j, Label back) {
  */
 static void stub_call(Jit* j, const Stub* s) {
     Asm* a = &j->a;
+    store_only(j, &s->before, s->a, 2);
     a_imm(a, 0, (u64)(uintptr_t)j->c->script->cx);
     a_addi(a, 1, 1, X_REGS, MEM(s->a));
     a_imm(a, 2, s->b);
@@ -417,9 +443,28 @@ void check_class(Jit* j, u32 g, bool known, ObjClass cls, Label out) {
     a_bcc(a, CC_NE, out);
 }
 
+typedef struct Known {
+    const FnCode* code;
+    const JSFunction* fn;
+} Known;
+
+/**
+ * Return what the CALL in hand has reached so far, if that is one script function that takes
+ * nothing but a new frame.
+ * @param j (const Jit*)
+ * @return (Known)
+ */
+static Known known_callee(const Jit* j) {
+    CallSite s = vm_site_target(j->c->script->cx->rt, j->c->bc + jit_origin(&j->f, j->i.pc));
+    bool sure  = s.code && (s.code->entry & (EN_CALL | EN_THIS)) == EN_CALL &&
+                 j->c->jit_tries < JIT_INLINES && s.code->nparams <= j->i.p[3] + MAX_FILLED;
+    return sure ? (Known){s.code, s.fn} : (Known){0};
+}
+
 typedef struct Entering {
     u32 f, self, target;
     u32 first, argc, flags;
+    Known to;
 } Entering;
 
 /**
@@ -466,6 +511,29 @@ static void check_room(Jit* j, const Entering* e, Label slow) {
 }
 
 /**
+ * Make missing arguments undefined; x2 is the code and x4 where the arguments are.
+ * @param j (Jit*)
+ * @param e (const Entering*)
+ * @return (void)
+ */
+static void fill_args(Jit* j, const Entering* e) {
+    Asm* a = &j->a;
+    if (e->to.code) {
+        if (e->argc < e->to.code->nparams)
+            a_movz(a, 16, (u32)JS_UNDEFINED, 0);
+        for (u32 k = e->argc; k < e->to.code->nparams; k++)
+            a_str(a, 3, 16, 4, k * 8);
+        return;
+    }
+    a_ldr(a, 2, 6, 2, OFF(FnCode, nparams));
+    a_cmpi(a, 0, 6, e->argc);
+    Stub* t = new_stub(j, stub_fill_args);
+    t->a    = e->argc;
+    a_bcc(a, CC_HI, t->at);
+    bind(a, t->back);
+}
+
+/**
  * Push the frame and run the function: x2 its code, x3 what runs it, x4 the arguments, x5 the
  * frame.
  * @param j (Jit*)
@@ -475,12 +543,7 @@ static void check_room(Jit* j, const Entering* e, Label slow) {
  */
 static void enter_script(Jit* j, const Entering* e, Label ret) {
     Asm* a = &j->a;
-    a_ldr(a, 2, 6, 2, OFF(FnCode, nparams));
-    a_cmpi(a, 0, 6, e->argc);
-    Stub* t = new_stub(j, stub_fill_args);
-    t->a    = e->argc;
-    a_bcc(a, CC_HI, t->at);
-    bind(a, t->back);
+    fill_args(j, e);
     _Static_assert(offsetof(Frame, code) == offsetof(Frame, regs) + 8 &&
                        offsetof(Frame, co) == offsetof(Frame, fn) + 8 &&
                        offsetof(Frame, new_target) == offsetof(Frame, this_val) + 8 &&
@@ -513,7 +576,7 @@ static void enter_script(Jit* j, const Entering* e, Label ret) {
 static void after_js_call(Jit* j, Label ret) {
     Asm* a = &j->a;
     bind(a, ret);
-    a_imm(a, X_ICS, (u64)(uintptr_t)j->c->ics);
+    load_number(j, X_ICS, (u64)(uintptr_t)j->c->ics);
     forget_all(j);
     j->bail_ok  = false;
     j->pinned_g = 0;
@@ -525,31 +588,80 @@ static void after_js_call(Jit* j, Label ret) {
 }
 
 /**
- * Compile CALL: a script function with compiled code is entered directly.
+ * Leave to the interpreter, which learns from it, unless f is the function that was always called;
+ * x0 and x1 are lost.
  * @param j (Jit*)
+ * @param e (const Entering*)
+ * @param is_cell (bool)
  * @return (void)
  */
-void emit_js_call(Jit* j) {
-    Asm* a     = &j->a;
-    u32 win    = j->i.p[2];
-    Entering e = {use_box(j, win), use_box(j, win + 1), NOREG, win + 2, j->i.p[3], 0};
-    write_back(j, j->live_in);
-    save_pc(j, j->i.pc);
-    Stub* s    = new_stub(j, stub_call);
-    s->a       = win;
-    s->b       = e.argc;
-    s->call.fn = jh_call;
-    Label slow = s->at, ret = s->back;
-    load_code(j, e.f, !(j->t[win] & ~TY_PTR), slow);
+static void check_known(Jit* j, const Entering* e, bool is_cell) {
+    Asm* a    = &j->a;
+    Label out = bail(j);
+    u32 what  = e->f;
+    if (!e->to.fn) {
+        check_class(j, e->f, is_cell, C_FUNCTION, out);
+        a_ldr(a, 3, what = 0, e->f, OFF(JSFunction, code));
+    }
+    a_ldr_at(a, 1, shape_at(j, e->to.fn ? (const void*)e->to.fn : e->to.code));
+    a_cmp(a, 1, what, 1);
+    a_bcc(a, CC_NE, out);
+}
+
+/**
+ * Load the code of a CALL's function into x2 and what runs it into x3; go to `slow` if it needs
+ * more than a new frame.
+ * @param j (Jit*)
+ * @param e (const Entering*)
+ * @param is_cell (bool) the function is an object
+ * @param slow (Label)
+ * @return (void)
+ */
+static void load_callee(Jit* j, const Entering* e, bool is_cell, Label slow) {
+    Asm* a = &j->a;
+    if (e->to.code) {
+        a_ldr(a, 3, 2, e->f, OFF(JSFunction, code));
+        a_ldr(a, 3, 3, 2, OFF(FnCode, jit_entry));
+        a_cbz(a, 1, 3, slow);
+        return;
+    }
+    load_code(j, e->f, is_cell, slow);
     a_ldr(a, 0, 4, 2, OFF(FnCode, entry));
     a_movz(a, 0, EN_CALL | EN_THIS, 0);
     a_and(a, 0, 4, 4, 0);
     a_cmpi(a, 0, 4, EN_CALL);
     Stub* t = new_stub(j, stub_sloppy_this);
-    t->a    = e.self;
+    t->a    = e->self;
     t->pc   = slow;
     a_bcc(a, CC_NE, t->at);
     bind(a, t->back);
+}
+
+/**
+ * Compile CALL: a script function with compiled code is entered directly.
+ * @param j (Jit*)
+ * @return (void)
+ */
+void emit_js_call(Jit* j) {
+    u32 win      = j->i.p[2];
+    Entering e   = {use_box(j, win), use_box(j, win + 1), NOREG, win + 2, j->i.p[3], 0,
+                    known_callee(j)};
+    bool is_cell = !(j->t[win] & ~TY_PTR);
+    u64 args[(JIT_MAX_REGS + 63) / 64 + 1];
+    if (e.to.code)
+        check_known(j, &e, is_cell);
+    memcpy(args, j->live_in, j->f.words * 8);
+    for (u32 r = win; r < win + 2; r++)
+        args[r / 64] &= ~((u64)1 << r % 64);
+    write_back(j, args);
+    load_number(j, 16, (u64)(uintptr_t)(j->c->bc + jit_origin(&j->f, j->i.pc)));
+    a_str(&j->a, 3, 16, X_FRAME, OFF(Frame, pc));
+    Stub* s    = new_stub(j, stub_call);
+    s->a       = win;
+    s->b       = e.argc;
+    s->call.fn = jh_call;
+    Label slow = s->at, ret = s->back;
+    load_callee(j, &e, is_cell, slow);
     check_room(j, &e, slow);
     enter_script(j, &e, ret);
     after_js_call(j, ret);
@@ -564,7 +676,7 @@ void emit_js_new(Jit* j) {
     Asm* a  = &j->a;
     u32 win = j->i.p[2], target = win + (j->i.x != 0);
     u32 f = use_box(j, win), nt = use_box(j, target);
-    Entering e = {f, new_g(j), nt, win + 2, j->i.p[3], FR_CONSTRUCT};
+    Entering e = {f, new_g(j), nt, win + 2, j->i.p[3], FR_CONSTRUCT, {0}};
     write_back(j, j->live_in);
     save_pc(j, j->i.pc);
     Stub* s         = new_stub(j, stub_call);
@@ -617,7 +729,7 @@ static void stub_run_fields(Jit* j, const Stub* s) {
 void emit_run_fields(Jit* j) {
     Asm* a     = &j->a;
     u32 ctor   = use_box(j, j->i.p[2]);
-    Entering e = {new_g(j), use_box(j, j->i.p[1]), NOREG, j->c->nregs, 0, 0};
+    Entering e = {new_g(j), use_box(j, j->i.p[1]), NOREG, j->c->nregs, 0, 0, {0}};
     write_back(j, j->live_in);
     save_pc(j, j->i.pc);
     Stub* s   = new_stub(j, stub_run_fields);

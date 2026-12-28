@@ -83,6 +83,20 @@ void emit_store_all(Jit* j, const Holding* h, const u64* live) {
 }
 
 /**
+ * Store held registers that memory does not have, of n neighbours from first on.
+ * @param j (Jit*)
+ * @param h (const Holding*)
+ * @param first (u32)
+ * @param n (u32)
+ * @return (void)
+ */
+void store_only(Jit* j, const Holding* h, u32 first, u32 n) {
+    for (u32 i = 0; i < h->n; i++)
+        if (h->v[i].dirty && h->v[i].reg >= first && h->v[i].reg < first + n)
+            store_held(&j->a, &h->v[i]);
+}
+
+/**
  * Bring memory up to date for the registers in `live`; everything stays held.
  * @param j (Jit*)
  * @param live (const u64*)

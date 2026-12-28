@@ -157,11 +157,19 @@ JitIntrinsic jflow_intrinsic(JitIns i);
 Types jflow_intrinsic_type(JitIntrinsic id);
 bool jflow_build(JitFlow* f, FnCode* c);
 void jflow_free(JitFlow* f);
+void jflow_lives(JitFlow* f, FnCode* c);
+void jflow_replace(JitFlow* f, u16* bc, JitOrigin* origin, u32 n, const u32* moved);
 
 extern const char* const jit_formats[256];
 void jinline_calls(JitFlow* f);
 bool jinline_calm(JitIns i);
+
+enum { JE_NOTHING, JE_GIVES_UP = 1, JE_STORES = 2, JE_NEVER = 4 };
+
+u32 jinline_effect(JitIns i);
 bool jinline_maths(u8 op);
+
+void jmelt_objects(JitFlow* f);
 
 void jpin_loops(JitFlow* f);
 #endif

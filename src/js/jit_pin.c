@@ -589,22 +589,7 @@ static void rewrite(Pinning* p) {
     for (size_t k = 0; k < p->origin.n; k++)
         if (p->origin.p[k].fallback)
             p->origin.p[k].fallback = moved[p->origin.p[k].fallback];
-    Handler* handlers = xcalloc(f->c->nhandlers + 1, sizeof(Handler));
-    for (u32 k = 0; k < f->c->nhandlers; k++)
-        handlers[k] = (Handler){moved[f->handlers[k].start], moved[f->handlers[k].end],
-                                moved[f->handlers[k].target]};
-    if (f->origin) {
-        free((void*)(uintptr_t)f->bc);
-        free((void*)(uintptr_t)f->handlers);
-        free(f->origin);
-    } else {
-        f->codes    = xcalloc(1, sizeof(FnCode*));
-        f->codes[0] = f->c;
-    }
-    f->bc       = p->out.p;
-    f->nbc      = (u32)p->out.n;
-    f->origin   = p->origin.p;
-    f->handlers = handlers;
+    jflow_replace(f, p->out.p, p->origin.p, (u32)p->out.n, moved);
     free(moved);
 }
 

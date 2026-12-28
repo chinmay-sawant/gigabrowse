@@ -25,7 +25,7 @@ void load_held(Jit* j, const Held* v, Types t) {
     Asm* a = &j->a;
     if (v->g != NOREG)
         a_ldr(a, 3, v->g, X_REGS, MEM(v->reg));
-    if (v->wide) {
+    if (v->wide && v->g != NOREG) {
         a_add(a, 1, v->g, v->g, X_TAG);
         a_fmov_dx(a, 7, v->g);
         a_fcvtzs_x(a, v->g, 7);
@@ -409,14 +409,19 @@ Label edge(Jit* j, u32 pc) {
 }
 
 /**
- * Stub: make the call instead of going on in the function inlined for it.
+ * Stub: make the call, or leave for the interpreter there, instead of going on in the inlined
+ * function.
  * @param j (Jit*)
  * @param s (const Stub*)
  * @return (void)
  */
 static void stub_give_up(Jit* j, const Stub* s) {
-    if (s->counts)
-        emit_count_miss(j, s);
+    if (s->counts) {
+        Stub other = *s;
+        other.pc   = j->f.blocks[s->a].start;
+        other.live = j->f.live_in + (size_t)j->f.ins_at[other.pc] * j->f.words;
+        emit_count_miss(j, &other);
+    }
     stub_edge(j, s);
 }
 

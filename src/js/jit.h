@@ -69,7 +69,14 @@ void jit_sweep(JSRuntime* rt, FnCode* c);
 void jit_free(FnCode* c);
 u32 jit_mem_used(void);
 
-enum { JIT_TRIES = 8, JIT_SHAPES = 4, JIT_INLINES = 6, JIT_PINS = 5, JIT_UNSEEN = 4 };
+enum {
+    JIT_TRIES   = 8,
+    JIT_SHAPES  = 4,
+    JIT_INLINES = 6,
+    JIT_PINS    = 5,
+    JIT_UNSEEN  = 4,
+    JIT_MELTS   = 0
+};
 
 #define JIT_THRESHOLD 750
 #define JIT_WINDOW 400

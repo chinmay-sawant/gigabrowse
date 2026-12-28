@@ -259,7 +259,7 @@ static void emit_tails(Jit* j) {
 }
 
 /**
- * Put the shapes that the code compares with behind it.
+ * Put the numbers and then the shapes that the code compares with behind it.
  * @param j (Jit*)
  * @return (void)
  */
@@ -267,6 +267,11 @@ static void emit_shapes(Jit* j) {
     Asm* a = &j->a;
     if (a->code.n % 2)
         ins(a, 0);
+    for (size_t i = 0; i < j->numbers.n; i++) {
+        bind(a, j->numbers.p[i].at);
+        ins(a, (u32)j->numbers.p[i].v);
+        ins(a, (u32)(j->numbers.p[i].v >> 32));
+    }
     for (size_t i = 0; i < j->shapes.n; i++) {
         u64 s = (u64)(uintptr_t)j->shapes.p[i].cell;
         bind(a, j->shapes.p[i].at);
@@ -414,6 +419,7 @@ bool jit_compile(FnCode* c) {
     vec_free(&j->stubs);
     vec_free(&j->entries);
     vec_free(&j->shapes);
+    vec_free(&j->numbers);
     free(j->blocks);
     jflow_free(&j->f);
     free(j);

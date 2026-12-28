@@ -65,6 +65,11 @@ typedef struct ShapeAt {
     const void* cell;
 } ShapeAt;
 
+typedef struct NumberAt {
+    Label at;
+    u64 v;
+} NumberAt;
+
 typedef struct BlockCode {
     Label label;
     bool set;
@@ -94,10 +99,12 @@ struct Jit {
     BlockCode* blocks;
     VEC(Stub) stubs;
     VEC(ShapeAt) shapes;
+    VEC(NumberAt) numbers;
     VEC(JitEntry) entries;
     Label tail_bail, tail_exit, tail_throw, tail_return, tail_lookup, tail_place;
 };
 
+void store_only(Jit* j, const Holding* h, u32 first, u32 n);
 Held* held(Jit* j, u32 r);
 u32 new_g(Jit* j);
 u32 new_f(Jit* j);
@@ -143,6 +150,7 @@ void rejoin(Jit* j, u32 stub);
 u32 next_call(Jit* j, u32 dst, u32 next);
 void call_helper(Jit* j, Call call);
 void save_pc(Jit* j, u32 pc);
+void load_number(Jit* j, u32 g, u64 v);
 void emit_js_call(Jit* j);
 void emit_js_new(Jit* j);
 void emit_js_spread(Jit* j, bool construct);

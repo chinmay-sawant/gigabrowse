@@ -274,6 +274,41 @@ static const struct {
      "for(let i=0;i<4000;i++)for(let k=i<2000?4:0;k<m.length;k++){const v=m[k];"
      "h+=a(v)+b(v)+c(v)+d(v)+e(v)+f(v)+g(v)+p(v)+q(v)+r(v,m[(k+i)%12])}",
      "83340"},
+    {PRELUDE
+     "const cell=n=>{let c=n;return{up:()=>++c,get:()=>c,put(v){c=v;return c}}},pair=(p,q)=>({p,q})"
+     ",swap=o=>({p:o.q,q:o.p}),both=o=>o.p+o.q;let kept;\n"
+     "const a=(n,x)=>{let t=0;for(let i=0;i<n;i++){const u=cell(i==50?x:i);u.up();u.up();t+=u.get()"
+     "}return t},\n"
+     "b=(n,x)=>{let t=0,p=x,q=1;for(let i=0;i<n;i++){const u=pair(p,q),v=swap(u);p=v.p+i;q=u.p;"
+     "t=both(pair(v.q,p))}return t+'|'+p+'|'+q},\n"
+     "c=(n,x)=>{let t='';for(let i=0;i<n;i++){const u={x:i,y:{z:x}};u.x=u.y.z;u.y.z=i;if(i==n-2)"
+     "kept=u;t=u.x+u.y.z}return t+JSON.stringify(kept)},\n"
+     "d=(n,x)=>{for(let i=0;i<n;i++){const u={x:i};x=u.toString===Object.prototype.toString?u.x:x}"
+     "return x},\n"
+     "e=x=>{const u={x:1,y:x},v=w=>u.y+w;u.y=u.x;return v(x)},\n"
+     "f=(n,x)=>{let r=0;try{for(let i=0;i<n;i++){const u=pair(i,i==60?x:2);r=u.p*u.q}}catch(g){"
+     "return r+g.name}return r};\n"
+     "const odd=[1.5,'s',null,undefined,2147483647,-0,{valueOf(){return 3}},{valueOf(){throw new "
+     "TypeError}},7n,true];\n"
+     "for(let r=0;r<200;r++){const x=r<120?r:odd[r%odd.length];for(const g of[()=>a(70,x),()=>b(40"
+     ",x),()=>c(30,x),()=>d(30,x),()=>e(x),()=>f(70,x)])try{add(String(g()))}catch(z){add(z.name)}}"
+     "\n",
+     "1093241203"},
+    {PRELUDE "const cell=n=>{let c=n;return{up:()=>++c,get:()=>c}};const "
+             "f=(i,v)=>{let u;return[(u={x:i}).x,u.x+1,u.x+v,u.x]},\n"
+             "g=(i,v)=>{let u;return{a:(u={x:i}).x,b:u.x+1,c:u.x*v,d:u.x}},"
+             "k=(i,v)=>{let u;return[0,(u=cell(i)).up(),[u.up()],u.get()*v,u.get()]};\n"
+             "for(let i=0;i<4000;i++){f(i,1);g(i,1);k(i,1)}\n"
+             "for(const v of['s',1.5,'3',null,{valueOf(){return 2}}])for(const q of[f,g,k])"
+             "add(JSON.stringify(q(1,v)))\n",
+     "-2063493922"},
+    {"let h=0;const f=a=>{let n=a;const f=()=>()=>n++;const g=f();g();g();return n},"
+     "k=(a,v)=>{const u={x:a,y:{z:a}};const w=u.x+u.y.z;return w*v+u.y.z};"
+     "for(let i=0;i<30000;i++)h=(h*3+f(i)+k(i,i&1?1.5:'2'))|0",
+     "-1946316176"},
+    {"let h=0;const S={c:x=>{if(++h>50)throw 0;return x}},U=function(){},q=x=>x;function Z(){let "
+     "e=7,f=2;for(;;){(q+q(((e<5)+S.c(((((f)|0)*3-(U[0]&5))&3)))))}}try{Z()}catch{}",
+     "51"},
 };
 
 /**
