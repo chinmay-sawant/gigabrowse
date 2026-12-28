@@ -194,12 +194,17 @@ void backdrop_draw(Canvas* c, const Surface* s, int ox, int oy, IRect box, const
     i32* map = xreallocarray(NULL, (size_t)t->w, sizeof *map);
     for (int x = 0; x < t->w; x++)
         map[x] = box.x0 - ox + mirror((i64)g.x0 + x - box.x0, box.x1 - box.x0);
+    const int in = CLAMP(box.x0 - g.x0, 0, t->w), out = CLAMP(box.x1 - g.x0, 0, t->w);
     for (int y = 0; y < t->h; y++) {
         const u32* p =
             s->px + (size_t)(box.y0 - oy + mirror((i64)g.y0 + y - box.y0, box.y1 - box.y0)) *
                         (size_t)s->stride;
         u32* d = t->px + (size_t)y * (size_t)t->stride;
-        for (int x = 0; x < t->w; x++)
+        for (int x = 0; x < in; x++)
+            d[x] = p[map[x]];
+        if (out > in)
+            memcpy(d + in, p + map[in], (size_t)(out - in) * sizeof *d);
+        for (int x = MAX(in, out); x < t->w; x++)
             d[x] = p[map[x]];
     }
     free(map);

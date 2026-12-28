@@ -102,18 +102,6 @@ static u32 col_span(const LBox* c) {
                : 1;
 }
 
-/**
- * Get what a cell spans.
- * @param k (LBox*)
- * @return (void)
- */
-static void read_spans(LBox* k) {
-    if (k->b.colspan)
-        return;
-    k->b.colspan = (u16)span_attr(k, A_colspan, 1, 1000);
-    k->b.rowspan = (u16)span_attr(k, A_rowspan, 0, 65534);
-}
-
 typedef VEC(Sect) Sects;
 
 /**
@@ -242,10 +230,10 @@ static void grid_open(Table* t, Layout* L, LBox* b) {
                     continue;
                 while (c < busy.n && busy.p[c] > r)
                     c = skip.p[c];
-                c = MIN(c, MAX_COLS - 1);
-                read_spans(k);
-                u32 cs = MIN((u32)k->b.colspan, MAX_COLS - c), rs = k->b.rowspan;
-                rs = rs == 0 ? end - r : MIN(rs, end - r);
+                c      = MIN(c, MAX_COLS - 1);
+                u32 cs = MIN(span_attr(k, A_colspan, 1, 1000), MAX_COLS - c),
+                    rs = span_attr(k, A_rowspan, 0, 65534);
+                rs     = rs == 0 ? end - r : MIN(rs, end - r);
                 need_cols(t, c + cs, &cap);
                 while (busy.n < c + cs) {
                     vec_push(&busy, 0);
@@ -306,9 +294,9 @@ static u8 phys_side(u8 own, u8 wm) {
  * @return (int)
  */
 static int style_rank(u8 s) {
-    static const u8 rank[] = {
-        [BS_NONE] = 0,  [BS_HIDDEN] = 0, [BS_INSET] = 1,  [BS_GROOVE] = 2, [BS_OUTSET] = 3,
-        [BS_RIDGE] = 4, [BS_DOTTED] = 5, [BS_DASHED] = 6, [BS_SOLID] = 7,  [BS_DOUBLE] = 8};
+    static const u8 rank[] = {[BS_NONE] = 0,   [BS_HIDDEN] = 0, [BS_INSET] = 1,  [BS_GROOVE] = 2,
+                              [BS_OUTSET] = 3, [BS_RIDGE] = 4,  [BS_DOTTED] = 5, [BS_DASHED] = 6,
+                              [BS_SOLID] = 7,  [BS_DOUBLE] = 8};
     return s < ARRAY_LEN(rank) ? rank[s] : 0;
 }
 

@@ -49,7 +49,6 @@ struct Box {
     bool anonymous, is_inline_level, establishes_bfc, has_inline_children, is_replaced, oof,
         is_float, needs_layout, child_needs_layout;
     u8 pseudo;
-    u16 colspan, rowspan;
     ComputedStyle* cs;
     Node* node;
     Box *parent, *first, *next, *last, *prev;

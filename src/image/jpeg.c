@@ -1,4 +1,5 @@
 #include "imgutil.h"
+#include "simd.h"
 
 static const u8 zigzag[64 + 16] = {0,  1,  8,  16, 9,  2,  3,  10, 17, 24, 32, 25, 18, 11, 4,  5,
                                    12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6,  7,  14, 21, 28,
@@ -867,6 +868,31 @@ static inline u32 ycc(int y, int cb, int cr) {
 }
 
 /**
+ * Do what ycc() does for 16 pixels, with the same result.
+ * @param o (u32*)
+ * @param y (U8x16)
+ * @param cb (U8x16)
+ * @param cr (U8x16)
+ * @return (void)
+ */
+static inline void ycc16(u32* o, U8x16 y, U8x16 cb, U8x16 cr) {
+    I16x8 r[2], g[2], b[2];
+    for (int i = 0; i < 2; i++) {
+        const I16x8 l = (I16x8)(i ? simd_wide_high(y) : simd_wide_low(y)),
+                    u = (I16x8)(i ? simd_wide_high(cb) : simd_wide_low(cb)) - 128,
+                    v = (I16x8)(i ? simd_wide_high(cr) : simd_wide_low(cr)) - 128;
+        r[i]          = l + v + ((simd_mul_high_signed(v << 7, 91881 - 65536) + 64) >> 7);
+        b[i]          = l + 2 * u + ((simd_mul_high_signed(u << 7, 116130 - 131072) + 64) >> 7);
+        typedef i32 I32x8 __attribute__((vector_size(32)));
+        const I32x8 sum = __builtin_convertvector(u, I32x8) * -22554 +
+                          __builtin_convertvector(v, I32x8) * (65536 - 46802) + 32768;
+        g[i]            = l - v + __builtin_convertvector(sum >> 16, I16x8);
+    }
+    simd_store_rgb(o, simd_narrow_clamp(r[0], r[1]), simd_narrow_clamp(g[0], g[1]),
+                   simd_narrow_clamp(b[0], b[1]));
+}
+
+/**
  * Transform the coefficients of a progressive image into its planes.
  * @param j (Jpeg*)
  * @return (void)
@@ -920,10 +946,13 @@ static void convert_row(const Jpeg* j, const u8* const* r, u32* o) {
     else if (rgb)
         for (int x = 0; x < w; x++)
             o[x] = pack_rgb(a[x], b[x], c[x]);
-    else if (j->ncomp == 3)
-        for (int x = 0; x < w; x++)
+    else if (j->ncomp == 3) {
+        int x = 0;
+        for (; x + 16 <= w; x += 16)
+            ycc16(o + x, simd_load(a + x), simd_load(b + x), simd_load(c + x));
+        for (; x < w; x++)
             o[x] = ycc(a[x], b[x], c[x]);
-    else
+    } else
         for (int x = 0; x < w; x++) {
             u32 k = r[3][x],
                 v = ycck ? ~ycc(a[x], b[x], c[x]) : (u32)(a[x] << 16 | b[x] << 8 | c[x]);

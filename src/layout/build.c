@@ -327,7 +327,7 @@ static bool blocky(const LBox* b) { return b->is_block_level && !b->b.oof && !b-
  */
 static void add(Gen* g, LBox* b) {
     ly_append(g->into, b);
-    b->depth           = (u16)(g->into->depth +
+    b->depth = (u16)(g->into->depth +
                      (b->b.kind == BOX_TABLE_WRAPPER || internal_table(b->b.kind) ? 5 : 1));
     inner_of(b)->depth = b->depth;
     if (!b->b.oof && !b->b.is_float)
@@ -1022,8 +1022,6 @@ static void update_kids(Layout* L, Node* p) {
 static void update(Layout* L, Element* e) {
     LBox* b           = e->n.box;
     ComputedStyle* cs = style_of(L->se, e);
-    if (e->n.dirty_tree)
-        b->b.colspan = 0;
     if (b->b.cs != cs) {
         ly_set_style(L, b, cs);
         LBox* in = inner_of(b);
@@ -1564,8 +1562,8 @@ static void clear_bits(Node* doc) {
         n->dirty_layout = n->dirty_child_layout = n->dirty_tree = n->dirty_child_tree =
             n->restyled = n->child_restyled = 0;
     for (Node* n = doc; n;) {
-        bool in = n->dirty_child_layout || n->dirty_child_tree || n->dirty_layout ||
-                  n->dirty_tree || n->child_restyled || n->is_shadow_root;
+        bool in         = n->dirty_child_layout || n->dirty_child_tree || n->dirty_layout ||
+                          n->dirty_tree || n->child_restyled || n->is_shadow_root;
         n->dirty_layout = n->dirty_child_layout = n->dirty_tree = n->dirty_child_tree =
             n->restyled = n->child_restyled = 0;
         if (in && is_el(n) && ((Element*)n)->shadow) {

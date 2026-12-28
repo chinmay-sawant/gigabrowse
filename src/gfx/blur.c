@@ -576,6 +576,40 @@ void blur_a8(u8* px, int stride, IRect at, IRect need, f32 sx, f32 sy) {
 
 #ifdef GFX_NEON
 /**
+ * Do what matrix_opaque() does, with the same bits, while eight pixels in a row are opaque.
+ * @param px (u32*)
+ * @param n (int)
+ * @param col (const f4[4])
+ * @return (int) how many were done
+ */
+static int matrix_eights(u32* px, int n, const f4 col[4]) {
+    int i = 0;
+    for (; i + 8 <= n; i += 8) {
+        uint8x8x4_t v = vld4_u8((const u8*)(px + i));
+        if (vminv_u8(v.val[3]) != 255)
+            break;
+        float32x4_t in[3][2];
+        for (int c = 0; c < 3; c++) {
+            const uint16x8_t wide = vmovl_u8(v.val[c]);
+            in[c][0]              = vcvtq_f32_u32(vmovl_u16(vget_low_u16(wide)));
+            in[c][1]              = vcvtq_f32_u32(vmovl_high_u16(wide));
+        }
+        for (int c = 0; c < 3; c++) {
+            uint16x4_t half[2];
+            for (int k = 0; k < 2; k++) {
+                float32x4_t o = vdupq_n_f32(col[3][c]);
+                for (int from = 0; from < 3; from++)
+                    o = vfmaq_n_f32(o, in[from][k], col[from][c]);
+                half[k] = vqmovun_s32(vcvtaq_s32_f32(o));
+            }
+            v.val[c] = vqmovn_u16(vcombine_u16(half[0], half[1]));
+        }
+        vst4_u8((u8*)(px + i), v);
+    }
+    return i;
+}
+
+/**
  * Apply a colour matrix that keeps alpha to opaque pixels.
  * @param px (u32*)
  * @param n (int)
@@ -583,7 +617,7 @@ void blur_a8(u8* px, int stride, IRect at, IRect need, f32 sx, f32 sy) {
  * @return (int) how many were done, up to the first pixel that is not opaque
  */
 static int matrix_opaque(u32* px, int n, const f4 col[4]) {
-    int i = 0;
+    int i = matrix_eights(px, n, col);
     for (; i < n && px[i] >> 24 == 255; i++) {
         const uint16x8_t wide = vmovl_u8(vcreate_u8(px[i]));
         const f4 p            = vcvtq_f32_u32(vmovl_u16(vget_low_u16(wide)));
