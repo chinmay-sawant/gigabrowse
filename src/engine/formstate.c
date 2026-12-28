@@ -125,10 +125,13 @@ void formstate_save(Page* p) {
     Entry* e = page_entry(p);
     if (e->doc != p->v->id || p->b->leave)
         return;
-    Buf all = {0};
-    if (p->far && far_call(p, (FmCall){.what = FAR_FORMS}, NULL, &all, 0))
+    Buf all    = {0};
+    FmResult r = {0};
+    if (p->far && far_call(p, (FmCall){.what = FAR_FORMS}, &r, &all, 0)) {
         set_own(&e->forms, str_sub(buf_str(&all), 0, 2 * MAX_STATE));
-    else if (!p->far)
+        e->sx = far_real(r.a);
+        e->sy = far_real(r.b);
+    } else if (!p->far)
         formstate_text(p, &e->forms);
     buf_free(&all);
 }

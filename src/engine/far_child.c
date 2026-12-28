@@ -790,13 +790,7 @@ static void call_more(FarView* v, const FmCall* q, Str all, Buf* text, FmResult*
     case FAR_DRAG:
         r->a = far_dragged(p, q, all);
         break;
-    case FAR_LOGIN_AT:
-    case FAR_LOGIN_SEEK:
-    case FAR_LOGIN_FILL:
-    case FAR_CODE_FILL:
-    case FAR_LOGIN_RESULT:
-    case FAR_FILL_AT:
-    case FAR_FILL:
+    case FAR_LOGIN_AT ... FAR_FILL:
         r->a = far_fields_called(p, q, all, text);
         break;
     case FAR_PRINT:
@@ -820,7 +814,8 @@ static void call_more(FarView* v, const FmCall* q, Str all, Buf* text, FmResult*
             break;
         gone(p);
         far_painter_drop(v);
-        page_free(p);
+        if (!away_stays(v))
+            page_free(p);
         v->p = NULL;
         break;
     }
@@ -888,6 +883,10 @@ void far_child_call(FarView* v, const FmCall* q, Str parts) {
         break;
     case FAR_FORMS: {
         Str forms = {0};
+        f32 x, y;
+        page_scroll_pos(p, &x, &y);
+        r.a = far_bits(x);
+        r.b = far_bits(y);
         formstate_text(p, &forms);
         buf_puts(&text, forms);
         drop_own(&forms);
@@ -989,7 +988,11 @@ static void look(u32 number, const FmView* m) {
         v->number  = number;
         PageHost h = *host();
         h.ud       = v;
-        v->p       = page_new(far_child.b, &h, (int)m->w, (int)m->h, dpr);
+        v->p       = away_back(number);
+        if (v->p)
+            v->p->h = h;
+        else
+            v->p = page_new(far_child.b, &h, (int)m->w, (int)m->h, dpr);
         vec_push(&far_child.views, v);
         away_view_made(v);
     }
@@ -1018,7 +1021,8 @@ static void look(u32 number, const FmView* m) {
 static void forget(FarView* v) {
     gone(v->p);
     far_painter_drop(v);
-    page_free(v->p);
+    if (!away_stays(v))
+        page_free(v->p);
     for (size_t i = 0; i < far_child.views.n; i++)
         if (far_child.views.p[i] == v) {
             vec_remove(&far_child.views, i);
@@ -1087,6 +1091,10 @@ static void handle(const IpcIncoming* in, Str parts) {
         away_kin(parts, ((const FmCall*)m)->text);
         return;
     }
+    if (in->id == FM_CALL && ((const FmCall*)m)->what == FAR_TIED) {
+        away_tied(in->serial, m);
+        return;
+    }
     FarView* v = far_view_of(in->serial);
     if (!v || (!v->p && in->id != FM_CLOSE))
         return;
@@ -1130,6 +1138,7 @@ static void note_caret(FarView* v) {
     Rect r          = {0};
     v->state.writes = page_focused(v->p) && page_caret_rect(v->p, &r);
     v->state.chosen = page_text_chosen(v->p);
+    v->state.code   = v->state.writes && page_writes_code(v->p);
     v->state.x      = far_bits(r.x);
     v->state.y      = far_bits(r.y);
     v->state.w      = far_bits(r.w);
@@ -1151,6 +1160,11 @@ static void report(FarView* v) {
     v->state.doc  = v->doc;
     if (str_starts(url, S("http")) && !p->v->initial &&
         (at != v->at || !str_eq(url, buf_str(&v->url)))) {
+        for (int i = v->at + 1; i < at; i++) {
+            const Str one = history_url(p, i);
+            if (str_starts(one, S("http")))
+                far_child_send(v, FM_ENTRY, &(FmEntry){.url = one, .at = (u32)i, .doc = v->doc});
+        }
         v->at    = at;
         v->url.n = 0;
         buf_puts(&v->url, url);
@@ -1199,7 +1213,7 @@ static void rest(void) {
     static f64 longest = REST_MS;
     bool calm          = !far_dbs_threads();
     f64 due            = web_sw_wake(far_child.b);
-    due                = MIN(due,
+    due = MIN(due,
               far_child.host && far_child.host->pump ? far_child.host->pump(now_ms()) : INFINITY);
     for (size_t i = 0; i < far_child.views.n; i++) {
         Page* p = far_child.views.p[i]->p;
