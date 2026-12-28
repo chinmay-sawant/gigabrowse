@@ -809,8 +809,7 @@ static bool is_foreign(const Nav* n, const Site* site) {
 }
 
 /**
- * Forget the name that scripts gave a tab when it goes to another site, as it would carry a number
- * there; not that of a window which another one opened and knows by it.
+ * Forget the name that scripts gave a tab when it goes to another site, unless it has an opener.
  * @param p (Page*) with the document it leaves
  * @param to (const Url*)
  * @return (void)
@@ -842,7 +841,7 @@ static View* replace_view(Nav* n, Incoming* c, Str url) {
     c->blank  = !c->failed && !c->internal && !n->has_html && str_starts(u.href, S("about:"));
     c->srcdoc = n->has_html && str_starts(u.href, S("about:srcdoc"));
     c->made   = c->blank || c->srcdoc || n->goes_on || str_eq(u.scheme, S("data")) ||
-              str_eq(u.scheme, S("blob"));
+                str_eq(u.scheme, S("blob"));
     if (!c->failed && csp_sandbox(c->made ? n->creator_csp : n->csp, &flags))
         p->csp_sandbox = sandbox_parse(flags);
     Site* site = site_for(n, c, &u);
@@ -851,7 +850,8 @@ static View* replace_view(Nav* n, Incoming* c, Str url) {
     if (old->activation != 0 && !c->foreign && site_same(old->site, site))
         v->activation = ACTIVATION_USED;
     site_unref(site);
-    page_leave_name(p, &u);
+    if (!n->held || !p->b->apart)
+        page_leave_name(p, &u);
     url_free(&u);
     if (old->may_rest)
         bfcache_put(p, old_csp);

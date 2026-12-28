@@ -203,7 +203,8 @@ void far_pip_said(Far* f, const FmAsk* m) {
         return;
     }
     if (w > PIP_SIDE_MOST || high > PIP_SIDE_MOST || !high || px.n != (size_t)w * high * 4 ||
-        (!f->pip && now_ms() - last > PIP_ACT_MS))
+        (!f->pip &&
+         (now_ms() - last > PIP_ACT_MS || !page_feature_open(f->p, S("picture-in-picture")))))
         return;
     Surface* s = surface_new((int)w, (int)high);
     if (!s)

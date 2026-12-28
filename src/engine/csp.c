@@ -783,6 +783,52 @@ bool csp_allows(const Csp* c, Str dest, Str url, bool redirected) {
 }
 
 /**
+ * Tell whether a directive lets strings be turned into code.
+ * @param c (const Csp*) that it is from
+ * @param d (const Directive*) or NULL
+ * @return (bool)
+ */
+static bool lets_eval(const Csp* c, const Directive* d) {
+    return !d || has_keyword(d->value, S("'unsafe-eval'")) ||
+           (c->trust == CSP_TRUST_ENFORCE && has_keyword(d->value, S("'trusted-types-eval'")));
+}
+
+/**
+ * Tell of every policy that came with a worker and that a request of it goes against.
+ * @param who (const CspWorker*)
+ * @param dest (Str) or "eval": it turns a string into code
+ * @param url (Str) not used for "eval"
+ * @param tell (void (*)(void* ud, const CspBreach* b))
+ * @param ud (void*) for tell
+ * @return (void)
+ */
+void csp_breaches(const CspWorker* who, Str dest, Str url,
+                  void (*tell)(void* ud, const CspBreach* b), void* ud) {
+    if (!who->own || !who->csp)
+        return;
+    if (str_eq(dest, S("eval"))) {
+        for (size_t i = 0; i < who->csp->p.n; i++) {
+            const Policy* p = &who->csp->p.p[i];
+            if (!lets_eval(who->csp, find(p, F_EVAL)))
+                tell(ud, &(CspBreach){fall[F_EVAL][0], dest, p->text, p->report_only});
+        }
+        return;
+    }
+    Url u;
+    if (str_starts(url, S("chrome-extension:")) || !url_parse(url, NULL, &u))
+        return;
+    const int k = kind_of(dest);
+    for (size_t i = 0; i < who->csp->p.n; i++) {
+        const Policy* p    = &who->csp->p.p[i];
+        const Directive* d = find(p, k);
+        if (d && !lets(who->csp, d, k, &u, NULL, false, false))
+            tell(ud, &(CspBreach){fall[k][0], str_sub(blocked_url(&u), 0, 2048), p->text,
+                                  p->report_only});
+    }
+    url_free(&u);
+}
+
+/**
  * Tell whether a worker may load url as dest: by the policies that came with it, else by those of
  * its page.
  * @param v (View*) of the page
@@ -813,11 +859,8 @@ bool csp_worker_url(View* v, const CspWorker* who, Str dest, Str url, Str asked)
  */
 bool csp_evals(const Csp* c) {
     bool ok = true;
-    for (size_t i = 0; c && i < c->p.n; i++) {
-        const Directive* d = c->p.p[i].report_only ? NULL : find(&c->p.p[i], F_EVAL);
-        ok &= !d || has_keyword(d->value, S("'unsafe-eval'")) ||
-              (c->trust == CSP_TRUST_ENFORCE && has_keyword(d->value, S("'trusted-types-eval'")));
-    }
+    for (size_t i = 0; c && i < c->p.n; i++)
+        ok &= c->p.p[i].report_only || lets_eval(c, find(&c->p.p[i], F_EVAL));
     return ok;
 }
 
@@ -841,8 +884,8 @@ int csp_peek(View* v, Str dest, Str url, Str nonce, Str integrity) {
         if (!d || ((k == F_SCRIPT || k == F_STYLE) && nonce_is(d->value, nonce)) ||
             (k == F_SCRIPT && integrity_ok(d->value, integrity)))
             continue;
-        ok = !(k == F_SCRIPT && has_keyword(d->value, S("'strict-dynamic'"))) &&
-             list_ok(d->value, &v->csp->self, &u, false);
+        ok  = !(k == F_SCRIPT && has_keyword(d->value, S("'strict-dynamic'"))) &&
+              list_ok(d->value, &v->csp->self, &u, false);
         any = true;
     }
     url_free(&u);
@@ -966,9 +1009,7 @@ bool page_csp_eval(Page* p, Str source) {
     for (size_t i = 0; i < p->v->csp->p.n; i++) {
         const Policy* q    = &p->v->csp->p.p[i];
         const Directive* d = find(q, F_EVAL);
-        if (!d || has_keyword(d->value, S("'unsafe-eval'")) ||
-            (p->v->csp->trust == CSP_TRUST_ENFORCE &&
-             has_keyword(d->value, S("'trusted-types-eval'"))))
+        if (lets_eval(p->v->csp, d))
             continue;
         Str sample = has_keyword(d->value, S("'report-sample'")) ? sample_of(source) : S("");
         violated(p->v, q, fall[F_EVAL][0], S("eval"), sample, NULL);

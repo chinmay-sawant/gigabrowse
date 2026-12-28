@@ -15,6 +15,7 @@ static _Atomic int srv_conns;
 static Str srv_binary;
 static _Atomic u64 srv_poured;
 static _Atomic int srv_pouring;
+static _Atomic int srv_held;
 static void (*srv_seen)(const char* head);
 
 /**
@@ -60,6 +61,36 @@ static void srv_endless(int fd) {
 }
 
 /**
+ * Leave a request without an answer until the other side hangs up.
+ * @param fd (int)
+ * @return (void)
+ */
+static void srv_hold(int fd) {
+    char some[512];
+    srv_held++;
+    while (os_recv(fd, some, sizeof some) > 0) {
+    }
+    srv_held--;
+    os_sock_close(fd);
+}
+
+/**
+ * Serve the bodies that last as long as the other side wants.
+ * @param fd (int) closed when it was one
+ * @param body (const char*) or NULL
+ * @return (bool) it was one
+ */
+static bool srv_lasting(int fd, const char* body) {
+    if (body && !strcmp(body, "@endless"))
+        srv_endless(fd);
+    else if (body && !strcmp(body, "@held"))
+        srv_hold(fd);
+    else
+        return false;
+    return true;
+}
+
+/**
  * Answer one request on the socket in arg from the route table, then close it.
  * @param arg (void*)
  * @return (void*)
@@ -92,10 +123,8 @@ static void* srv_conn(void* arg) {
     __sync_fetch_and_add(&srv_hits, 1);
     if (r->delay)
         os_sleep(r->delay);
-    if (r->path && !strcmp(r->body, "@endless")) {
-        srv_endless(fd);
+    if (srv_lasting(fd, r->path ? r->body : NULL))
         return NULL;
-    }
     const Str body    = !r->path                       ? S("")
                         : !strcmp(r->body, "@binary")  ? srv_binary
                         : !strcmp(r->body, "@cookies") ? cookies

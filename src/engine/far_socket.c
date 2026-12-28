@@ -168,7 +168,7 @@ static bool connect_to(FarProcess* pr, const FmSocket* q) {
     vec_push(&pr->sockets, s);
     const WsCallbacks cb = {
         .ud = s, .open = on_open, .message = on_message, .closed = on_closed, .error = on_error};
-    const PageHost* h = pr->pages.n ? &pr->pages.p[0]->p->h : NULL;
+    const PageHost* h = pr->pages.n ? far_host(pr->pages.p[0]) : NULL;
     if (h && h->block && h->block(h->ud, q->url, S("websocket"))) {
         on_error(s);
         on_closed(s, CLOSED_LOST, S(""), false);

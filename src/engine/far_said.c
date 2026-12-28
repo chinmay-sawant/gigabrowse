@@ -43,10 +43,21 @@ bool far_may_go(const Far* f, Str url) {
  * @return (bool)
  */
 static bool has_ties(const Far* f) {
+    if (f->pr->b->apart)
+        return far_tied(f);
     bool ties = f->number >= FAR_MADE;
     for (size_t i = 0; i < f->pr->pages.n && !ties; i++)
         ties = f->pr->pages.p[i]->number >= FAR_MADE;
     return ties;
+}
+
+/**
+ * Tell whether a method is one that links and forms have.
+ * @param method (Str) empty: GET
+ * @return (bool)
+ */
+static bool is_plain(Str method) {
+    return !method.n || str_eq(method, S("GET")) || str_eq(method, S("POST"));
 }
 
 /**
@@ -59,6 +70,13 @@ static bool on_go(Far* f, const FmGo* m) {
     Page* p = f->p;
     if (m->doc != f->doc || f->reads)
         return true;
+    if (m->tie) {
+        buf_puts(&f->pr->now, m->body);
+        if ((m->how == HIST_PUSH || m->how == HIST_REPLACE) && far_may_go(f, m->url) &&
+            is_plain(m->method))
+            far_tie_goes(f, m, buf_str(&f->pr->now));
+        return true;
+    }
     p = m->how == HIST_TRAVERSE ? page_top(p) : p;
     if (m->how == HIST_TRAVERSE && p->go_set)
         return true;
@@ -75,7 +93,7 @@ static bool on_go(Far* f, const FmGo* m) {
     }
     if (m->how != HIST_RELOAD && !far_may_go(f, m->url))
         return true;
-    if (m->method.n && !str_eq(m->method, S("GET")) && !str_eq(m->method, S("POST")))
+    if (!is_plain(m->method))
         return false;
     buf_puts(&f->pr->now, m->body);
     if ((m->number || far_up(f)) && far_frame_goes(f, m, buf_str(&f->pr->now)))
@@ -93,6 +111,27 @@ static bool on_go(Far* f, const FmGo* m) {
 }
 
 /**
+ * Give a tab that a page has opened the sandbox of that page, unless its tabs are free of it.
+ * @param f (const Far*)
+ * @param q (Page*) or NULL
+ * @return (void)
+ */
+static void hand_on_sandbox(const Far* f, Page* q) {
+    if (q && !q->dead && page_in_sandbox(f->p) && sandboxed(f->p, SB_ESCAPE))
+        q->sandbox = SB_ON | sandbox_both(f->p->sandbox, f->p->csp_sandbox);
+}
+
+/**
+ * Tell whether the mouse or the keys are in a page, so that its status and hints may be shown.
+ * @param f (const Far*)
+ * @return (bool)
+ */
+static bool is_pointed_at(const Far* f) {
+    const FarTab* t = far_root(f)->tab;
+    return t ? t->over == f->number || t->focus == f->number : !far_up(f);
+}
+
+/**
  * Open a tab for an address that a page has a link to.
  * @param f (Far*)
  * @param m (const FmAsk*)
@@ -100,9 +139,11 @@ static bool on_go(Far* f, const FmGo* m) {
  */
 static void open_tab(Far* f, const FmAsk* m) {
     PageHost* h = far_host(f);
-    if (h->open && far_acted(f) && far_may_go(f, m->a) && !sandboxed(f->p, SB_POPUPS))
-        h->open(h->ud, m->a, S("_blank"), m->n);
-    else if (h->popup_refused)
+    if (h->open && far_acted(f) && far_may_go(f, m->a) && !sandboxed(f->p, SB_POPUPS)) {
+        page_lead(f->p->b, f->p);
+        hand_on_sandbox(f, h->open(h->ud, m->a, S("_blank"), m->n));
+        page_lead(f->p->b, NULL);
+    } else if (h->popup_refused)
         h->popup_refused(h->ud, m->a);
 }
 
@@ -192,7 +233,7 @@ static bool ask_power(Far* f, const FmAsk* m, Buf* out) {
     if (m->what == FAR_NOTIFY)
         return notify(f, m);
     if (m->what == FAR_PRINTED) {
-        if (h->print)
+        if (h->print && !sandboxed(f->p, SB_MODALS))
             h->print(h->ud, f->p);
         return true;
     }
@@ -222,7 +263,7 @@ static bool about_powers(Far* f, const FmAsk* m) {
         far_fields_sent(f, m);
         return true;
     case FAR_OUTSIDE:
-        if (far_acted(f))
+        if (far_acted(f) && !sandboxed(f->p, SB_POPUPS) && !f->p->hidden)
             nav_outside(f->p, NULL, far_speaks_for(f->pr, m->b) ? m->b : page_origin(f->p), m->a,
                         0);
         return true;
@@ -268,6 +309,8 @@ static void show_words(Far* f, const FmAsk* m) {
     const PageHost* h = far_host(f);
     if (m->what == FAR_TITLE)
         take_title(f, m);
+    else if (m->a.n && m->what != FAR_CONSOLE && !is_pointed_at(f))
+        return;
     else if (m->what == FAR_STATUS && h->status)
         h->status(h->ud, m->a);
     else if (m->what == FAR_TIP && h->tip)
@@ -587,7 +630,13 @@ static bool on_opened(Far* f, const FmOpened* m) {
         nav_drop(q->nav);
         q->nav = NULL;
     }
+    hand_on_sandbox(f, q);
     far_enter(pr, q, m->number);
+    if (pr->b->apart) {
+        far_tie(f, q->far);
+        if (!str_ieq(m->target, S("_blank")))
+            page_set_name(q, m->target);
+    }
     far_view(q);
     far_sheets(q, false);
     page_loading(q, false, 1);

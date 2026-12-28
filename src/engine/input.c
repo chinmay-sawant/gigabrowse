@@ -74,15 +74,15 @@ Element* event_element(Node* n) {
  * @return (MouseInfo)
  */
 MouseInfo mouse_for(View* v, const MouseInfo* m, f32 x, f32 y) {
-    MouseInfo r = *m;
-    r.x         = x;
-    r.y         = y;
-    r.page_x    = x + v->sx;
-    r.page_y    = y + v->sy;
-    r.related   = NULL;
-    r.dx        = m->dx / v->p->zoom;
-    r.dy        = m->dy / v->p->zoom;
-
+    MouseInfo r      = *m;
+    r.x              = x;
+    r.y              = y;
+    r.page_x         = x + v->sx;
+    r.page_y         = y + v->sy;
+    r.related        = NULL;
+    r.detail         = MAX(m->detail, 0);
+    r.dx             = m->dx / v->p->zoom;
+    r.dy             = m->dy / v->p->zoom;
     const Pointer* q = pointer_of(v->p);
     f32 zoom         = root_of(v->p)->zoom;
     r.screen_x       = q->x * zoom;

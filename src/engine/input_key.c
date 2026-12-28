@@ -796,6 +796,23 @@ static void paste_event(View* v, Node* t, bool plain) {
 }
 
 /**
+ * Fire a paste event for a text in place of what is on the clipboard.
+ * @param v (View*)
+ * @param t (Node*)
+ * @param text (Str)
+ * @return (bool) false when the page has dealt with it
+ */
+bool clipboard_offer(View* v, Node* t, Str text) {
+    const DataItem item = {S("text/plain"), text, NULL};
+    JSRuntime* rt       = v->b->rt;
+    JSValue* data       = transfer(v, &item, 1, false);
+    const bool ok       = clip_event(v, t, "paste", data);
+    if (data)
+        js_unroot(rt, data);
+    return ok;
+}
+
+/**
  * Fire copy, cut or paste and carry it out as the page or the default says.
  * @param v (View*)
  * @param type (const char*)

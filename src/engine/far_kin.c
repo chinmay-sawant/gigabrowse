@@ -17,19 +17,6 @@ static void text(Pack* p, Str* s, size_t most) {
 }
 
 /**
- * Write or read a rectangle.
- * @param p (Pack*)
- * @param r (Rect*)
- * @return (void)
- */
-static void rect(Pack* p, Rect* r) {
-    r->x = pack_f32(p, r->x);
-    r->y = pack_f32(p, r->y);
-    r->w = pack_f32(p, r->w);
-    r->h = pack_f32(p, r->h);
-}
-
-/**
  * Write or read a frame.
  * @param p (Pack*)
  * @param n (FarNode*)
@@ -146,7 +133,7 @@ void far_pack_box(Pack* p, FarBox* b) {
     b->zoom = pack_f32(p, b->zoom);
     PACK_FLAG(p, b->shown);
     PACK_FLAG(p, b->dark);
-    rect(p, &b->seen);
+    pack_rect(p, &b->seen);
     PACK_NUM(p, b->sandbox, UINT32_MAX);
     PACK_FLAG(p, b->fills);
     text(p, &b->name, NAME_MAX_BYTES);
@@ -198,7 +185,7 @@ void far_pack_holes(Pack* p, FarHoles* h) {
         PACK_NUM(p, x->serial, UINT32_MAX);
         for (size_t k = 0; k < ARRAY_LEN(m); k++)
             *m[k] = pack_f32(p, *m[k]);
-        rect(p, &x->clip);
+        pack_rect(p, &x->clip);
         PACK_FLAG(p, x->over);
     }
 }

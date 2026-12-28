@@ -924,6 +924,23 @@ int history_at(Page* p) {
 }
 
 /**
+ * Return the address that a tab has at one of its steps.
+ * @param p (Page*)
+ * @param at (int) as from history_at
+ * @return (Str) borrowed
+ */
+Str history_url(Page* p, int at) {
+    Steps s = {0};
+    Str url = p->v->url.href;
+    steps_at(p, &s);
+    for (size_t i = 0; at >= 0 && (size_t)at < s.n && i < p->hist.n; i++)
+        if (p->hist.p[i].step <= s.p[at])
+            url = p->hist.p[i].url;
+    vec_free(&s);
+    return url;
+}
+
+/**
  * Go to a step of the document that is shown, as the browser has it.
  * @param p (Page*)
  * @param at (int)

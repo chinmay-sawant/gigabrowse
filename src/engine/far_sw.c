@@ -76,7 +76,7 @@ static size_t file_at(Browser* b, Str key, Str scope) {
 }
 
 /**
- * Append the heads of all files that are of sites of a renderer, each after its length.
+ * Append the heads of all files that a renderer may read now, each after its length.
  * @param pr (const FarProcess*)
  * @param dir (Str) of the profile
  * @param out (Buf*)
@@ -87,8 +87,10 @@ static void list_files(const FarProcess* pr, Str dir, Buf* out) {
     Buf path         = {0};
     for (size_t i = 0; i < b->far_sw.n && out->n < LIST_MOST; i++) {
         const FarSwFile* x = b->far_sw.p[i];
-        Buf one            = {0};
-        if (!far_speaks_for(pr, x->key))
+        Buf one = {0}, key = {0};
+        const bool own_one = far_own_key(pr, x->key, &key);
+        buf_free(&key);
+        if (!own_one)
             continue;
         if (x->bytes.n)
             buf_puts(&one, buf_str(&x->bytes));
@@ -116,6 +118,7 @@ static bool files(FarProcess* pr, const FmAsk* q, Buf* out) {
     Buf path = {0}, own_key = {0};
     begin(b);
     if (q->what == FAR_SW_LIST) {
+        pr->sw_listed = true;
         list_files(pr, dir, out);
         return true;
     }
@@ -240,6 +243,16 @@ void far_sw_permits(Browser* b) {
     for (FarProcess* pr = b->renderers; pr; pr = pr->next)
         if (!pr->lost)
             far_send_process(pr, FM_SW_PERMITS, 0, &(FmNothing){0});
+}
+
+/**
+ * Have a renderer ask again for the files of its service workers, as it may read more of them now.
+ * @param pr (FarProcess*)
+ * @return (void)
+ */
+void far_sw_more(FarProcess* pr) {
+    if (pr->sw_listed && !pr->lost)
+        far_send_process(pr, FM_SW_MORE, 0, &(FmNothing){0});
 }
 
 /**
@@ -691,6 +704,10 @@ bool far_sw_asked(const IpcIncoming* in, Str parts) {
     }
     if (in->id == FM_SW_PERMITS) {
         web_sw_permits(far_child.b);
+        return true;
+    }
+    if (in->id == FM_SW_MORE) {
+        web_sw_more(far_child.b);
         return true;
     }
     if (in->id == FM_SW_NOTICED) {

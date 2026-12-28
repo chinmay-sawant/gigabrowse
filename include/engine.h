@@ -539,6 +539,7 @@ void page_load_changed(Page* p);
 u32 page_serial(const Page* p);
 Str page_origin(Page* p);
 Str page_top_origin(Page* p);
+EmbedMode page_embeds(const Page* p);
 bool page_bare(const Page* p);
 bool page_same_origin(Page* a, Page* b);
 u64 page_origin_serial(Page* p);
@@ -813,6 +814,8 @@ bool page_login_seek(Page* top);
 typedef enum { FILLED_NOTHING, FILLED_NAME, FILLED_PASSWORD, FILLED_TOO_LONG } LoginFilled;
 
 LoginFilled page_code_fill(Page* top, const LoginSpot* s, Str code);
+bool page_code_paste(Page* top, const LoginSpot* s, Str code, Str whole);
+bool page_writes_code(Page* top);
 LoginFilled page_login_fill(Page* top, const LoginSpot* s, Str user, Str pass, bool fresh);
 LoginResult page_login_result(Page* top, const LoginSent* s);
 void page_login_sends(Page* p);
@@ -916,6 +919,15 @@ NetRequest* page_fetch_for(Page* p, const CspWorker* who, const NetFetch* f,
                            const NetCallbacks* cb);
 bool page_csp_socket(Page* p, const CspWorker* who, Str url);
 CspWorker browser_service_csp(const ServiceAsk* a);
+
+typedef struct CspBreach {
+    const char* directive;
+    Str blocked, policy;
+    bool report_only;
+} CspBreach;
+
+void csp_breaches(const CspWorker* who, Str dest, Str url,
+                  void (*tell)(void* ud, const CspBreach* b), void* ud);
 
 enum { PRINT_MARGINS_DEFAULT, PRINT_MARGINS_NONE, PRINT_MARGINS_SMALL, PRINT_MARGINS_OWN };
 

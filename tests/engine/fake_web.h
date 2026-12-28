@@ -1697,3 +1697,10 @@ void web_set_driven(bool on) { UNUSED(on); }
  * @return (bool)
  */
 bool web_driven(void) { return false; }
+
+/**
+ * Do nothing.
+ * @param b (Browser*)
+ * @return (void)
+ */
+void web_sw_more(Browser* b) { UNUSED(b); }

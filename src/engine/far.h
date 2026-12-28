@@ -33,6 +33,7 @@ typedef enum FarMessage {
     FM_SW_PUSH,
     FM_SW_NOTICED,
     FM_SW_PERMITS,
+    FM_SW_MORE,
     FM_FETCH,
     FM_CANCEL,
     FM_SOCKET,
@@ -193,6 +194,7 @@ typedef enum {
     FAR_LOGIN_SEEK,
     FAR_LOGIN_FILL,
     FAR_CODE_FILL,
+    FAR_CODE_PASTE,
     FAR_LOGIN_RESULT,
     FAR_FILL_AT,
     FAR_FILL,
@@ -222,9 +224,12 @@ typedef enum {
     FAR_SEEN,
     FAR_POSTED,
     FAR_PORT_IS,
+    FAR_TIED,
     FAR_TAB,
     FAR_CALLS
 } FarCall;
+
+typedef enum { TIE_HERE, TIE_AWAY, TIE_OVER } FarTieIs;
 
 typedef struct FmCall {
     u32 number, what, a, b, c;
@@ -356,6 +361,8 @@ typedef enum {
     FAR_STEP,
     FAR_PART,
     FAR_CHAIN,
+    FAR_TIE_POST,
+    FAR_TIE_CLOSE,
     FAR_REVEAL,
     FAR_TELLS
 } FarTell;
@@ -381,6 +388,7 @@ typedef struct FmGo {
     bool held;
     bool by_user;
     u32 number, serial;
+    u32 tie;
     Str body;
 } FmGo;
 
@@ -485,6 +493,7 @@ typedef struct FmEntry {
 
 typedef struct FmState {
     bool loading, typed, dark, fullscreen, writes, chosen;
+    bool code;
     u32 progress;
     u32 cursor, doc;
     u32 x, y, w, h;
@@ -548,7 +557,7 @@ typedef struct FarProcess {
     struct FarMedia* media;
     int holds;
     bool tabbed;
-    bool mixed;
+    bool sw_listed;
     int depth;
     bool lost;
 } FarProcess;
@@ -683,8 +692,15 @@ bool far_attends(const Page* top);
 bool far_take_pointer(Page* top);
 Page* far_player(const Page* top);
 const FarWay* far_way(const FarProcess* pr, u32 page, u32 frame, Str url);
+bool far_bring(Far* f, Far* to, const FmAsk* m, FarPosted x, u32 serial);
 bool far_frame_tell(Far* f, const FmAsk* m, bool* ok);
 bool far_port_tell(FarProcess* pr, const FmAsk* m);
+void far_tie(Far* by, Far* at);
+bool far_tied(const Far* f);
+void far_tie_moves(Far* old, Far* now);
+void far_ties_end(const Far* f);
+bool far_tie_tell(Far* f, const FmAsk* m, Str all);
+void far_tie_goes(Far* f, const FmGo* m, Str body);
 void far_ports_end(const FarProcess* pr);
 bool far_frame_goes(Far* f, const FmGo* m, Str body);
 void far_frame_entry(Far* f, const FmEntry* m);
@@ -710,7 +726,7 @@ bool far_has_frames(const Page* top);
 typedef bool (*FarEach)(Far* f, void* ud);
 bool far_each(const Page* p, FarEach fn, void* ud);
 bool far_in_tab_of(const FarProcess* pr, Str top, bool site);
-FarProcess* far_frame_process(Browser* b, Str site);
+FarProcess* far_frame_process(const Page* top, Str site);
 
 bool far_send(Far* f, u32 id, const void* body);
 bool far_send_process(FarProcess* pr, u32 id, u32 number, const void* body);
@@ -754,6 +770,7 @@ void far_caches_give(FarProcess* pr);
 void far_caches_join(IpcHandle h, bool caches);
 bool far_zone_file(const char* name, Buf* out);
 void far_sw_keep(Browser* b);
+void far_sw_more(FarProcess* pr);
 void far_notice_read(Str text, u32 flags, WebNotice* n);
 void far_sw_forget(Browser* b, Str site);
 bool far_sw_asked(const IpcIncoming* in, Str parts);
@@ -799,6 +816,7 @@ bool far_login_at(Page* p, LoginSpot* out);
 bool far_fill_at(Page* p, FillSpot* out);
 LoginFilled far_login_fill(Page* p, const LoginSpot* s, Str user, Str pass, bool fresh);
 LoginFilled far_code_fill(Page* p, const LoginSpot* s, Str code);
+bool far_code_paste(Page* p, const LoginSpot* s, Str code, Str whole);
 int far_fill(Page* p, const FillSpot* s, const Str values[FILL__N]);
 LoginResult far_login_result(Page* p, const LoginSent* s);
 void far_fields_sent(Far* f, const FmAsk* m);
@@ -907,6 +925,7 @@ struct FarView {
     u32 held;
     u32 focus;
     bool backwards;
+    u32 tie;
     u64 document;
 };
 
@@ -945,6 +964,9 @@ void away_install(void);
 void away_kin(Str parts, Str rest);
 void away_view_made(FarView* v);
 void away_view_gone(void);
+void away_tied(u32 number, const FmCall* q);
+Page* away_back(u32 number);
+bool away_stays(FarView* v);
 bool away_called(FarView* v, const FmCall* q, Str bytes, FmResult* r);
 void away_about(Page* c, Buf* out);
 void away_report(FarView* v, bool now);

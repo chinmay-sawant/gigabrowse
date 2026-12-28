@@ -571,6 +571,43 @@ void edit_field_insert(View* v, Element* e, Str text, const char* type) {
 }
 
 /**
+ * Paste a part of a text over the selection, so that Undo gives the whole text and then what was
+ * there before.
+ * @param v (View*)
+ * @param e (Element*)
+ * @param part (Str)
+ * @param whole (Str)
+ * @return (void)
+ */
+void edit_field_paste_part(View* v, Element* e, Str part, Str whole) {
+    size_t a, b;
+    keep(e);
+    sel_of(e, control_shown(e), &a, &b, NULL);
+    const bool done = edit(v, e, a, b, part, "insertFromPaste", true, KIND_OTHER);
+    Edit* d         = edit_of(e);
+    if (done && d->pos && d->pos == d->list.n) {
+        Undo *last = &vec_last(&d->list), first = {.at = last->at, .sel_a = last->sel_a};
+        Buf s = {0}, all = {0};
+        const Str old = buf_str(&last->out);
+        text_of(e, &s);
+        clean(e, buf_str(&s), last->at, last->at + last->in.n, whole, &all);
+        buf_puts(&first.in, buf_str(&all));
+        buf_puts(&first.out, old);
+        first.sel_b = last->sel_b;
+        last->out.n = 0;
+        last->sel_a = last->sel_b =
+            off16(buf_str(&s), last->at) + (u32)utf8_to_utf16_len(buf_str(&all));
+        buf_puts(&last->out, buf_str(&all));
+        d->bytes += 2 * all.n;
+        vec_insert(&d->list, d->list.n - 1, first);
+        d->pos = d->list.n;
+        buf_free(&s);
+        buf_free(&all);
+    }
+    drop(e);
+}
+
+/**
  * Set the value the user is trying in a popup, with an input event; change comes when he is done.
  * @param v (View*)
  * @param e (Element*)

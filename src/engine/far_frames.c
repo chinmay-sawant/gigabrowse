@@ -1,7 +1,15 @@
 #include "far.h"
 #include "input.h"
 
-enum { FRAME_PROCESSES = 24, WAYS_MAX = 300, PORTS_MAX = 20000, KIN_MS = 1000, KIN_MOST = 2000 };
+enum {
+    FRAME_PROCESSES = 200,
+    FRAME_SITES     = 64,
+    WAYS_MAX        = 300,
+    PORTS_MAX       = 20000,
+    PORTS_OWN       = 5000,
+    KIN_MS          = 1000,
+    KIN_MOST        = 2000
+};
 
 typedef struct FarPort {
     u64 id;
@@ -133,12 +141,37 @@ static void tops_note(FarProcess* pr, Str top) {
         vec_remove(&pr->tops, 0);
     }
     vec_push(&pr->tops, str_dupz(top));
+    far_sw_more(pr);
 }
 
 typedef struct Census {
     Arena mem;
     VEC(FarKin) all;
 } Census;
+
+/**
+ * Cut the address in the src of a frame down to its origin or scheme, all that other sites may
+ * know.
+ * @param up (View*) the document around the frame
+ * @param src (Str)
+ * @param mem (Arena*) that the result lives in
+ * @return (Str)
+ */
+static Str src_for_all(View* up, Str src, Arena* mem) {
+    const Str at = src.n ? view_url_of(up, mem, src) : S("");
+    Buf b        = {0};
+    Url u;
+    if (!at.n || !url_parse(at, NULL, &u))
+        return S("");
+    if (str_starts(u.scheme, S("http")))
+        url_origin(&u, &b);
+    else
+        buf_printf(&b, STR_FMT ":", STR_ARG(u.scheme));
+    const Str out = arena_str(mem, buf_str(&b));
+    buf_free(&b);
+    url_free(&u);
+    return out;
+}
 
 /**
  * Append a page to the census of its tab.
@@ -183,7 +216,7 @@ static bool count(Far* f, void* ud) {
     if (up) {
         k.in    = (FarAddress){up->number, f->frame};
         k.allow = el_get(f->p->frame_el, ATOM("allow"));
-        k.src   = el_get(f->p->frame_el, A_src);
+        k.src   = src_for_all(up->p->v, el_get(f->p->frame_el, A_src), &c->mem);
         k.fills = el_has(f->p->frame_el, ATOM("allowfullscreen"));
         k.bare  = f->p->v->bare;
     }
@@ -242,35 +275,43 @@ static void news(const Far* f, FrameNews what, u32 n, Str text) {
         far_post(up, (FmCall){.what = FAR_FRAME, .a = f->frame, .b = what, .c = n, .text = text});
 }
 
+typedef VEC(const FarProcess*) Processes;
+
 /**
- * Return the process for documents of a site in frames.
- * @param b (Browser*)
- * @param site (Str)
- * @return (FarProcess*) NULL: none could be started
+ * Note the process of a frame, once.
+ * @param f (Far*)
+ * @param ud (void*) Processes
+ * @return (bool)
  */
-FarProcess* far_frame_process(Browser* b, Str site) {
-    FarProcess* least = NULL;
-    int n             = 0;
+static bool process_note(Far* f, void* ud) {
+    Processes* all = ud;
+    for (size_t i = 0; i < all->n; i++)
+        if (all->p[i] == f->pr)
+            return true;
+    if (f->p->parent)
+        vec_push(all, f->pr);
+    return true;
+}
+
+/**
+ * Return the process that only documents of one site in frames have.
+ * @param top (const Page*) the page of the tab
+ * @param site (Str)
+ * @return (FarProcess*) NULL: there are too many, or it could not be started
+ */
+FarProcess* far_frame_process(const Page* top, Str site) {
+    Browser* b    = top->b;
+    int n         = 0;
+    Processes own = {0};
     for (FarProcess* pr = b->renderers; pr; pr = pr->next) {
-        if (pr->lost)
-            continue;
-        if (str_eq(pr->who.site, site))
+        if (!pr->lost && str_eq(pr->who.site, site))
             return pr;
-        if (pr->mixed)
-            for (size_t i = 0; i < pr->guests.n; i++)
-                if (str_eq(pr->guests.p[i].site, site))
-                    return pr;
-        if (pr->tabbed)
-            continue;
-        n++;
-        if (!least || pr->pages.n < least->pages.n)
-            least = pr;
+        n += !pr->lost && !pr->tabbed;
     }
-    if (n < FRAME_PROCESSES || !least)
-        return far_process(b, site);
-    least->mixed = true;
-    far_guest(least, site, false);
-    return least;
+    far_each(top, process_note, &own);
+    const bool full = n >= FRAME_PROCESSES || own.n >= FRAME_SITES;
+    vec_free(&own);
+    return full ? NULL : far_process(b, site);
 }
 
 /**
@@ -504,7 +545,7 @@ bool far_frame_takes(FarProcess* pr, const FarGuestAsk* a, const NetResponse* r,
     } else {
         FarProcess* to = p.bad || top_of(up->p)->b->pages.n > 5 * FAR_KINS_MAX
                              ? NULL
-                             : far_frame_process(b, buf_str(&site));
+                             : far_frame_process(top_of(up->p), buf_str(&site));
         if (!to) {
             buf_puts(error, S("crash: there is no process for the frame"));
             net_cancel(q);
@@ -794,12 +835,44 @@ static bool ports_note(FarProcess* from, FarProcess* to, Str bytes) {
     const size_t n = web_wires_in(bytes, ids, ARRAY_LEN(ids));
     if (n > ARRAY_LEN(ids) || g_ports.n + n > PORTS_MAX || (n && from == to))
         return false;
+    size_t own = n;
+    for (size_t k = 0; n && k < g_ports.n; k++)
+        own += g_ports.p[k].a == from;
+    if (n && own > PORTS_OWN)
+        return false;
     for (size_t i = 0; i < n; i++)
         for (size_t k = 0; k < g_ports.n; k++)
             if (g_ports.p[k].id == ids[i])
                 return false;
     for (size_t i = 0; i < n; i++)
         vec_push(&g_ports, ((FarPort){ids[i], from, to}));
+    return true;
+}
+
+/**
+ * Give a message to a page of another renderer.
+ * @param f (Far*) whose script sends it
+ * @param to (Far*) NULL: it is gone
+ * @param m (const FmAsk*)
+ * @param x (FarPosted) its origin and what it is for are filled in here
+ * @param serial (u32) of a frame in there, or 0
+ * @return (bool) false: f speaks for others
+ */
+bool far_bring(Far* f, Far* to, const FmAsk* m, FarPosted x, u32 serial) {
+    if (!str_eq(m->top, S("null")) && !far_speaks_for(f->pr, m->top))
+        return false;
+    if (!to || to->leaving || (m->a.n && !far_speaks_for(to->pr, m->a)) ||
+        !ports_note(f->pr, to->pr, x.bytes))
+        return true;
+    Buf b    = {0};
+    x.origin = m->top;
+    x.want   = m->a;
+    far_pack_posted(&(Pack){.out = &b}, &x);
+    far_post(to, (FmCall){.what = FAR_POSTED,
+                          .a    = serial,
+                          .b    = m->what == FAR_TIE_POST ? m->n : 0,
+                          .text = buf_str(&b)});
+    buf_free(&b);
     return true;
 }
 
@@ -816,20 +889,10 @@ static bool on_post(Far* f, const FmAsk* m, Str all) {
         return false;
     memcpy(ends, all.p, sizeof ends);
     const Str bytes = str_sub(all, sizeof ends, all.n);
-    if (ends[1].number != f->number ||
-        !(str_eq(m->top, S("null")) || far_speaks_for(f->pr, m->top)))
+    if (ends[1].number != f->number)
         return false;
     Far* to = resolve(f, &ends[0]);
-    if (!to || to->leaving || (m->a.n && !far_speaks_for(to->pr, m->a)))
-        return true;
-    if (!ports_note(f->pr, to->pr, bytes))
-        return true;
-    FarPosted x = {.from = ends[1], .origin = m->top, .want = m->a, .bytes = bytes};
-    Buf b       = {0};
-    far_pack_posted(&(Pack){.out = &b}, &x);
-    far_post(to, (FmCall){.what = FAR_POSTED, .a = ends[0].serial, .text = buf_str(&b)});
-    buf_free(&b);
-    return true;
+    return far_bring(f, to, m, (FarPosted){.from = ends[1], .bytes = bytes}, ends[0].serial);
 }
 
 /**
@@ -1032,6 +1095,10 @@ bool far_frame_tell(Far* f, const FmAsk* m, bool* ok) {
         return true;
     buf_puts(&f->pr->now, m->b);
     const Str all = buf_str(&f->pr->now);
+    if (m->what == FAR_TIE_POST || m->what == FAR_TIE_CLOSE) {
+        *ok = far_tie_tell(f, m, all);
+        return true;
+    }
     engine_enter(f->pr->b);
     Browser* b = f->pr->b;
     if (m->what == FAR_KIN)

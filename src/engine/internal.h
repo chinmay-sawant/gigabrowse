@@ -250,6 +250,7 @@ void nav_given(Page* p, Str url, Str referrer, HistMode mode, bool anew);
 void history_far(Page* p, int at, Str url);
 void history_to(Page* p, int at);
 int history_at(Page* p);
+Str history_url(Page* p, int at);
 
 typedef enum { OUT_NOT, OUT_REFUSED, OUT_GIVEN } Outside;
 
@@ -872,6 +873,7 @@ void focus_moved(View* v, Node* n, Node* parent);
 bool away_commit(Nav* n);
 void away_end(Page* p);
 bool away_goes(Page* p, Str url, HistMode m);
+bool away_close(Page* p);
 bool away_left(const Nav* n);
 bool away_paint(Page* p, Canvas* c, Rect r);
 void away_size(Page* p, int w, int h);
@@ -982,7 +984,6 @@ void csp_meta(View* v, Str content);
 bool page_discreet(const Page* p, Str address);
 EmbedMode headers_embed(const Headers* h);
 bool headers_isolate(const Headers* h);
-EmbedMode page_embeds(const Page* p);
 bool frame_bare(const Page* p);
 Str partition_of(Page* p, bool bare);
 void mask_draw(Page* p);

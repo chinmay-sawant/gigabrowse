@@ -95,7 +95,7 @@ static void give_media(FarProcess* pr) {
  */
 FarProcess* far_process(Browser* b, Str site) {
     for (FarProcess* pr = b->renderers; pr; pr = pr->next)
-        if (!pr->lost && !pr->mixed && str_eq(pr->who.site, site))
+        if (!pr->lost && str_eq(pr->who.site, site))
             return pr;
     SbProcess* process = sandbox_take(SB_RENDERER_JIT);
     if (!process)
@@ -142,8 +142,11 @@ Far* far_enter(FarProcess* pr, Page* p, u32 number) {
                    .number      = number ? number : ++last % FAR_MADE,
                    .shared.peer = IPC_NO_HANDLE};
     vec_push(&pr->pages, f);
-    pr->tabbed |= !p->parent;
     p->far = f;
+    if (!p->parent && !pr->tabbed) {
+        pr->tabbed = true;
+        far_sw_more(pr);
+    }
     return f;
 }
 
@@ -154,6 +157,7 @@ Far* far_enter(FarProcess* pr, Page* p, u32 number) {
  */
 void far_leave(Far* f) {
     FarProcess* pr = f->pr;
+    far_ties_end(f);
     far_cancel(pr, f->number, FAR_DOCUMENT);
     far_send(f, FM_CLOSE, &(FmNothing){0});
     if (f->p->far == f)
@@ -191,7 +195,10 @@ void far_leave(Far* f) {
  */
 void far_hold(FarProcess* pr, bool on) {
     pr->holds += on ? 1 : -1;
-    pr->tabbed |= on;
+    if (on && !pr->tabbed) {
+        pr->tabbed = true;
+        far_sw_more(pr);
+    }
     if (!pr->pages.n && !pr->holds && !pr->depth) {
         far_flush(pr);
         process_free(pr);
@@ -210,8 +217,10 @@ void far_guest(FarProcess* pr, Str url, bool top) {
 
     Buf site = {0};
     if (sandbox_site(url, &site) && pr->guests.n < SITES_MAX &&
-        !(top ? far_is_top(pr, url) : far_speaks_for(pr, url)))
+        !(top ? far_is_top(pr, url) : far_speaks_for(pr, url))) {
         vec_push(&pr->guests, ((FarGuest){{str_dupz(buf_str(&site)), site.n}, top}));
+        far_sw_more(pr);
+    }
     buf_free(&site);
 }
 

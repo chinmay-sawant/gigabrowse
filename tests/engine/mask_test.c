@@ -670,6 +670,11 @@ static void t_constant(Page* p) {
     CHECK_STR(wait_for(p, "navigator.mediaDevices.enumerateDevices().then(d => 'n' + d.length)"),
               S("n0"));
     CHECK_STR(wait_for(p, "navigator.storage.estimate().then(e => e.quota)"), S("1073741824"));
+    CHECK_STR(wait_for(p, "new Promise(r => navigator.webkitTemporaryStorage.queryUsageAndQuota("
+                          "(used, quota) => r([typeof used, quota].join())))"),
+              S("number,1073741824"));
+    CHECK_STR(wait_for(p, "new Promise(r => navigator.webkitTemporaryStorage.requestQuota(5, r))"),
+              S("5"));
     CHECK_STR(wait_for(p, "navigator.userAgentData.getHighEntropyValues(['architecture', "
                           "'bitness', 'model', 'platformVersion', 'wow64']).then(v => "
                           "[v.architecture, v.bitness, v.model, v.platformVersion, v.wow64]"

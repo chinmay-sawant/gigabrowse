@@ -155,6 +155,24 @@ LoginFilled far_code_fill(Page* p, const LoginSpot* s, Str code) {
 }
 
 /**
+ * page_code_paste of a page that is far.
+ * @param p (Page*)
+ * @param s (const LoginSpot*)
+ * @param code (Str)
+ * @param whole (Str)
+ * @return (bool)
+ */
+bool far_code_paste(Page* p, const LoginSpot* s, Str code, Str whole) {
+    Buf b      = {0};
+    FmResult r = {0};
+    put_all((const Str[]){str_n((const char*)s, sizeof *s), code, whole}, 3, &b);
+    const bool answered =
+        far_call(p, (FmCall){.what = FAR_CODE_PASTE, .text = buf_str(&b)}, &r, NULL, 0);
+    wipe(&b);
+    return !answered || r.a;
+}
+
+/**
  * page_fill of a page that is far.
  * @param p (Page*)
  * @param s (const FillSpot*)
@@ -211,15 +229,13 @@ u32 far_fields_called(Page* p, const FmCall* q, Str bytes, Buf* out) {
     if (q->what == FAR_LOGIN_SEEK)
         return page_login_seek(p);
     get_all(bytes, part, ARRAY_LEN(part));
-    if (q->what == FAR_LOGIN_FILL && part[0].n == sizeof(LoginSpot)) {
+    if (q->what <= FAR_CODE_PASTE && part[0].n == sizeof(LoginSpot)) {
         LoginSpot s;
         memcpy(&s, part[0].p, sizeof s);
-        return page_login_fill(p, &s, part[1], part[2], q->a);
-    }
-    if (q->what == FAR_CODE_FILL && part[0].n == sizeof(LoginSpot)) {
-        LoginSpot s;
-        memcpy(&s, part[0].p, sizeof s);
-        return page_code_fill(p, &s, part[1]);
+        if (q->what == FAR_CODE_PASTE)
+            return page_code_paste(p, &s, part[1], part[2]);
+        return q->what == FAR_CODE_FILL ? page_code_fill(p, &s, part[1])
+                                        : page_login_fill(p, &s, part[1], part[2], q->a);
     }
     if (q->what == FAR_LOGIN_RESULT && part[0].n == sizeof(LoginSent)) {
         LoginSent s;

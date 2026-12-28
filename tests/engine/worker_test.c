@@ -23,6 +23,12 @@
     "port = "                                                                                      \
     "e.ports[0]; port.onmessage = work }"
 
+#define EVALS                                                                                      \
+    "const all = []; let r; addEventListener('securitypolicyviolation', e => { all.push([e."       \
+    "effectiveDirective, e.blockedURI, e.disposition].join()); if (all.length == 2) "              \
+    "postMessage(r + ' ' + all.join(' ')) }); onmessage = () => { try { r = eval('1 + 1') } "      \
+    "catch (e) { r = e.name } setTimeout('1') }"
+
 #define READS                                                                                      \
     "let port, r; const say = d => port ? port.postMessage(d) : postMessage(d); const work = "     \
     "async () => { let n = 0; if (r) while (n < 64 << 20) n += (await r.read()).value.length; "    \
@@ -67,6 +73,26 @@ static const Route routes[] = {
      "Content-Security-Policy-Report-Only: connect-src 'self'\r\n", 0},
     {"/careful.js", "text/javascript", ASKS, 0, 0, "Cross-Origin-Embedder-Policy: require-corp\r\n",
      0},
+    {"/held", "text/plain", "@held", 0, 0, NULL, 0},
+    {"/holds.js", "text/javascript",
+     "globalThis.s = new WebSocket(location.origin.replace('http', 'ws') + '/held')", 0, 0, NULL,
+     0},
+    {"/middle.js", "text/javascript", "globalThis.w = new Worker('/holds.js')", 0, 0, NULL, 0},
+    {"/hears.js", "text/javascript",
+     "const all = []; addEventListener('securitypolicyviolation', e => { all.push([e.constructor."
+     "name, e.effectiveDirective, new URL(e.blockedURI).pathname, e.disposition].join()); if "
+     "(all.length == 3) postMessage(all.join(' ')) }); onmessage = e => { fetch(e.data).catch(() "
+     "=> { new WebSocket(e.data.replace('http', 'ws')) }); fetch('/open') }",
+     0, 0,
+     "Content-Security-Policy: connect-src 'self'\r\nContent-Security-Policy-Report-Only: "
+     "img-src 'none'; connect-src http:\r\n",
+     0},
+    {"/evals.js", "text/javascript", EVALS, 0, 0, "Content-Security-Policy: script-src 'self'\r\n",
+     0},
+    {"/hints.js", "text/javascript", EVALS, 0, 0,
+     "Content-Security-Policy-Report-Only: script-src 'self'\r\n", 0},
+    {"/signs.js", "text/javascript", "onmessage = () => postMessage(crossOriginEmbedderPolicy)", 0,
+     0, "Cross-Origin-Embedder-Policy: credentialless\r\n", 0},
     {"/open", "text/plain", "x", 0, 0, FREE, 0},
     {"/given", "text/plain", "x", 0, 0, "Cross-Origin-Resource-Policy: cross-origin\r\n", 0},
     {"/away", "text/plain", "", 0, 302, to_far_head, 0},
@@ -309,6 +335,59 @@ static void t_policies(void) {
 }
 
 /**
+ * Test that a worker hears what its own policies refuse or only report, and that a document and a
+ * worker can read how careful they are about what others give.
+ * @return (void)
+ */
+static void t_told(void) {
+    Page* p = go(NULL, "a.localhost", "/lab");
+    char js[300];
+    snprintf(js, sizeof js, "once(new Worker('/hears.js'), '%s')", to_far);
+    CHECK_STR(wait_for(p, js), S("SecurityPolicyViolationEvent,connect-src,/open,enforce "
+                                 "SecurityPolicyViolationEvent,connect-src,/open,enforce "
+                                 "SecurityPolicyViolationEvent,connect-src,/open,report"));
+    CHECK_STR(wait_for(p, "once(new Worker('/evals.js'), 1)"),
+              S("EvalError script-src,eval,enforce script-src,eval,enforce"));
+    CHECK_STR(wait_for(p, "once(new Worker('/hints.js'), 1)"),
+              S("2 script-src,eval,report script-src,eval,report"));
+    CHECK_STR(ev(p, "crossOriginEmbedderPolicy"), S("unsafe-none"));
+    CHECK_STR(wait_for(p, "once(new Worker('/signs.js'), 1)"), S("credentialless"));
+    go(p, "a.localhost", "/apart");
+    CHECK_STR(ev(p, "crossOriginEmbedderPolicy"), S("require-corp"));
+    page_free(p);
+}
+
+/**
+ * Run a page until the server holds so many sockets, or for five seconds.
+ * @param p (Page*)
+ * @param n (int)
+ * @return (bool)
+ */
+static bool held(Page* p, int n) {
+    for (f64 end = now_ms() + 5000; now_ms() < end && srv_held != n;)
+        idle(p, 20);
+    return srv_held == n;
+}
+
+/**
+ * Test that the socket of a worker closes with it, and with the worker that made it.
+ * @return (void)
+ */
+static void t_held(void) {
+    static const char* const made[] = {"/holds.js", "/middle.js"};
+    Page* p                         = go(NULL, "a.localhost", "/lab");
+    char js[80];
+    for (size_t i = 0; i < ARRAY_LEN(made); i++) {
+        snprintf(js, sizeof js, "globalThis.w = new Worker('%s'); 1", made[i]);
+        ev(p, js);
+        CHECK(held(p, 1));
+        ev(p, "w.terminate()");
+        CHECK(held(p, 0));
+    }
+    page_free(p);
+}
+
+/**
  * Click at a place of a page.
  * @param p (Page*)
  * @param x (f32)
@@ -509,6 +588,8 @@ int main(int argc, char** argv) {
         start(NULL);
         t_unread();
         t_policies();
+        t_told();
+        t_held();
         t_apart();
         t_sent();
         browser_free(B);

@@ -222,6 +222,35 @@ static bool names_account(Element* e) {
  */
 bool login_field(Element* e) { return control_type(e) == CTL_PASSWORD || names_account(e); }
 
+enum { CODE_MOST = 8 };
+
+/**
+ * Collect the fields of a form that take one character each and are of one type.
+ * @param of (Element*) one of them
+ * @param to (Element**) CODE_MOST, or NULL
+ * @return (size_t) how many, or 0: they are more than a code has characters
+ */
+static size_t box_row(Element* of, Element** to) {
+    Node* root          = node_root(&of->n);
+    const ControlType t = control_type(of);
+    size_t n            = 0;
+    int left            = NODES_MAX;
+    if (field_most(of) != 1)
+        return 0;
+    for (Node* k = root; k && left-- > 0; k = node_next(k, root)) {
+        Element* e = as_el(k);
+        if (!e || !el_is(k, T_input) || control_type(e) != t || field_most(e) != 1 ||
+            control_form(e) != control_form(of))
+            continue;
+        if (n == CODE_MOST)
+            return 0;
+        if (to)
+            to[n] = e;
+        n++;
+    }
+    return n;
+}
+
 /**
  * Tell whether a field asks for a one-time code.
  * @param e (Element*)
@@ -244,6 +273,13 @@ static bool takes_code(Element* e) {
                                         "verification-code",
                                         "verification_code",
                                         "tfa",
+                                        "verifycode",
+                                        "verify-code",
+                                        "verify_code",
+                                        "smscode",
+                                        "sms-code",
+                                        "sms_code",
+                                        "idvpin",
                                         NULL};
     const ControlType t              = control_type(e);
     if (!el_is(&e->n, T_input) || (!names(e) && t != CTL_NUMBER && t != CTL_PASSWORD) ||
@@ -251,7 +287,9 @@ static bool takes_code(Element* e) {
         return false;
     if (completes(e, S("one-time-code")))
         return true;
-    const i64 most    = field_most(e);
+    const i64 most = field_most(e);
+    if (most == 1 && (t == CTL_TEXT || t == CTL_TEL) && box_row(e, NULL) >= 4)
+        return true;
     const bool digits = t == CTL_NUMBER || t == CTL_TEL ||
                         str_ieq(el_get(e, ATOM("inputmode")), S("numeric")) ||
                         (most >= 1 && most <= 8);
@@ -515,8 +553,6 @@ static bool still_at(Page* top, const LoginSpot* s) {
            !strcmp(now.origin, s->origin);
 }
 
-enum { CODE_MOST = 8 };
-
 /**
  * Collect the field for a one-time code, or the row of fields that take a character each.
  * @param v (View*)
@@ -564,6 +600,104 @@ LoginFilled page_code_fill(Page* top, const LoginSpot* s, Str code) {
         drop(to[i]);
     engine_leave(top->b);
     return done && done == n ? FILLED_PASSWORD : FILLED_NOTHING;
+}
+
+/**
+ * Tell whether the field that has the focus in a tab takes a one-time code.
+ * @param top (Page*)
+ * @return (bool)
+ */
+bool page_writes_code(Page* top) {
+    if (!top || top->dead || top->parent)
+        return false;
+    if (top->far)
+        return top->far->state.writes && top->far->state.code;
+    const View* v = focused_view(top);
+    return live(v) && v->focus && takes_code(v->focus);
+}
+
+/**
+ * Write a code as a field or row has room for it, without its dash if need be.
+ * @param e (Element*)
+ * @param code (Str)
+ * @param out (Buf*)
+ * @return (bool) false: it does not go in there
+ */
+static bool code_fits(Element* e, Str code, Buf* out) {
+    const size_t row = box_row(e, NULL);
+    const i64 most   = row >= 2 ? (i64)row : field_most(e);
+    buf_puts(out, code);
+    if (most > 1 && (i64)out->n > most) {
+        out->n = 0;
+        for (size_t i = 0; i < code.n; i++)
+            if (code.p[i] != '-')
+                buf_putc(out, code.p[i]);
+    }
+    if (control_type(e) == CTL_NUMBER)
+        for (size_t i = 0; i < out->n; i++)
+            if (!ch_digit(out->p[i]))
+                return false;
+    return most <= 1 || (row >= 2 ? (i64)out->n == most : (i64)out->n <= most);
+}
+
+/**
+ * Put a code into a row of fields for a character each, or into the one field.
+ * @param v (View*)
+ * @param e (Element*) the one with the focus
+ * @param code (Str)
+ * @param whole (Str) of which it is a part, or empty
+ * @return (void)
+ */
+static void put_code(View* v, Element* e, Str code, Str whole) {
+    Element* to[CODE_MOST];
+    const size_t n = box_row(e, to);
+    if (n < 2 || n != code.n) {
+        if (whole.n)
+            edit_field_paste_part(v, e, code, whole);
+        else
+            edit_field_insert(v, e, code, "insertText");
+        return;
+    }
+    for (size_t i = 0; i < n; i++)
+        keep(to[i]);
+    for (size_t i = 0; i < n; i++) {
+        if (live(v) && in_view(v, to[i]) && control_mutable(to[i]))
+            field_pick(v, to[i], str_sub(code, i, i + 1));
+        drop(to[i]);
+    }
+}
+
+/**
+ * Put the code of a pasted text into the field with the focus, which may be one of a frame.
+ * @param top (Page*)
+ * @param s (const LoginSpot*) the field with the focus
+ * @param code (Str)
+ * @param whole (Str) the text; empty: the system types the code
+ * @return (bool) false: nothing was done, the field is another one or has no room for it
+ */
+bool page_code_paste(Page* top, const LoginSpot* s, Str code, Str whole) {
+    if (page_is_far(top) && !top->dead)
+        return far_code_paste(top, s, code, whole);
+    LoginSpot now;
+    if (top && !top->dead && whole.n && pointer_of(top)->key_eaten)
+        return true;
+    if (!code.n || !page_login_at(top, &now) || !now.code || now.page != s->page ||
+        now.doc != s->doc || now.at != s->at)
+        return false;
+    engine_enter(top->b);
+    View* v         = focused_view(top);
+    Element* e      = keep(v->focus);
+    Buf fit         = {0};
+    const bool room = code_fits(e, code, &fit);
+    code            = buf_str(&fit);
+    v->secret |= control_type(e) == CTL_PASSWORD;
+    if (room && (!whole.n || clipboard_offer(v, &e->n, code)) && live(v) && v->focus == e &&
+        control_mutable(e))
+        put_code(v, e, code, whole);
+    drop(e);
+    buf_free(&fit);
+    engine_leave(top->b);
+    return room;
 }
 
 /**

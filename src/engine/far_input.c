@@ -163,7 +163,7 @@ bool far_passed(Far* f, u32 frame, Str bytes) {
     had->number = 0;
     if (m.what == FAR_DOWN && !is_seen_at(c, &m))
         return true;
-    if (m.what == FAR_DOWN || m.what == FAR_UP)
+    if (m.what == FAR_DOWN || (m.what == FAR_UP && is_seen_at(c, &m)))
         c->acted = now_ms();
     m.x = far_bits(x.x);
     m.y = far_bits(x.y);
@@ -186,6 +186,17 @@ static void focus(Far* f) {
 }
 
 /**
+ * Tell whether a page may take the keys: it has them, is that of the tab, or was used last.
+ * @param f (const Far*)
+ * @return (bool)
+ */
+static bool may_take_keys(const Far* f) {
+    const Page* has = far_typing(top_of(f->p));
+    return !far_up(f) || far_on_path(f) ||
+           (far_acted(f) && (!has->far || f->acted >= has->far->acted));
+}
+
+/**
  * A page says that a frame of it has the focus now, or it itself.
  * @param f (Far*)
  * @param frame (u32) 0: itself
@@ -203,6 +214,11 @@ bool far_focused(Far* f, u32 frame, Str bytes) {
     const bool had = far_on_path(f);
     if (frame && far_on_path(to) && !how)
         return true;
+    if (!may_take_keys(f)) {
+        if (frame)
+            far_post(f, (FmCall){.what = FAR_TAB, .c = TAB_CLEAR});
+        return true;
+    }
     focus(to);
     for (const Far* c = f; !had && far_up(c); c = far_up(c))
         far_post(far_up(c), (FmCall){.what = FAR_FRAME, .a = c->frame, .b = NEWS_FOCUS});

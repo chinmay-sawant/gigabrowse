@@ -229,6 +229,7 @@ static inline bool in_view(const View* v, const Element* e) { return e && node_i
 
 void set_status(Page* top, Str s);
 void clipboard_event(View* v, const char* type, bool cut, bool plain);
+bool clipboard_offer(View* v, Node* t, Str text);
 void drag_data_move(Page* top, const MouseInfo* m);
 void drag_data_end(Page* top, const MouseInfo* m, bool drop_it);
 bool drag_data_begin(Page* top, const MouseInfo* m);
@@ -271,6 +272,7 @@ void field_mouse(View* v, Element* e, f32 x, f32 y, int clicks, bool shift);
 void field_drag(View* v, Element* e, f32 x, f32 y);
 bool edit_field_command(View* v, Element* e, Str cmd);
 void edit_field_insert(View* v, Element* e, Str text, const char* input_type);
+void edit_field_paste_part(View* v, Element* e, Str part, Str whole);
 void field_compose(View* v, Element* e, Str text, bool commit);
 void field_compose_end(View* v, Element* e);
 bool field_composition(Element* e, u32* a, u32* b);

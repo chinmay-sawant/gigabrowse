@@ -190,7 +190,7 @@ bool drag_data_begin(Page* top, const MouseInfo* m) {
     buf_free(&text);
     buf_free(&html);
     arena_free(&a);
-    if (go)
+    if (go && m->detail != MOUSE_DRAG_HELD)
         drag_data_move(top, m);
     return go;
 }
@@ -288,7 +288,7 @@ void drag_data_move(Page* top, const MouseInfo* m) {
         }
         drop(old);
     }
-    if (!top->dead && in_view(v, e)) {
+    if (!top->dead && in_view(v, e) && m->detail != MOUSE_DRAG_ENTERS) {
         offer_effect(v);
         bool asked = !props(v, &e->n, "dragover", &at, true);
         read_effect(q, q->data_effect, sizeof q->data_effect);

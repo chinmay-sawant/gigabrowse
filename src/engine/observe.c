@@ -13,27 +13,13 @@ static bool style_open(const View* v, const Element* e) {
 }
 
 /**
- * Return the trimmed href or xlink:href of an SVG element, or a null string.
- * @param e (const Element*)
- * @return (Str)
- */
-static Str href_of(const Element* e) {
-    const Attr* a = el_attr(e, A_href);
-    if (!a)
-        a = el_attr_ns(e, atom(ns_uri(NS_XLINK)), A_href);
-    if (!a)
-        a = el_attr(e, A_xlink_href);
-    return a ? str_trim(a->value) : (Str){0};
-}
-
-/**
  * <use href="icons.svg#x">: loaded now, so that it is there for the first paint.
  * @param v (View*)
  * @param e (const Element*)
  * @return (void)
  */
 static void use_file(View* v, const Element* e) {
-    Str h         = href_of(e);
+    Str h         = svg_href(e);
     ptrdiff_t cut = str_find_ch(h, '#');
     if (!h.n || !cut)
         return;
@@ -60,7 +46,7 @@ static void svg_came(View* v, Element* e) {
     else if (e->tag == T_use)
         use_file(v, e);
     else if (e->tag == a_image) {
-        Str h   = href_of(e);
+        Str h   = svg_href(e);
         Arena a = {0};
         Str u   = h.n ? view_url_of(v, &a, h) : (Str){0};
         if (u.p)

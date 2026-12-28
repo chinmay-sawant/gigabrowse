@@ -112,7 +112,7 @@ static bool lend_cookies(Far* f, Str embedded) {
     Net* net    = f->p->b->net;
     Url u;
     if (!far_speaks_for(f->pr, embedded) || sandboxed(f->p, SB_STORAGE) ||
-        !url_parse(embedded, NULL, &u))
+        !page_feature_open(f->p, S("storage-access")) || !url_parse(embedded, NULL, &u))
         return false;
     Site* top              = site_ref(page_top(f->p)->v->site);
     const StorageAccess is = net_storage_access(net, top->ser, &u);
@@ -157,7 +157,7 @@ bool far_powers_ask(Far* f, const FmAsk* m, Buf* out, bool* ok) {
         *ok = far_authn_asked(f, buf_str(&f->pr->now));
         return true;
     case FAR_PADS:
-        if (h->pads && f->p->focused && !f->p->hidden) {
+        if (h->pads && f->p->focused && !f->p->hidden && page_feature(f->p, S("gamepad"))) {
             memset(pads, 0, sizeof pads);
             const u32 there = h->pads(h->ud, pads);
             buf_put(out, &there, sizeof there);

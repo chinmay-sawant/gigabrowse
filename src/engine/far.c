@@ -304,12 +304,13 @@ static void show_crash(Page* p) {
  * Let a page live in the process that an address belongs to.
  * @param p (Page*)
  * @param url (Str)
- * @param held (bool) another window has a hold of it: it stays where it is
+ * @param held (bool) another window has a hold of it: it stays where it is, or, where frames have
+ * processes of their own, the two still know each other
  * @return (Far*) NULL: there is no such process
  */
 static Far* settle(Page* p, Str url, bool held) {
     Buf site       = {0};
-    FarProcess* pr = p->far && !p->far->pr->lost && held ? p->far->pr : NULL;
+    FarProcess* pr = p->far && !p->far->pr->lost && held && !p->b->apart ? p->far->pr : NULL;
     if (pr)
         far_guest(pr, url, true);
     else if (sandbox_site(url, &site))
@@ -321,7 +322,9 @@ static Far* settle(Page* p, Str url, bool held) {
         if (pr)
             far_enter(pr, p, 0);
         Far* now = p->far;
-        p->far   = old;
+        if (now && held)
+            far_tie_moves(old, now);
+        p->far = old;
         far_drop(p);
         p->far = now;
         return now;
@@ -640,8 +643,8 @@ void far_key(Page* p, const KeyInfo* k, bool down) {
                       .code    = str_sub(k->code, 0, 256),
                       .keycode = (u32)CLAMP(k->keycode, 0, 65535),
                       .mods    = mods(k->ctrl, k->shift, k->alt, k->meta) | (u32)k->repeat << 4 |
-                              (u32)k->composing << 5,
-                      .down = down});
+                                 (u32)k->composing << 5,
+                      .down    = down});
 }
 
 /**

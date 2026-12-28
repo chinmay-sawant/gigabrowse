@@ -4,6 +4,8 @@
 struct Away {
     FarAddress at;
     bool own;
+    u32 tie;
+    bool opened;
     bool loaded;
     Str asked;
     Buf told;
@@ -17,7 +19,14 @@ typedef struct Clan {
 
 static VEC(Clan*) g_clans;
 
+typedef struct Awaited {
+    u32 number, tie;
+} Awaited;
+
+static VEC(Awaited) g_awaited;
+
 static Page* window_at(Clan* c, FarAddress a);
+static void give_opener(FarView* v);
 
 /**
  * Find a page of a tab by its number.
@@ -344,6 +353,7 @@ void away_kin(Str parts, Str rest) {
  * @return (void)
  */
 void away_view_made(FarView* v) {
+    give_opener(v);
     Clan* c = clan_of(v->number);
     if (!c)
         return;
@@ -619,6 +629,27 @@ void away_end(Page* p) {
 }
 
 /**
+ * Replace the document of a page by an empty one that stands for another.
+ * @param p (Page*)
+ * @param origin (Str) of the other
+ * @return (View*) the old one, dropped
+ */
+static View* view_stand_in(Page* p, Str origin) {
+    View* old      = p->v;
+    Site* s        = site_opaque();
+    View* v        = view_new(p, S("about:blank"), s, DOC_HTML, (Str){0});
+    p->csp_sandbox = 0;
+    site_unref(s);
+    v->scripting = false;
+    page_blank(v);
+    view_drop(old);
+    p->v = v;
+    page_stands_for(p, origin);
+    view_unobserve(v);
+    return old;
+}
+
+/**
  * Put an empty page into the place of a document that another process has got.
  * @param n (Nav*) ready
  * @return (bool) false: nobody else has it
@@ -642,28 +673,18 @@ bool away_commit(Nav* n) {
     }
     if (!nav_leave(n))
         return true;
-    p->nav         = NULL;
-    View* old      = p->v;
-    Site* s        = site_opaque();
-    View* v        = view_new(p, S("about:blank"), s, DOC_HTML, (Str){0});
-    Away* a        = xcalloc(1, sizeof *a);
-    p->csp_sandbox = 0;
-    site_unref(s);
-    v->scripting = false;
-    page_blank(v);
-    view_drop(old);
+    p->nav    = NULL;
+    View* old = view_stand_in(p, origin);
+    Away* a   = xcalloc(1, sizeof *a);
     if (p->away) {
         drop_own(&p->away->asked);
         buf_free(&p->away->told);
         free(p->away);
     }
-    p->v     = v;
     p->away  = a;
     a->own   = true;
     a->asked = own(n->url);
-    page_stands_for(p, origin);
-    view_unobserve(v);
-    history_commit(p, n, v);
+    history_commit(p, n, p->v);
     set_own(&page_entry(p)->url, n->url);
     page_entry(p)->foreign = true;
     if (old->web)
@@ -696,6 +717,137 @@ bool away_goes(Page* p, Str url, HistMode m) {
 }
 
 /**
+ * Find the page that stands for the other end of a tie.
+ * @param tie (u32)
+ * @return (Page*) or NULL
+ */
+static Page* tied(u32 tie) {
+    const Browser* b = far_child.b;
+    for (size_t i = 0; i < b->pages.n; i++)
+        if (b->pages.p[i]->away && b->pages.p[i]->away->tie == tie)
+            return b->pages.p[i];
+    return NULL;
+}
+
+/**
+ * Take in what becomes of a tie.
+ * @param number (u32) of a page, which may be still to come
+ * @param q (const FmCall*)
+ * @return (void)
+ */
+void away_tied(u32 number, const FmCall* q) {
+    FarView* v = far_view_of(number);
+    if (q->b == TIE_HERE) {
+        vec_push(&g_awaited, ((Awaited){number, q->a}));
+    } else if (q->b == TIE_AWAY) {
+        if (v)
+            v->tie = q->a;
+    } else {
+        Page* p = tied(q->a);
+        engine_enter(far_child.b);
+        if (p)
+            page_drop(p);
+        engine_leave(far_child.b);
+    }
+}
+
+/**
+ * Return the page that stood for a window which comes back to this process.
+ * @param number (u32) of the new page
+ * @return (Page*) NULL: there is none
+ */
+Page* away_back(u32 number) {
+    for (size_t i = 0; i < g_awaited.n; i++) {
+        Page* p = g_awaited.p[i].number == number ? tied(g_awaited.p[i].tie) : NULL;
+        if (!p)
+            continue;
+        vec_remove(&g_awaited, i);
+        away_end(p);
+        return p;
+    }
+    return NULL;
+}
+
+/**
+ * Give a new page something that stands for who has opened its window, if somebody elsewhere has.
+ * @param v (FarView*)
+ * @return (void)
+ */
+static void give_opener(FarView* v) {
+    for (size_t i = 0; i < g_awaited.n; i++) {
+        if (g_awaited.p[i].number != v->number)
+            continue;
+        Page* by  = page_stand_in_new(far_child.b, NULL, S("null"));
+        by->away  = xcalloc(1, sizeof *by->away);
+        *by->away = (Away){.tie = g_awaited.p[i].tie, .loaded = true};
+        view_unobserve(by->v);
+        v->p->opener = by;
+        vec_remove(&g_awaited, i);
+        return;
+    }
+}
+
+/**
+ * Have the page of a window that goes on in another process stand for it, as scripts here have a
+ * hold of it, unless its own last ones have ended that.
+ * @param v (FarView*) about to go
+ * @return (bool) false: nobody has
+ */
+bool away_stays(FarView* v) {
+    Page* p = v->p;
+    if (!v->tie || !p || p->dead || !p->opener)
+        return false;
+    engine_enter(p->b);
+    view_unload_events(p->v, false);
+    if (p->dead || !p->opener) {
+        engine_leave(p->b);
+        return p->dead;
+    }
+    if (p->nav)
+        nav_drop(p->nav);
+    p->nav          = NULL;
+    p->away         = xcalloc(1, sizeof *p->away);
+    *p->away        = (Away){.tie = v->tie, .opened = true, .loaded = true};
+    p->h            = (PageHost){0};
+    p->sandbox      = 0;
+    const View* old = view_stand_in(p, S("null"));
+    if (old->web)
+        web_window_left(old->web);
+    engine_leave(p->b);
+    return true;
+}
+
+/**
+ * Have the browser close a window that was opened here, when it stands for one of another process.
+ * @param p (Page*)
+ * @return (bool) false: its document is here
+ */
+bool away_close(Page* p) {
+    if (!p->away)
+        return false;
+    const FarView* v = p->away->opened && p->opener ? far_view_at(p->opener) : NULL;
+    if (v && !p->closing) {
+        p->closing = true;
+        far_child_tell(v, FAR_TIE_CLOSE, p->away->tie, S(""), S(""));
+    }
+    return true;
+}
+
+/**
+ * Return the page whose script sends a window elsewhere that is at the other end of a tie.
+ * @param p (const Page*) what stands for it
+ * @return (const FarView*) or NULL
+ */
+static const FarView* sender(const Page* p) {
+    if (p->away->opened)
+        return p->opener ? far_view_at(p->opener) : NULL;
+    for (size_t i = 0; i < far_child.views.n; i++)
+        if (far_child.views.p[i]->p && far_child.views.p[i]->p->opener == p)
+            return far_child.views.p[i];
+    return NULL;
+}
+
+/**
  * Let the browser send a window somewhere that stands for one of another process.
  * @param n (const Nav*)
  * @return (bool) false: it is a frame of a document here, which asks for documents as always
@@ -711,6 +863,10 @@ bool away_left(const Nav* n) {
             (!n->site || site_same(x->p->v->site, n->site)))
             v = x;
     }
+    if (a->tie)
+        v = sender(n->p);
+    if (!v)
+        return true;
     const Str body = far_send_parts(far_child.c, n->body);
     far_child_send(v, FM_GO,
                    &(FmGo){.url      = str_sub(n->url, 0, 128 << 10),
@@ -722,6 +878,7 @@ bool away_left(const Nav* n) {
                            .steps    = 1000,
                            .number   = a->at.number,
                            .serial   = a->at.serial,
+                           .tie      = a->tie,
                            .doc      = far_doc_now(v),
                            .body     = body});
     return true;
@@ -1130,20 +1287,25 @@ static void frame_news(FarView* v, const FmCall* q, Str text) {
 /**
  * Hand a message to one of the windows here.
  * @param v (FarView*)
- * @param serial (u32) of a frame in its page, or 0
+ * @param q (const FmCall*) for a frame in its page, or that; or it came by a tie
  * @param bytes (Str)
  * @return (void)
  */
-static void posted(FarView* v, u32 serial, Str bytes) {
+static void posted(FarView* v, const FmCall* q, Str bytes) {
     Arena a     = {0};
     Pack p      = {.in = bytes, .mem = &a};
     FarPosted x = {0};
-    Page* to    = serial ? browser_page(far_child.b, serial) : v->p;
+    Page* to    = q->a ? browser_page(far_child.b, q->a) : v->p;
+    Page* tie   = q->b ? tied(q->b) : NULL;
+    if (q->b)
+        to = !tie ? NULL : tie->away->opened ? tie->opener : v->p;
     far_pack_posted(&p, &x);
     Clan* c = clan_of(v->number);
     if (!p.bad && to && root_of(to) == v->p && !to->away && to->v->scripting) {
         engine_enter(to->b);
-        web_posted(page_web(to), &(WebPosted){.from   = c ? window_at(c, x.from) : NULL,
+        web_posted(page_web(to), &(WebPosted){.from   = tie ? tie
+                                                        : c ? window_at(c, x.from)
+                                                            : NULL,
                                               .origin = x.origin,
                                               .want   = x.want,
                                               .bytes  = x.bytes});
@@ -1173,7 +1335,7 @@ bool away_called(FarView* v, const FmCall* q, Str bytes, FmResult* r) {
         }
         return true;
     case FAR_POSTED:
-        posted(v, q->a, bytes);
+        posted(v, q, bytes);
         return true;
     case FAR_PORT_IS:
         if (bytes.n >= sizeof id) {
@@ -1205,6 +1367,17 @@ static void post(void* ud, Page* to, Page* from, Str origin, Str want, Str bytes
     UNUSED(ud);
     if (!v || !to->away)
         return;
+    if (to->away->tie) {
+        const Str some = far_send_parts(far_child.c, bytes);
+        far_child_send(v, FM_TELL,
+                       &(FmAsk){.what = FAR_TIE_POST,
+                                .n    = to->away->tie,
+                                .doc  = far_doc_now(v),
+                                .a    = want,
+                                .top  = origin,
+                                .b    = some});
+        return;
+    }
     const FarAddress ends[2] = {to->away->at, {v->number, from == v->p ? 0 : from->serial}};
     buf_put(&b, ends, sizeof ends);
     buf_puts(&b, bytes);

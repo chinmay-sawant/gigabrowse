@@ -818,6 +818,8 @@ bool page_closed(Page* p) { return p->dead || p->closing; }
  * @return (void)
  */
 void page_close(Page* p) {
+    if (away_close(p))
+        return;
     if (p->parent || p->dead || p->closing || (!p->opener && p->hist.n > 1))
         return;
     p->closing = true;
