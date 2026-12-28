@@ -620,6 +620,19 @@ static bool file_says(const char* dir, const char* name, const char* what) {
 }
 
 /**
+ * Check that a folder in a locked space asks for nothing, even when the user has asked for it.
+ * @param l (LiveFolder*)
+ * @return (void)
+ */
+static void kept_quiet(LiveFolder* l) {
+    l->asked = l->hold = l->due = 0;
+    live_ask(l);
+    for (f64 end = now_ms() + 300; now_ms() < end; usleep(1000))
+        app_pump(1);
+    CHECK(l->wanted && !app.live->now.id && l->asked == 0);
+}
+
+/**
  * Check that a space with a lock keeps its live folders to itself, on the disk as well, and that
  * they come back.
  * @param dir (const char*)
@@ -651,7 +664,7 @@ static Win* locked_away(const char* dir) {
     w = reopen(dir);
     l = live_by_id(id);
     CHECK(l && l->quiet && live_place(id, NULL) && live_place(id, NULL)->n == 3);
-    refresh(l, FEED);
+    kept_quiet(l);
     CHECK(l->trouble == LIVE_FINE && w->cover && w->space == 1);
     app.live->go = id;
     app_pump(1);
@@ -659,6 +672,8 @@ static Win* locked_away(const char* dir) {
     app.prof.set.spaces.p[1].open = true;
     locks_set(w, 1, 0);
     app_pump(1);
+    run(l);
+    CHECK(l->asked > 0 && !l->wanted);
     app_save_session();
     CHECK(file_says(dir, "live", url) && !l->quiet && !w->cover);
     return w;

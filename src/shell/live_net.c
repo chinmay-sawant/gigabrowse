@@ -309,9 +309,10 @@ static bool busy(Win* w) {
 static bool fill_all(void) {
     bool all = true;
     for (size_t i = 0; i < app.live->v.n; i++) {
-        LiveFolder* l = app.live->v.p[i];
-        Win* w        = NULL;
-        if (!l->fresh || !live_place(l->id, &w))
+        LiveFolder* l   = app.live->v.p[i];
+        Win* w          = NULL;
+        const Folder* f = l->fresh ? live_place(l->id, &w) : NULL;
+        if (!f || space_shut(f->space))
             continue;
         if (busy(w))
             all = false;
@@ -355,6 +356,16 @@ static f64 turn_of(const LiveFolder* l, bool* own) {
 }
 
 /**
+ * Tell whether a folder is in a space that is locked now.
+ * @param id (int)
+ * @return (bool)
+ */
+static bool shut_away(int id) {
+    const Folder* f = live_place(id, NULL);
+    return f && space_shut(f->space);
+}
+
+/**
  * Ask for the feed whose turn it is.
  * @return (f64) when the next one has its turn, wall_ms
  */
@@ -364,7 +375,7 @@ static f64 next_turn(void) {
         LiveFolder* l = app.live->v.p[i];
         bool own;
         f64 at = turn_of(l, &own);
-        if (at == INFINITY || !live_place(l->id, NULL))
+        if (at == INFINITY || !live_place(l->id, NULL) || shut_away(l->id))
             continue;
         if (at <= now && own && app.live->sparing())
             at = now + LOOK_AGAIN;
@@ -393,6 +404,8 @@ f64 live_pump(f64 now) {
         folder_go(w, to);
     }
     LiveFetch* f = &app.live->now;
+    if (f->id && shut_away(f->id))
+        live_cancel();
     if (f->id && (f->over || f->cut || now > f->began + LONGEST)) {
         if (!f->over && !f->cut)
             f->status = -1;
