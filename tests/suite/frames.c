@@ -969,6 +969,26 @@ static void unshown(void) {
     }
 }
 
+/**
+ * An element is dragged and dropped within a frame of another site.
+ * @return (void)
+ */
+static void dragged(void) {
+    framed("<body style=margin:0><div id=a draggable=true style='width:100px;height:50px;"
+           "background:#00c'></div><div id=b style='width:100px;height:100px'></div><script>got = "
+           "''; a.ondragstart = e => e.dataTransfer.setData('text/plain', 'load'); b.ondragover = "
+           "e => e.preventDefault(); b.ondrop = e => { e.preventDefault(); got = "
+           "e.dataTransfer.getData('text/plain') }</script>",
+           "");
+    const Rect at = place("#f");
+    ask("down %g %g", (double)(at.x + 20), (double)(at.y + 20));
+    for (int y = 30; y <= 110; y += 20)
+        ask("move %g %g", (double)(at.x + 40), (double)(at.y + y));
+    rest(100);
+    ask("up %g %g", (double)(at.x + 40), (double)(at.y + 110));
+    in_frame("f.contentWindow", "got", "load");
+}
+
 static const Case cases[] = {
     RUN("a frame of another site has a process of its own", own_process),
     RUN("its picture is in that of the page", painted),
@@ -1002,6 +1022,7 @@ static const Case cases[] = {
     RUN("a window reaches the frames of its opener", reaches_frames),
     RUN("forms and links into a frame", sent_in),
     RUN("files dropped on a frame", dropped),
+    RUN("an element dragged within a frame", dragged),
     RUN("lists, files and input methods in a frame", controls),
 };
 SUITE_MAIN("frames", cases)
