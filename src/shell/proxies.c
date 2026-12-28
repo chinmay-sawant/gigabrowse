@@ -1,3 +1,4 @@
+#include "dev.h"
 #include "net.h"
 #include "os.h"
 #include "pages_priv.h"
@@ -105,13 +106,14 @@ void proxy_go_without(void) {
 }
 
 /**
- * A page of a tab could not be loaded: note whether the proxy wants to know who we are.
+ * A page of a tab could not be loaded: note whether the proxy wants to know who we are and the user
+ * is the one to ask, which on a tab that a tool drives they are not.
  * @param t (Tab*)
  * @param err (Str)
  * @return (void)
  */
 void proxy_failed(Tab* t, Str err) {
-    t->proxy_asks = str_eq(err, S(NET_PROXY_ASKS));
+    t->proxy_asks = str_eq(err, S(NET_PROXY_ASKS)) && !dev_drives(t);
     if (t->proxy_asks)
         plat_wake();
 }

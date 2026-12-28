@@ -294,6 +294,7 @@ static void proxy_login(void) {
              "{'requestId':'%s','authChallengeResponse':{'response':'CancelAuth'}}",
              tool_text(tool_heard("Fetch.authRequired"), "requestId"));
     CHECK(has(tool_answer(sent), "ERR_PROXY_CONNECTION_FAILED"));
+    CHECK(!has(ask("state"), "ask login"));
     tool_leave();
     proxy_does(PROXY_CARRIES);
     browser_quit();
