@@ -1,11 +1,15 @@
 #include "../../src/shell/dev_far.h"
+#include "../../src/shell/inspect.h"
 #include "ext_app.h"
 #include "sandbox.h"
 
 enum { ROUNDS = 40000, HEARD_MAX = 1 << 20 };
 
 static const Route routes[] = {
-    {"/a", "text/html", "<!doctype html><title>a</title><p id=p>first", 0, 0, NULL, 0},
+    {"/a", "text/html",
+     "<!doctype html><title>a</title><style>p:hover{color:rgb(1,2,3)}p:focus{color:rgb(4,5,6)}"
+     "</style><p id=p>first",
+     0, 0, NULL, 0},
     {"/b", "text/html", "<!doctype html><title>b</title><p id=p>second", 0, 0, NULL, 0},
     {0}};
 
@@ -202,6 +206,65 @@ static void any_bytes(const Tab* t, int session) {
 }
 
 /**
+ * Return the node that the last answer named.
+ * @param t (const Tool*)
+ * @param key (const char*) with its quotes and colon
+ * @return (int)
+ */
+static int named(const Tool* t, const char* key) {
+    const i64 at = str_find(buf_str(&t->heard), str_c(key));
+    return at < 0 ? 0 : atoi(t->heard.p + at + strlen(key));
+}
+
+/**
+ * Tools that open on a page in a process of its own leave its document as it is.
+ * @param t (const Tab*) in front
+ * @return (void)
+ */
+static void attaching(const Tab* t) {
+    const i64 place = page_process(t->page);
+    const u32 doc   = page_document_id(t->page);
+    EVAL("window.made = 7", "7");
+    win_command(app.wins.p[0], CMD_INSPECT);
+    rest(400);
+    CHECK(inspect_of(app.wins.p[0]) != NULL);
+    EVAL("window.made", "7");
+    CHECK(page_process(t->page) == place && page_document_id(t->page) == doc);
+    win_command(app.wins.p[0], CMD_INSPECT);
+    rest(50);
+}
+
+/**
+ * :hover and :focus are forced on an element and let go again.
+ * @param one (Tool*) of the tab in front
+ * @return (void)
+ */
+static void forced(Tool* one) {
+    char json[200];
+    call(one, "{\"id\":10,\"method\":\"DOM.getDocument\"}");
+    CHECK(heard(one, "\"id\":10", 6000));
+    const int root = named(one, "\"nodeId\":");
+    snprintf(json, sizeof json,
+             "{\"id\":11,\"method\":\"DOM.querySelector\",\"params\":{\"nodeId\":%d,"
+             "\"selector\":\"#p\"}}",
+             root);
+    call(one, json);
+    CHECK(heard(one, "\"id\":11", 6000));
+    const int node                  = named(one, "\"nodeId\":");
+    static const char* const want[] = {"\"hover\"", "\"focus\"", ""};
+    static const char* const gets[] = {"rgb(1, 2, 3)", "rgb(4, 5, 6)", "rgb(0, 0, 0)"};
+    for (int i = 0; i < 3; i++) {
+        snprintf(json, sizeof json,
+                 "{\"id\":%d,\"method\":\"CSS.forcePseudoState\",\"params\":{\"nodeId\":%d,"
+                 "\"forcedPseudoClasses\":[%s]}}",
+                 12 + i, node, want[i]);
+        call(one, json);
+        CHECK(heard(one, "\"result\"", 6000));
+        EVAL("getComputedStyle(p).color", gets[i]);
+    }
+}
+
+/**
  * Run all checks.
  * @param argc (int)
  * @param argv (char**)
@@ -227,6 +290,8 @@ int main(int argc, char** argv) {
     Tab* b = front();
     CHECK(page_is_far(a->page) && page_is_far(b->page));
     CHECK(page_process(a->page) != page_process(b->page));
+    win_select(app.wins.p[0], tabs_find(app.wins.p[0], a));
+    attaching(a);
     Tool one = {0}, two = {0};
     one.c = dev_client(hear, &one, DEV_TARGET, a->id, false);
     two.c = dev_client(hear, &two, DEV_TARGET, b->id, false);
@@ -236,6 +301,7 @@ int main(int argc, char** argv) {
     call(&two, "{\"id\":1,\"method\":\"Runtime.evaluate\",\"params\":{\"expression\":"
                "\"document.title\"}}");
     CHECK(heard(&two, "\"value\":\"b\"", 6000));
+    forced(&one);
     liar(&one, &two, a, b);
     any_bytes(a, one.c->sessions.p[0]->serial);
     call(&one, "{\"id\":2,\"method\":\"Runtime.evaluate\",\"params\":{\"expression\":\"6*7\"}}");
