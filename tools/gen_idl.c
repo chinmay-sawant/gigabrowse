@@ -730,7 +730,19 @@ static const char beyond[] =
     "wheelDeltaX; readonly attribute long wheelDeltaY; };\n"
     "partial namespace console { undefined timeStamp(any... data); undefined profile(any... data); "
     "undefined profileEnd(any... data); };\n"
-    "partial dictionary DisplayMediaStreamOptions { boolean preferCurrentTab = false; };";
+    "partial dictionary DisplayMediaStreamOptions { boolean preferCurrentTab = false; };\n"
+    "partial interface mixin WindowOrWorkerGlobalScope { readonly attribute DOMString "
+    "crossOriginEmbedderPolicy; };\n"
+    "callback StorageUsageCallback = undefined (unsigned long long usage, unsigned long long "
+    "quota);\n"
+    "callback StorageQuotaCallback = undefined (unsigned long long granted);\n"
+    "callback StorageErrorCallback = undefined (DOMException error);\n"
+    "[Exposed=Window, LegacyNoInterfaceObject] interface DeprecatedStorageQuota { undefined "
+    "queryUsageAndQuota(StorageUsageCallback success, optional StorageErrorCallback error); "
+    "undefined requestQuota(unsigned long long bytes, optional StorageQuotaCallback success, "
+    "optional StorageErrorCallback error); };\n"
+    "partial interface Navigator { [SameObject] readonly attribute DeprecatedStorageQuota "
+    "webkitTemporaryStorage; };";
 
 /**
  * Parse one IDL file; a syntax error is printed and ends that file only.

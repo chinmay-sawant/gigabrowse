@@ -19,6 +19,12 @@ typedef struct Outcome {
     bool escaped;
 } Outcome;
 
+#ifdef __APPLE__
+#define GPU_TITLE " gpu      "
+#else
+#define GPU_TITLE ""
+#endif
+
 enum { MSG_ATTEMPT, MSG_OUTCOME };
 
 static const IpcMessage messages[] = {
@@ -117,8 +123,8 @@ static bool may(const Try* t, int kind, bool out, u32 layers) {
 static int probe_all(const Target* t, bool verbose, const char* only) {
     int counted = 0, open = 0, broken = 0, nochild = 0;
     if (verbose)
-        printf("%-34s %-9s %-9s %-9s %-9s %-9s %-9s %-9s %-9s %-9s\n", "", "ordinary", "decoder",
-               "renderer", "jit", "network", "media", "pdf", "video", "gpu");
+        printf("%-34s %-9s %-9s %-9s %-9s %-9s %-9s %-9s %-9s%s %-9s\n", "", "ordinary", "decoder",
+               "renderer", "jit", "network", "media", "pdf", "video", GPU_TITLE, "phone");
     for (u32 i = 0; i < ARRAY_LEN(tries); i++) {
         if (!strstr(tries[i].name, only))
             continue;
@@ -131,7 +137,7 @@ static int probe_all(const Target* t, bool verbose, const char* only) {
             u32 layers          = 0;
 #ifndef __APPLE__
             if (k == SB_GPU)
-                break;
+                continue;
 #endif
             const bool out     = escapes((SbKind)k, i, t, &outcome, &layers);
             const bool allowed = may(&tries[i], k, out, layers);
@@ -167,7 +173,8 @@ int main(int argc, char** argv) {
 #ifdef __APPLE__
         {SB_GPU, &protocol, run, open_chip},
 #endif
-        {SB_VIDEO, &protocol, run, NULL}};
+        {SB_VIDEO, &protocol, run, NULL},        {SB_PHONE, &protocol, run, NULL},
+        {SB_PAC, &protocol, run, NULL}};
     if (argc == 2 && !strcmp(argv[1], "--escaped")) {
         IpcChannel* c = probe_inherited(&protocol);
         if (c)

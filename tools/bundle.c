@@ -182,7 +182,8 @@ static void info(void) {
         {"LSApplicationCategoryType", "public.app-category.productivity"},
         {"LSMinimumSystemVersion", "14.0"},
         {"NSPrincipalClass", "NSApplication"},
-        {"NSLocalNetworkUsageDescription", "Pages you open can be on your local network."},
+        {"NSLocalNetworkUsageDescription",
+         "Pages you open can be on your local network, and so can a phone that you connect."},
         {"NSLocationUsageDescription", "A site that you allowed asks where you are."},
         {"NSLocationWhenInUseUsageDescription", "A site that you allowed asks where you are."},
         {"NSCameraUsageDescription", "A site that you allowed uses the camera."},
@@ -199,6 +200,7 @@ static void info(void) {
     for (size_t i = 0; i < ARRAY_LEN(chosen); i++)
         if (chosen[i][1])
             puts_(d, chosen[i][0], chosen[i][1]);
+    put(d, "NSUserActivityTypes", list((const char* const[]){"NSUserActivityTypeBrowsingWeb"}, 1));
     put(d, "NSHighResolutionCapable", CFRetain(kCFBooleanTrue));
     puts_(u, "CFBundleURLName", "Web address");
     puts_(u, "CFBundleTypeRole", "Viewer");

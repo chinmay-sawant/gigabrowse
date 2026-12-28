@@ -1,5 +1,6 @@
 #include "fuzz.h"
 #include "../src/net/quic.h"
+#include "phonelink.h"
 #include <fcntl.h>
 #include <openssl/evp.h>
 #include <sys/socket.h>
@@ -42,6 +43,76 @@ static void run_url(Str in) {
     }
     if (has)
         url_free(&b);
+}
+
+/**
+ * Read a packet of a phone, as a friend or a stranger.
+ * @param in (Str) a byte that says which, then the line
+ * @return (void)
+ */
+static void run_phoneline(Str in) {
+    Arena a = {0};
+    PhonePacket p;
+    if (in.n && phone_packet_read(&a, str_sub(in, 1, in.n), in.p[0] & 1, &p)) {
+        if (p.text.n > PHONE_TEXT || p.link.n > PHONE_URL || p.code.n > PHONE_CODE)
+            panic("more of a packet than there may be");
+        if (!(in.p[0] & 1) && p.kind == PACKET_GIFT)
+            panic("a stranger gave something");
+        Buf b = {0};
+        phone_put_page(&b, p.text);
+        if (p.kind == PACKET_STEP && (p.step <= STEP_NONE || p.step >= STEP__N))
+            panic("a step that does not exist");
+        buf_free(&b);
+    }
+    arena_free(&a);
+}
+
+static bool fuzz_hello;
+
+/**
+ * Take the news of a talker.
+ * @param ud (void*)
+ * @param m (const PhoneMsg*)
+ * @return (void)
+ */
+static void phone_news(void* ud, const PhoneMsg* m) {
+    fuzz_hello |= m->what == PHONE_HELLO;
+    if (m->what == PHONE_UP || m->what == PHONE_GOT || m->what == PHONE_ASKED ||
+        m->what == PHONE_PROOF)
+        panic("somebody without a key got through");
+}
+
+/**
+ * Speak with a talker without having a key.
+ * @param in (Str) whether we were dialled, the size of the pieces, the bytes
+ * @return (void)
+ */
+static void run_phone(Str in) {
+    static Buf id, key, cert;
+    if (!id.n && !phone_own_new(&id, &key, &cert))
+        panic("no key");
+    if (in.n < 2)
+        return;
+    PhoneTalk* t      = phone_talk_new(phone_news, NULL);
+    const size_t step = (u8)in.p[1] + 1u;
+    phone_talk_do(t, &(PhoneMsg){.what = PHONE_BEGIN,
+                                 .id   = buf_str(&id),
+                                 .name = S("x"),
+                                 .key  = buf_str(&key),
+                                 .cert = buf_str(&cert)});
+    phone_talk_do(t, &(PhoneMsg){.what = PHONE_HEAR, .data = in});
+    phone_talk_do(t, &(PhoneMsg){.what = PHONE_OPEN,
+                                 .conn = 1,
+                                 .on   = in.p[0] & 1,
+                                 .id   = S("aaaaaaaabbbbccccddddeeeeeeeeeeee")});
+    for (size_t at = 2; at < in.n; at += step) {
+        fuzz_hello = false;
+        phone_talk_do(t,
+                      &(PhoneMsg){.what = PHONE_IN, .conn = 1, .data = str_sub(in, at, at + step)});
+        if (fuzz_hello)
+            phone_talk_do(t, &(PhoneMsg){.what = PHONE_GO, .conn = 1});
+    }
+    phone_talk_free(t);
 }
 
 /**
@@ -602,6 +673,27 @@ static const Str head_seeds[] = {
       "origin\r\nX-Content-Type-Options: nosniff\r\nExpires: Sunday, 06-Nov-94 08:49:37 "
       "GMT\r\nLast-Modified: Sun Nov  6 08:49:37 1994\r\n\r\n\x1f\x8b\x08\0\0\0\0\0\0\3"),
 };
+static const Str phoneline_seeds[] = {
+    S("\1{\"id\":1,\"type\":\"kdeconnect.notification\",\"body\":{\"title\":\"Bank\",\"appName\":"
+      "\"SMS\",\"text\":\"Your code is 482 913\\n\\n@a.test #482913\",\"actions\":[\"x\"]}}"),
+    S("\1{\"id\":\"1\",\"type\":\"kdeconnect.share.request\",\"body\":{\"text\":\"see "
+      "https://a.test/?q=1 \\ud83d\\ude00\"},\"payloadTransferInfo\":{}}"),
+    S("\1{\"type\":\"kdeconnect.share.request\",\"body\":{\"url\":\"https://b\\u00fc.test/\"}}"),
+    S("\1{\"type\":\"kdeconnect.clipboard\",\"body\":{\"content\":\"G-482913\"}}"),
+    S("\0{\"type\":\"kdeconnect.pair\",\"body\":{\"pair\":true,\"timestamp\":\"1766800000\"}}"),
+    S("\0{\"type\":\"gigabrowse.pair\",\"body\":{\"step\":1,\"proof\":"
+      "\"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\"}}"),
+    S("\0{\"type\":\"gigabrowse.pair\",\"body\":{\"step\":4,\"proof\":\"\"}}"),
+    S("\0{\"type\":\"kdeconnect.identity\",\"body\":{\"deviceId\":\"x\",\"gigabrowsePairing\":1}}"),
+};
+static const Str phone_seeds[] = {
+    S("\0\x20{\"type\":\"kdeconnect.identity\",\"body\":{\"deviceId\":"
+      "\"aaaaaaaabbbbccccddddeeeeeeeeeeee\",\"deviceName\":\"x\",\"protocolVersion\":8,"
+      "\"targetProtocolVersion\":\"8\",\"tcpPort\":1716}}\n\x16\3\3\0\x31\2\0\0\x2d\3\3"
+      "01234567890123456789012345678901\0\xC0\x2B\0\0\5\xFF\1\0\1\0"),
+    S("\1\x40\x16\3\1\0\x2f\1\0\0\x2b\3\3"
+      "01234567890123456789012345678901\0\0\2\xC0\x2B\1\0\0\0"),
+};
 static const Str h1_seeds[] = {
     S("\0HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nTransfer-Encoding: "
       "chunked\r\n\r\n5;x=1\r\nhello\r\n0\r\nT: 1\r\n\r\n"),
@@ -635,6 +727,6 @@ static const Str ws_seeds[] = {
 
 #define TARGET(name) {#name, run_##name, name##_seeds, ARRAY_LEN(name##_seeds), NULL}
 
-const FuzzTarget fuzz_targets[] = {TARGET(url),   TARGET(head),  TARGET(h1),
-                                   TARGET(hpack), TARGET(h2),    TARGET(ws),
-                                   TARGET(dns),   TARGET(qpack), {0}};
+const FuzzTarget fuzz_targets[] = {TARGET(url),   TARGET(head),      TARGET(h1),  TARGET(hpack),
+                                   TARGET(h2),    TARGET(ws),        TARGET(dns), TARGET(qpack),
+                                   TARGET(phone), TARGET(phoneline), {0}};

@@ -147,7 +147,7 @@ enum {
     DOCUMENT_ALWAYS = 2,
 
     CHANGES = 0x0004 | 0x0008 | 0x0010 | 0x0020 | 0x0040 | 0x0080 | 0x0100 | 0x0200 | 0x0400 |
-              0x0800 | 0x1000 | 0x2000 | 0x4000 | 0x40000000
+        0x0800 | 0x1000 | 0x2000 | 0x4000 | 0x40000000
 };
 
 #define VERSION_CODE 100
@@ -158,6 +158,7 @@ static const XmlTag manifest[] = {
                      TEXT(A_PACKAGE, APP_ID)}, 3},
     {1, "uses-sdk", {NUM(A_MIN_SDK, 30), NUM(A_TARGET_SDK, 34)}, 2},
     {1, "uses-permission", {TEXT(A_NAME, "android.permission.INTERNET")}, 1},
+    {1, "uses-permission", {TEXT(A_NAME, "android.permission.ACCESS_NETWORK_STATE")}, 1},
     {1, "queries", {{0}}, 0},
     {2, "intent", {{0}}, 0},
     {3, "action", {TEXT(A_NAME, "android.intent.action.VIEW")}, 1},
@@ -587,7 +588,7 @@ static EVP_PKEY* get_key(const char* path, X509** cert) {
     const int fd = os_open(path, OS_WRITE | OS_CREATE | OS_NEW);
     f            = fd >= 0 ? fdopen(fd, "wb") : NULL;
     bool ok      = f && key && X509_sign(x, key, EVP_sha256()) > 0 &&
-              PEM_write_PrivateKey(f, key, NULL, NULL, 0, NULL, NULL) && PEM_write_X509(f, x);
+                   PEM_write_PrivateKey(f, key, NULL, NULL, 0, NULL, NULL) && PEM_write_X509(f, x);
     if (f)
         ok = fclose(f) == 0 && ok;
     *cert = x;

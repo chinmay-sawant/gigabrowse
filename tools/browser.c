@@ -1,4 +1,7 @@
 #include "../src/shell/shell.h"
+#ifdef __linux__
+#include "../src/shell/linux_app.h"
+#endif
 #include "os.h"
 #include "../src/shell/agents.h"
 #include "../src/shell/release.h"
@@ -644,12 +647,11 @@ static int watch_update(const Opts* o) {
 }
 
 /**
- * Tell whether connections are to be in a process of their own: on the Mac, unless
- * BROWSER_NETWORK_PROCESS is 0.
+ * Tell whether connections are to be in a process of their own: BROWSER_NETWORK_PROCESS=0 says no.
  * @return (bool)
  */
 static bool connections_apart(void) {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || (defined(__linux__) && !defined(__ANDROID__))
     const char* say = getenv("BROWSER_NETWORK_PROCESS");
     return !say || strcmp(say, "0") != 0;
 #else
@@ -662,10 +664,28 @@ static bool connections_apart(void) {
  * @return (void)
  */
 static void start_children(void) {
-    if (connections_apart() && !network_install())
-        fprintf(stderr, "browser: no browser-child-net, connections are in this process\n");
+    if (connections_apart()) {
+        const bool net = network_install(), phones = phones_install();
+        if (!net || !phones)
+            fprintf(stderr, "browser: no browser-child-net, or no way to confine it: connections "
+                            "are in this process\n");
+    }
+    pac_install();
     if (!(decoder_install() && demuxer_install() && pdffile_install()))
         fprintf(stderr, "browser: no browser-child, files are decoded in this process\n");
+}
+
+/**
+ * Prepare to ask the system for its proxy, or to pretend in the suite, which has every other
+ * command over the browser too.
+ * @return (void)
+ */
+static void look_for_proxy(void) {
+    if (drive_file)
+        net_system_pretend(str_c(getenv("BROWSER_SYSTEM_PROXY")));
+#ifdef __linux__
+    desktop_proxy_start();
+#endif
 }
 
 /**
@@ -682,6 +702,7 @@ int main(int argc, char** argv) {
         r = agents_bridge(o.profile);
     if (r < 0) {
         web_set_driven(o.headless || drive_file || dev_option);
+        look_for_proxy();
         if (!o.watch)
             start_children();
         if (o.watch)

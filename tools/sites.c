@@ -1,16 +1,8 @@
 #include "image.h"
 #include "site_run.h"
-#include <errno.h>
-#include <fcntl.h>
-#include <signal.h>
 #include <stdio.h>
 #include <sys/mman.h>
-#include <sys/resource.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
-#include <unistd.h>
-
-#define CHROME "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 typedef struct Site {
     const char *name, *url;
@@ -87,7 +79,7 @@ static const Site sites[] = {
     {"claude", "https://claude.ai/"},
 };
 static const char *dir = "build/sites", *browser = "build/release/browser";
-static bool chrome;
+static const char* reference;
 static int limit = 60;
 
 /**
@@ -137,17 +129,16 @@ static void compare(const char* left, const char* right, const char* to) {
 static void capture(const Site* s, char* line, size_t cap) {
     Arena a = {0};
 #define P(...) ((char*)arena_printf(&a, __VA_ARGS__).p)
-    char *png = P("%s/%s.png", dir, s->name), *ref = P("%s/%s.chrome.png", dir, s->name),
+    char *png = P("%s/%s.png", dir, s->name), *ref = P("%s/%s.ref.png", dir, s->name),
          *err = P("%s/%s.err", dir, s->name), *url = (char*)s->url;
-    if (chrome) {
-        char cwd[1024], *profile = P("%s/chrome.XXXXXX", dir);
+    if (reference) {
+        char cwd[1024], *profile = P("%s/ref.XXXXXX", dir);
         if (mkdtemp(profile) && getcwd(cwd, sizeof cwd)) {
             const char* root = *dir == '/' ? "" : P("%s/", cwd);
-            site_run((char*[]){CHROME, "--headless=new", "--hide-scrollbars",
-                               "--blink-settings=preferredColorScheme=1", "--no-first-run",
-                               "--disable-sync", P("--user-data-dir=%s%s", root, profile),
-                               "--window-size=1280,800", "--timeout=15000",
-                               P("--screenshot=%s%s", root, ref), url, NULL},
+            site_run((char*[]){(char*)reference, "--headless=new", "--hide-scrollbars",
+                               "--no-first-run", "--disable-sync",
+                               P("--user-data-dir=%s%s", root, profile), "--window-size=1280,800",
+                               "--timeout=15000", P("--screenshot=%s%s", root, ref), url, NULL},
                      "/dev/null", "/dev/null", 45);
             site_run((char*[]){"/bin/rm", "-rf", profile, NULL}, "/dev/null", "/dev/null", 20);
         }
@@ -173,7 +164,7 @@ static void capture(const Site* s, char* line, size_t cap) {
     }
     snprintf(line, cap, "%-14s rc=%-3d %5.1fs %5ldMB idle=%s errors=%d\n", s->name, r.code, r.secs,
              r.mb, idle ? "yes" : "no", errors);
-    if (chrome)
+    if (reference)
         compare(png, ref, P("%s/%s.cmp.png", dir, s->name));
     buf_free(&log);
     arena_free(&a);
@@ -190,7 +181,11 @@ int main(int argc, char** argv) {
     for (int c; (c = getopt(argc, argv, "cj:o:b:t:")) != -1;)
         switch (c) {
         case 'c':
-            chrome = true;
+            reference = getenv("REFERENCE_BROWSER");
+            if (!reference || access(reference, X_OK)) {
+                fprintf(stderr, "sites: -c needs REFERENCE_BROWSER, the program to compare with\n");
+                return 2;
+            }
             break;
         case 'j':
             jobs = CLAMP(atoi(optarg), 1, 16);
