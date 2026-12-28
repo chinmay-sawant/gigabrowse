@@ -22,6 +22,8 @@ static struct {
     Map plural;
     CalendarWords calendar;
     const char *from[4], *to[4];
+    Map counted;
+    bool phone;
     int modules;
 } g_words;
 
@@ -38,8 +40,75 @@ static Str key_of(Str s, Buf* out) {
     return buf_str(out);
 }
 
+static const struct {
+    int language;
+    const char *computer, *phone;
+} devices[] = {
+    {0, "his computer", "his phone"},
+    {1, "इस कंप्यूटर", "इस फ़ोन"},
+    {1, "यह कंप्यूटर", "यह फ़ोन"},
+    {1, "इसी कंप्यूटर", "इसी फ़ोन"},
+    {2, "ste ordenador", "ste teléfono"},
+    {2, "ste equipo", "ste teléfono"},
+    {3, "ieses Computers", "ieses Telefons"},
+    {3, "iesem Computer", "iesem Telefon"},
+    {3, "iesen Computer", "ieses Telefon"},
+    {3, "ieser Computer", "ieses Telefon"},
+    {4, "cet ordinateur", "ce téléphone"},
+    {4, "Cet ordinateur", "Ce téléphone"},
+    {5, "ste computador", "ste celular"},
+    {6, "このコンピューター", "このスマートフォン"},
+    {6, "このコンピュータ", "このスマートフォン"},
+    {7, "هذا الحاسوب", "هذا الهاتف"},
+    {7, "هذا الكمبيوتر", "هذا الهاتف"},
+};
+
 /**
- * Put the tables of a language into its map.
+ * Return a text of the tables as it is said on this device: a phone is not called a computer.
+ * @param language (int)
+ * @param text (const char*)
+ * @return (const char*) the text itself where nothing changes, else a copy that stays
+ */
+static const char* on_device(int language, const char* text) {
+    if (!text || !(os_brand.mobile || g_words.phone))
+        return text;
+    Buf out        = {0};
+    const char* at = text;
+    for (const char* p = text; *p;) {
+        size_t i = 0;
+        while (i < ARRAY_LEN(devices) &&
+               (devices[i].language != language ||
+                strncmp(p, devices[i].computer, strlen(devices[i].computer)) != 0))
+            i++;
+        if (i == ARRAY_LEN(devices)) {
+            p++;
+            continue;
+        }
+        buf_puts(&out, str_n(at, (size_t)(p - at)));
+        buf_puts(&out, str_c(devices[i].phone));
+        at = p += strlen(devices[i].computer);
+    }
+    if (at == text)
+        return text;
+    buf_puts(&out, str_c(at));
+    const char* said = str_dupz(buf_str(&out));
+    buf_free(&out);
+    return said;
+}
+
+/**
+ * Speak as on a phone or as on this device, for tests.
+ * @param phone (bool)
+ * @return (void)
+ */
+void words_for_phone(bool phone) {
+    g_words.phone = phone;
+    memset(g_words.said, 0, sizeof g_words.said);
+    words_use(str_c(words_language()->tag));
+}
+
+/**
+ * Put the tables of a language into its map; of English only what is said in other words here.
  * @param language (int)
  * @return (void)
  */
@@ -48,11 +117,14 @@ static void language_load(int language) {
     for (size_t t = 0; t < word_table_count; t++)
         for (size_t i = 0; i < *word_tables[t].n; i++) {
             const char* const* in = word_tables[t].rows[i].in;
-            Buf dots              = {0};
-            Said* s               = xmalloc(sizeof *s);
-            buf_puts(&dots, str_c(in[language]));
+            const char* text      = on_device(language, in[language]);
+            if (!language && text == in[0])
+                continue;
+            Buf dots = {0};
+            Said* s  = xmalloc(sizeof *s);
+            buf_puts(&dots, str_c(text));
             buf_puts(&dots, DOTS);
-            *s = (Said){in[language], str_dupz(buf_str(&dots))};
+            *s = (Said){text, str_dupz(buf_str(&dots))};
             map_set(&g_words.said[language], key_of(str_c(in[0]), &key), s);
             buf_free(&dots);
         }
@@ -91,7 +163,7 @@ static int language_of(Str tags) {
  */
 void words_use(Str tags) {
     const int language = language_of(tags);
-    if (language && !g_words.said[language].n)
+    if ((language || os_brand.mobile || g_words.phone) && !g_words.said[language].n)
         language_load(language);
     g_words.language = language;
     js_calendar_words(str_c(words_language()->tag), &g_words.calendar);
@@ -124,7 +196,7 @@ void words_here(const char* literal) {
  */
 static const char* find(Str s) {
     Buf key = {0};
-    if (!g_words.language || !s.n)
+    if (!s.n)
         return NULL;
     const Map* m       = &g_words.said[g_words.language];
     const Str k        = key_of(s, &key);
@@ -147,6 +219,21 @@ const char* tr(const char* english) {
 }
 
 /**
+ * Return a plural form as it is said on this device, made once.
+ * @param language (int)
+ * @param form (const char*)
+ * @return (const char*)
+ */
+static const char* counted(int language, const char* form) {
+    if (!(os_brand.mobile || g_words.phone))
+        return form;
+    const char* said = map_get(&g_words.counted, str_c(form));
+    if (!said)
+        map_set(&g_words.counted, str_c(form), (void*)(said = on_device(language, form)));
+    return said;
+}
+
+/**
  * Return the text for a count, in the plural form of the language.
  * @param n (u64)
  * @param one (const char*) in English, for 1
@@ -160,10 +247,10 @@ const char* trn(u64 n, const char* one, const char* other) {
         r = map_get(&g_words.plural, key_of(str_c(other), &key));
     buf_free(&key);
     if (!r)
-        return n == 1 ? one : other;
+        return counted(0, n == 1 ? one : other);
     const char* const* in = r->in[g_words.language - 1];
     const char* form      = in[js_plural(str_c(words_language()->tag), n)];
-    return form ? form : in[PLURAL_FORMS - 1];
+    return counted(g_words.language, form ? form : in[PLURAL_FORMS - 1]);
 }
 
 /**
@@ -172,7 +259,7 @@ const char* trn(u64 n, const char* one, const char* other) {
  * @return (Str)
  */
 Str tr_text(Str s) {
-    for (int i = 0; g_words.language && i < g_words.modules; i++)
+    for (int i = 0; g_words.said[g_words.language].n && i < g_words.modules; i++)
         if (s.p >= g_words.from[i] && s.p < g_words.to[i]) {
             const char* said = find(s);
             return said ? str_c(said) : s;

@@ -218,5 +218,47 @@ const WordRow words_logins[] = {
     {{"Extension", "एक्सटेंशन", "Extensión", "Erweiterung", "Extension", "Extensão", "機能拡張",
       "الملحق"}},
     {{"App", "ऐप", "App", "App", "App", "App", "アプリ", "التطبيق"}},
+    {{"Give the code to %.*s?", "%.*s को कोड दें?", "¿Dar el código a %.*s?",
+      "Den Code an %.*s geben?", "Donner le code à %.*s ?", "Dar o código a %.*s?",
+      "コードを%.*sに渡しますか？", "إعطاء الرمز إلى %.*s؟"}},
+    {{"The message says that this code is for %s. A page that asks for the code of another site "
+      "may be a fraud.",
+      "संदेश के अनुसार यह कोड %s के लिए है। जो पेज किसी दूसरी साइट का कोड माँगे, वह धोखा हो सकता है।",
+      "El mensaje dice que este código es para %s. Una página que pide el código de otro sitio "
+      "puede ser un fraude.",
+      "Laut der Nachricht ist dieser Code für %s. Eine Seite, die nach dem Code einer anderen "
+      "Website fragt, kann Betrug sein.",
+      "Le message dit que ce code est pour %s. Une page qui demande le code d’un autre site peut "
+      "être une fraude.",
+      "A mensagem diz que este código é para %s. Uma página que pede o código de outro site pode "
+      "ser uma fraude.",
+      "メッセージによると、このコードは%"
+      "s用です。別のサイトのコードを求めるページは詐欺の可能性があります。",
+      "تقول الرسالة إن هذا الرمز مخصص لـ %s. الصفحة التي تطلب رمز موقع آخر قد تكون احتيالية."}},
+    {{"Give Code", "कोड दें", "Dar código", "Code geben", "Donner le code", "Dar código",
+      "コードを渡す", "إعطاء الرمز"}},
+    {{"Offer the page in front to my other devices", "सामने वाला पेज मेरे दूसरे डिवाइसों को दें",
+      "Ofrecer la página visible a mis otros dispositivos",
+      "Seite im Vordergrund meinen anderen Geräten anbieten",
+      "Proposer la page affichée à mes autres appareils",
+      "Oferecer a página aberta aos meus outros aparelhos",
+      "表示中のページをほかのデバイスで開けるようにする", "إتاحة الصفحة المعروضة لأجهزتي الأخرى"}},
+    {{"Using Apple Handoff, to nearby devices signed in to your Apple Account. Never "
+      "from private windows or spaces with a lock.",
+      "Apple के Handoff से, पास के उन डिवाइसों को जो आपके Apple खाते से साइन इन हैं। निजी विंडो या लॉक वाले "
+      "स्पेस से कभी नहीं।",
+      "Mediante Handoff de Apple, a dispositivos cercanos con tu cuenta de Apple. Nunca desde "
+      "ventanas privadas ni espacios con bloqueo.",
+      "Über Handoff von Apple, an Geräte in der Nähe mit deinem Apple Account. Nie aus privaten "
+      "Fenstern oder Bereichen mit Sperre.",
+      "Par Handoff d’Apple, aux appareils proches connectés à votre compte Apple. Jamais depuis "
+      "des fenêtres privées ou des espaces verrouillables.",
+      "Pelo Handoff da Apple, para aparelhos próximos com a sua conta Apple. Nunca de janelas "
+      "privadas ou espaços com bloqueio.",
+      "AppleのHandoffで、同じApple "
+      "Accountにサインインしている近くのデバイスに渡します。プライベート"
+      "ウインドウやロック付きスペースからは渡しません。",
+      "عبر Handoff من Apple، إلى الأجهزة القريبة المسجلة بحساب Apple الخاص بك. ليس أبدًا من النوافذ "
+      "الخاصة أو المساحات ذات القفل."}},
 };
 const size_t words_logins_count = ARRAY_LEN(words_logins);

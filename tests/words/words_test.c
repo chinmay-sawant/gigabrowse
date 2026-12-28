@@ -155,8 +155,8 @@ static void numbers(void) {
                           {"de", "1.234.567", "26. Dezember 2026", "Samstag, 26. Dezember"},
                           {"fr",
                            "1\xE2\x80\xAF"
-                                      "234\xE2\x80\xAF"
-                                      "567",
+                           "234\xE2\x80\xAF"
+                           "567",
                            "26 décembre 2026", "samedi, 26 décembre"},
                           {"pt", "1.234.567", "26 de dezembro de 2026", "sábado, 26 de dezembro"},
                           {"ja", "1,234,567", "2026年12月26日", "12月26日土曜日"},
@@ -179,6 +179,37 @@ static void numbers(void) {
 }
 
 /**
+ * A phone does not call itself a computer, in any language.
+ * @return (void)
+ */
+static void phone_said(void) {
+    static const char whole_text[] = "This computer is in no network";
+
+    static const struct {
+        const char *tag, *said;
+    } all[] = {{"en", "This phone is in no network"},
+               {"hi", "यह फ़ोन"},
+               {"es", "Este teléfono"},
+               {"de", "Dieses Telefon"},
+               {"fr", "Ce téléphone"},
+               {"pt", "Este celular"},
+               {"ja", "このスマートフォン"},
+               {"ar", "هذا الهاتف"}};
+
+    words_for_phone(true);
+    for (size_t i = 0; i < ARRAY_LEN(all); i++) {
+        words_use(str_c(all[i].tag));
+        CHECK(strstr(tr(whole_text), all[i].said) != NULL);
+    }
+    words_use(S("en"));
+    const char* many =
+        trn(2, "%zu copy on this computer, %.*s", "%zu copies on this computer, %.*s");
+    CHECK_STR(str_c(many), S("%zu copies on this phone, %.*s"));
+    words_for_phone(false);
+    CHECK_STR(str_c(tr(whole_text)), str_c(whole_text));
+}
+
+/**
  * Run all tests.
  * @return (int)
  */
@@ -188,5 +219,6 @@ int main(void) {
     chosen();
     found();
     numbers();
+    phone_said();
     TEST_DONE();
 }

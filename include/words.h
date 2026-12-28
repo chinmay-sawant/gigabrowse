@@ -13,6 +13,7 @@ enum { LANGUAGES = 8 };
 extern const Language words_languages[LANGUAGES];
 
 void words_use(Str tags);
+void words_for_phone(bool phone);
 const Language* words_language(void);
 void words_here(const char* literal);
 

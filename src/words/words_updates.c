@@ -197,7 +197,7 @@ const WordRow words_updates[] = {
       "Die Mitteilung ist abgelaufen, oder die Uhr dieses Computers geht falsch.",
       "L’avis est périmé, ou l’horloge de cet ordinateur est fausse.",
       "O aviso expirou, ou o relógio deste computador está errado.",
-      "情報の期限が切れているか、コンピュータの時計が合っていません。",
+      "情報の期限が切れているか、このコンピュータの時計が合っていません。",
       "الإشعار منتهي الصلاحية أو ساعة هذا الحاسوب خاطئة."}},
     {{"The notice is older than one that was already here.", "सूचना यहाँ पहले से मौजूद सूचना से पुरानी है।",
       "El aviso es más antiguo que uno que ya estaba aquí.",

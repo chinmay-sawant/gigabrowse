@@ -182,27 +182,93 @@ const WordRow words_proxy[] = {
       "Seu sistema tem um proxy, e o navegador o usa: %s.",
       "システムにプロキシが設定されており、ブラウザはそれを使います：%s。",
       "لدى نظامك وكيل، والمتصفح يستخدمه: %s."}},
-    {{"Your system finds its proxy with a script (PAC). The browser does not run such scripts and "
-      "connects to sites itself. If you want it to use the proxy, choose \"Another\" and write its "
-      "address.",
-      "आपका सिस्टम अपना प्रॉक्सी एक स्क्रिप्ट (PAC) से खोजता है। ब्राउज़र ऐसी स्क्रिप्ट नहीं चलाता और साइटों से ख़ुद "
-      "जुड़ता है। अगर आप चाहते हैं कि वह प्रॉक्सी इस्तेमाल करे, तो \"कोई और\" चुनें और उसका पता लिखें।",
-      "Tu sistema encuentra su proxy con un script (PAC). El navegador no ejecuta esos scripts y "
-      "se conecta él mismo a los sitios. Si quieres que use el proxy, elige \"Otro\" y escribe su "
-      "dirección.",
-      "Ihr System findet seinen Proxy mit einem Skript (PAC). Der Browser führt solche Skripte "
-      "nicht aus und verbindet sich selbst mit Websites. Soll er den Proxy benutzen, wählen Sie "
-      "\"Ein anderer\" und schreiben Sie dessen Adresse.",
-      "Votre système trouve son proxy avec un script (PAC). Le navigateur n’exécute pas ces "
-      "scripts et se connecte lui-même aux sites. Si vous voulez qu’il utilise le proxy, "
-      "choisissez \"Un autre\" et écrivez son adresse.",
-      "Seu sistema encontra o proxy com um script (PAC). O navegador não executa esses scripts e "
-      "se conecta aos sites por conta própria. Se quiser que ele use o proxy, escolha \"Outro\" e "
-      "escreva o endereço.",
-      "システムはスクリプト（PAC）でプロキシを決めています。ブラウザはこのスクリプトを実行せず、サ"
-      "イトに直接接続します。プロキシを使うには「その他」を選び、アドレスを入力してください。",
-      "يجد نظامك وكيله عبر نص برمجي (PAC). لا يشغّل المتصفح مثل هذه النصوص ويتصل بالمواقع بنفسه. إن "
-      "أردت أن يستخدم الوكيل فاختر \"آخر\" واكتب عنوانه."}},
+    {{"The browser is asking your system whether it has a proxy. Until it knows, it connects to no "
+      "site.",
+      "ब्राउज़र आपके सिस्टम से पूछ रहा है कि क्या उसका कोई प्रॉक्सी है। पता चलने तक वह किसी साइट से नहीं जुड़ता।",
+      "El navegador está preguntando a tu sistema si tiene un proxy. Hasta saberlo no se conecta a "
+      "ningún sitio.",
+      "Der Browser fragt Ihr System gerade, ob es einen Proxy hat. Bis er es weiß, verbindet er "
+      "sich mit keiner Website.",
+      "Le navigateur demande à votre système s’il a un proxy. Tant qu’il ne le sait pas, il ne se "
+      "connecte à aucun site.",
+      "O navegador está perguntando ao seu sistema se ele tem um proxy. Até saber, não se conecta "
+      "a nenhum site.",
+      "システムにプロキシがあるかどうかを確認しています。わかるまで、どのサイトにも接続しません。",
+      "يسأل المتصفح نظامك إن كان له وكيل. وإلى أن يعرف، لا يتصل بأي موقع."}},
+    {{"Your system finds its proxy with a script (PAC). The browser runs it in a process that can "
+      "do nothing else, and asks it for each site.",
+      "आपका सिस्टम अपना प्रॉक्सी एक स्क्रिप्ट (PAC) से खोजता है। ब्राउज़र उसे ऐसी प्रोसेस में चलाता है जो और कुछ "
+      "नहीं कर सकती, और हर साइट के लिए उससे पूछता है।",
+      "Tu sistema encuentra su proxy con un script (PAC). El navegador lo ejecuta en un proceso "
+      "que no puede hacer nada más y le pregunta por cada sitio.",
+      "Ihr System findet seinen Proxy mit einem Skript (PAC). Der Browser führt es in einem "
+      "Prozess aus, der sonst nichts kann, und fragt es bei jeder Website.",
+      "Votre système trouve son proxy avec un script (PAC). Le navigateur l’exécute dans un "
+      "processus qui ne peut rien faire d’autre, et l’interroge pour chaque site.",
+      "Seu sistema encontra o proxy com um script (PAC). O navegador o executa em um processo que "
+      "não pode fazer mais nada e o consulta para cada site.",
+      "システムはスクリプト（PAC）でプロキシを決めています。ブラウザはほかに何もできないプロセスで"
+      "これを実行し、サイトごとに問い合わせます。",
+      "يجد نظامك وكيله عبر نص برمجي (PAC). يشغّله المتصفح في عملية لا تستطيع فعل شيء آخر، ويسأله عن "
+      "كل موقع."}},
+    {{"Your system finds its proxy in a way that the browser cannot follow, so it connects to no "
+      "site. Choose \"Another\" and write the address of the proxy, or \"No Proxy\" to go without "
+      "it.",
+      "आपका सिस्टम अपना प्रॉक्सी ऐसे तरीके से खोजता है जिसे ब्राउज़र नहीं अपना सकता, इसलिए वह किसी साइट से नहीं "
+      "जुड़ता। \"कोई और\" चुनकर प्रॉक्सी का पता लिखें, या उसके बिना चलने के लिए \"कोई प्रॉक्सी नहीं\" चुनें।",
+      "Tu sistema encuentra su proxy de una forma que el navegador no puede seguir, así que no se "
+      "conecta a ningún sitio. Elige \"Otro\" y escribe la dirección del proxy, o \"Sin proxy\" "
+      "para prescindir de él.",
+      "Ihr System findet seinen Proxy auf eine Weise, der der Browser nicht folgen kann, daher "
+      "verbindet er sich mit keiner Website. Wählen Sie \"Ein anderer\" und schreiben Sie die "
+      "Adresse des Proxys, oder \"Kein Proxy\", um ohne ihn auszukommen.",
+      "Votre système trouve son proxy d’une façon que le navigateur ne peut pas suivre, il ne se "
+      "connecte donc à aucun site. Choisissez \"Un autre\" et écrivez l’adresse du proxy, ou "
+      "\"Aucun proxy\" pour vous en passer.",
+      "Seu sistema encontra o proxy de um jeito que o navegador não consegue seguir, então ele não "
+      "se conecta a nenhum site. Escolha \"Outro\" e escreva o endereço do proxy, ou \"Sem proxy\" "
+      "para ficar sem ele.",
+      "システムのプロキシの決め方にブラウザが対応できないため、どのサイトにも接続しません。「その他"
+      "」を選んでプロキシのアドレスを入力するか、使わない場合は「プロキシなし」を選んでください。",
+      "يجد نظامك وكيله بطريقة لا يستطيع المتصفح اتباعها، لذلك لا يتصل بأي موقع. اختر \"آخر\" واكتب "
+      "عنوان الوكيل، أو \"بلا وكيل\" للاستغناء عنه."}},
+    {{"The proxy of your system is not known", "आपके सिस्टम का प्रॉक्सी पता नहीं है",
+      "No se conoce el proxy de tu sistema", "Der Proxy Ihres Systems ist nicht bekannt",
+      "Le proxy de votre système n’est pas connu", "O proxy do seu sistema não é conhecido",
+      "システムのプロキシがわかりません", "وكيل نظامك غير معروف"}},
+    {{"Your system wants connections to go through a proxy, and the browser could not find out "
+      "which one. Nothing was sent past it. Write its address in the settings, or connect without "
+      "it: sites then see the address of your connection, until you change that in the settings.",
+      "आपका सिस्टम चाहता है कि कनेक्शन एक प्रॉक्सी से होकर जाएँ, और ब्राउज़र पता नहीं लगा सका कि किससे। उसे "
+      "छोड़कर कुछ नहीं भेजा गया। सेटिंग में उसका पता लिखें, या उसके बिना जुड़ें: तब साइटें आपके कनेक्शन का पता देखती हैं, "
+      "जब तक आप इसे सेटिंग में न बदलें।",
+      "Tu sistema quiere que las conexiones pasen por un proxy, y el navegador no pudo averiguar "
+      "cuál. No se envió nada sin pasar por él. Escribe su dirección en los ajustes o conéctate "
+      "sin él: los sitios verán entonces la dirección de tu conexión, hasta que lo cambies en los "
+      "ajustes.",
+      "Ihr System will, dass Verbindungen über einen Proxy gehen, und der Browser konnte nicht "
+      "herausfinden, über welchen. Nichts wurde an ihm vorbei gesendet. Schreiben Sie seine "
+      "Adresse in die Einstellungen, oder verbinden Sie sich ohne ihn: Websites sehen dann die "
+      "Adresse Ihres Anschlusses, bis Sie das in den Einstellungen ändern.",
+      "Votre système veut que les connexions passent par un proxy, et le navigateur n’a pas pu "
+      "savoir lequel. Rien n’a été envoyé en le contournant. Écrivez son adresse dans les "
+      "réglages, ou connectez-vous sans lui : les sites voient alors l’adresse de votre connexion, "
+      "jusqu’à ce que vous changiez cela dans les réglages.",
+      "Seu sistema quer que as conexões passem por um proxy, e o navegador não conseguiu descobrir "
+      "qual. Nada foi enviado por fora dele. Escreva o endereço dele nas configurações ou "
+      "conecte-se sem ele: os sites passam a ver o endereço da sua conexão, até você mudar isso "
+      "nas configurações.",
+      "システムは接続をプロキシ経由にするよう求めていますが、どのプロキシかブラウザにはわかりません"
+      "でした。プロキシを迂回して送信されたものはありません。設定でアドレスを入力するか、プロキシな"
+      "しで接続してください。その場合、設定で変更するまで、サイトに接続元のアドレスが見えます。",
+      "يريد نظامك أن تمر الاتصالات عبر وكيل، ولم يستطع المتصفح معرفة أي وكيل. لم يُرسل شيء من دون "
+      "المرور به. اكتب عنوانه في الإعدادات، أو اتصل من دونه: عندها ترى المواقع عنوان اتصالك، إلى "
+      "أن تغيّر ذلك في الإعدادات."}},
+    {{"Proxy Settings", "प्रॉक्सी सेटिंग", "Ajustes del proxy", "Proxy-Einstellungen",
+      "Réglages du proxy", "Configurações do proxy", "プロキシの設定", "إعدادات الوكيل"}},
+    {{"Connect Without a Proxy", "प्रॉक्सी के बिना जुड़ें", "Conectar sin proxy", "Ohne Proxy verbinden",
+      "Se connecter sans proxy", "Conectar sem proxy", "プロキシなしで接続",
+      "الاتصال من دون وكيل"}},
     {{"Your system has no proxy, so the browser connects to sites itself.",
       "आपके सिस्टम का कोई प्रॉक्सी नहीं है, इसलिए ब्राउज़र साइटों से ख़ुद जुड़ता है।",
       "Tu sistema no tiene proxy, así que el navegador se conecta él mismo a los sitios.",

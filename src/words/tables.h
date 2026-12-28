@@ -56,6 +56,8 @@ extern const WordRow words_pages[];
 extern const size_t words_pages_count;
 extern const WordRow words_palette[];
 extern const size_t words_palette_count;
+extern const WordRow words_phones[];
+extern const size_t words_phones_count;
 extern const WordRow words_pick[];
 extern const size_t words_pick_count;
 extern const WordRow words_proxy[];
