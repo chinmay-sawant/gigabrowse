@@ -21,7 +21,7 @@ enum {
  * @return (bool)
  */
 bool far_wants(const Page* p, const Url* url, int kind) {
-    return p->b->processes && !p->stays && !p->parent && !p->opener &&
+    return p->b->processes && !p->parent && !p->opener &&
            (kind == DOC_HTML || kind == DOC_XML || kind == DOC_TEXT || kind == DOC_IMAGE) &&
            str_starts(url->scheme, S("http")) && url->href.n < URL_MOST;
 }
@@ -119,15 +119,6 @@ void browser_split_frames(Browser* b, bool on) { b->apart = on && b->processes; 
  * @return (void)
  */
 void page_join_frames(Page* p, bool on) { p->joins = on; }
-
-/**
- * Have the documents that a tab loads from now on stay in this process, for tools that look into
- * them; or let them go to processes of their own again.
- * @param p (Page*)
- * @param on (bool)
- * @return (void)
- */
-void page_stay(Page* p, bool on) { p->stays = on; }
 
 /**
  * Tell the renderer of a page that a file of ours takes the place of a script.

@@ -29,7 +29,6 @@ void browser_use_processes(Browser* b, bool on);
 void browser_split_frames(Browser* b, bool on);
 void page_join_frames(Page* p, bool on);
 bool page_is_far(const Page* p);
-void page_stay(Page* p, bool on);
 bool page_spot(Page* p, Str selector, Rect* out);
 void page_settle(Page* p);
 void browser_erased(Browser* b, Str site);

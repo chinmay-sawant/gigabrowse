@@ -283,7 +283,6 @@ struct Page {
     u32 serial;
     Browser* b;
     Map session;
-    bool stays;
     struct Far* far;
     PageHost h;
     Page *parent, *opener;

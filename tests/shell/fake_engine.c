@@ -2366,14 +2366,6 @@ void web_each_listener(JSValue v, void (*fn)(void* ud, const WebHeard* h), void*
 void page_set_selection(Page* p, DomPoint anchor, DomPoint focus) {}
 
 /**
- * Stand in for page_stay.
- * @param p (Page*)
- * @param on (bool)
- * @return (void)
- */
-void page_stay(Page* p, bool on) {}
-
-/**
  * Stand in for page_host_speaks_for.
  * @param p (const Page*)
  * @param url (Str)
