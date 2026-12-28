@@ -217,7 +217,8 @@ static void fifth(Win* w) {
     CHECK(split_count(t[0]) == 5 && w->g.panes.npanes == 5 && w->g.panes.nbars == 4 && sound(w));
     for (int i = 0; i < 5; i++)
         CHECK(win_layer(split_tab(t[0], i)) != L__N);
-    CHECK(!split_add(w, t[0], t[5], EDGE_LEFT, false) && !win_command_enabled(w, CMD_SPLIT, &(bool){0}));
+    CHECK(!split_add(w, t[0], t[5], EDGE_LEFT, false) &&
+          !win_command_enabled(w, CMD_SPLIT, &(bool){0}));
     CHECK_STR(str_c(w->toast.text), S("Five pages fit in one view"));
 }
 

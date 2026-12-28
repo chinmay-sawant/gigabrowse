@@ -1394,6 +1394,10 @@ void win_close_popups(Win* w) {
  */
 static void leave_tab(Win* w, Tab* old) {
     win_close_popups(w);
+    if (w->searching) {
+        bar_search_drop(w);
+        addr_sync(old);
+    }
     if (w->find_open && old->page) {
         if (!app.in_page)
             PG(page_find_clear(old->page));
@@ -1471,10 +1475,6 @@ void win_select(Win* w, int i) {
     if (changed && !within)
         thumb_shown(w);
     if (changed) {
-        if (w->searching) {
-            bar_search_drop(w);
-            addr_sync(old);
-        }
         leave_tab(w, old);
         i = tabs_find(w, t);
         if (i < 0 || w->closing)
