@@ -124,6 +124,9 @@ typedef struct LayoutPage {
 void layout_set_pages(Layout* l, const LayoutPages* of);
 int layout_page_count(const Layout* l);
 LayoutPage layout_page(const Layout* l, int i);
+Rect layout_page_rect(const Layout* l, int i);
+f32 layout_block_start(const Layout* l, Rect r);
+f32 layout_block_end(const Layout* l, Rect r);
 
 typedef struct PageCopy {
     Rect from;

@@ -866,7 +866,7 @@ struct Layout {
     u32 polls;
     bool stopped, all, tree_changed, laid_out, in_update, quirks, limited_quirks, has_counted,
         recount, restyled, moved, dirty, recommit, relinked, order_old, rebordered, first_lines,
-        has_orth, has_breaks, rooms;
+        has_orth, has_breaks, has_page_breaks, rooms;
     u32 gen, font_gen;
     u8 update_no;
     int measuring;

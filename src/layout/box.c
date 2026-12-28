@@ -236,13 +236,25 @@ static bool same_layers(const ComputedStyle* a, const ComputedStyle* b) {
                               PROP_border_right_color,
                               PROP_border_bottom_color,
                               PROP_border_left_color};
-    bool same              = (a->opacity < 1) == (b->opacity < 1) && a->nbg == b->nbg &&
+    bool same = (a->opacity < 1) == (b->opacity < 1) && a->nbg == b->nbg &&
                 (a->bg_color.a > 0) == (b->bg_color.a > 0) && a->ntransform == b->ntransform;
     for (int i = 0; i < 3 && same; i++)
         same = same_turn(a->indiv_transform[i], b->indiv_transform[i]);
     for (int i = 0; i < a->ntransform && same; i++)
         same = same_turn(&a->transform[i], &b->transform[i]);
     return same && style_same_but(a, b, may, ARRAY_LEN(may));
+}
+
+/**
+ * Note whether any box asks for a break between columns or pages.
+ * @param L (Layout*)
+ * @param cs (const ComputedStyle*)
+ * @return (void)
+ */
+static void note_breaks(Layout* L, const ComputedStyle* cs) {
+    L->has_breaks |= cs->break_before == BREAK_COLUMN || cs->break_after == BREAK_COLUMN;
+    L->has_page_breaks |= (cs->break_before >= BREAK_PAGE && cs->break_before <= BREAK_VERSO) ||
+                          (cs->break_after >= BREAK_PAGE && cs->break_after <= BREAK_VERSO);
 }
 
 /**
@@ -273,7 +285,7 @@ void ly_set_style(Layout* L, LBox* b, ComputedStyle* cs) {
         style_unref(b->b.cs);
         b->b.cs = cs;
         ly_box_news(L, b);
-        L->has_breaks |= cs->break_before == BREAK_COLUMN || cs->break_after == BREAK_COLUMN;
+        note_breaks(L, cs);
         L->rebordered = true;
         if (old)
             L->restyled = true;
@@ -286,7 +298,7 @@ void ly_set_style(Layout* L, LBox* b, ComputedStyle* cs) {
                              b->b.kind == BOX_BR ||
                              (b->b.kind >= BOX_TABLE_SECTION && b->b.kind <= BOX_TABLE_ROW) ||
                              b->b.kind == BOX_TABLE_COL;
-    u8 pwm  = p ? p->wm : 0;
+    u8 pwm                 = p ? p->wm : 0;
     b->wm   = p && in_flow_of_parent                                       ? pwm
               : b->b.kind == BOX_VIEWPORT                                  ? b->wm
               : p && p->b.kind == BOX_VIEWPORT && el_is(b->b.node, T_html) ? pwm

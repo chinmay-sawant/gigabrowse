@@ -290,6 +290,136 @@ static void test_columns(void) {
 }
 
 /**
+ * Forced breaks in and around flex and grid containers, floats, cells, rows and inline boxes,
+ * headings kept with what follows, and widows beside a float.
+ * @return (void)
+ */
+static void test_forced_inside(void) {
+    static const struct {
+        const char* html;
+        f32 a;
+        int n;
+    } cases[] = {
+        {H(10) "<div style='display:flex;flex-direction:column'><div id=a "
+               "style='break-before:page'>a</div></div>",
+         100, 2},
+        {"<div style='display:flex;flex-direction:column'><div style='break-after:page'>x</div>"
+         "<div id=a>a</div></div>",
+         100, 2},
+        {"<div style='display:grid;grid-template-columns:50px 50px'><div "
+         "style='break-after:page'>x</div><div>y</div><div id=a>a</div></div>",
+         100, 2},
+        {"<div style='display:flex'><div><div>x</div><div id=a "
+         "style='break-before:page'>a</div></div></div>",
+         100, 2},
+        {"<div style='display:grid'><div><div>x</div><div id=a "
+         "style='break-before:page'>a</div></div></div>",
+         100, 2},
+        {"<div style='float:left'><div>x</div><div id=a style='break-before:page'>a</div></div>",
+         100, 2},
+        {H(10) "<div id=a style='float:left;page-break-before:always'>a</div>", 100, 2},
+        {"<div style='float:left;break-after:page'>x</div><div id=a style='clear:both'>a</div>",
+         100, 2},
+        {"<table cellspacing=0 cellpadding=0><tr><td><div>x</div><div id=a "
+         "style='break-before:page'>a</div></td></tr></table>",
+         100, 2},
+        {"<table cellspacing=0 cellpadding=0><tr><td>x<tr id=a style='break-before:page'><td>a"
+         "</table>",
+         100, 2},
+        {"<table cellspacing=0 cellpadding=0><tr style='page-break-after:always'><td>x"
+         "<tr id=a><td>a</table>",
+         100, 2},
+        {"<table cellspacing=0 cellpadding=0><tbody><tr><td>x</tbody><tbody id=a "
+         "style='break-before:page'><tr><td>y</tbody></table>",
+         100, 2},
+        {H(10) "<table id=a cellspacing=0 cellpadding=0><tr style='break-before:page'><td>x"
+               "</table>",
+         100, 2},
+        {"<div>x</div><span><div id=a style='break-before:page'>a</div></span>", 100, 2},
+        {"<div>x<div id=a style='break-before:page'>a</div></div>", 100, 2},
+        {"<div>x</div><div id=a style='page-break-before:left'>a</div>", 100, 2},
+        {H(70) "<h1 id=a style='font:10px/10px Ahem;margin:0;break-after:avoid'>x</h1><h2 "
+               "style='font:10px/10px Ahem;margin:0;break-after:avoid'>y</h2><div "
+               "style='height:20px;break-inside:avoid'>z</div>",
+         100, 2},
+        {"<div style='float:right;width:10px;height:10px'></div>" H(
+             80) "<p id=a style='margin:0;widows:2;orphans:2'>1<br>2<br>3</p>",
+         100, 2},
+    };
+
+    for (size_t k = 0; k < ARRAY_LEN(cases); k++) {
+        Buf b = {0};
+        buf_puts(&b, S(Q));
+        buf_puts(&b, str_c(cases[k].html));
+        Page* p = paged(buf_str(&b));
+        if (!at(p, "a", cases[k].a) || layout_page_count(p->l) != cases[k].n)
+            fprintf(stderr, "case %zu\n", k);
+        CHECK(at(p, "a", cases[k].a) && layout_page_count(p->l) == cases[k].n);
+        page_free(p);
+        buf_free(&b);
+    }
+}
+
+typedef struct Spread {
+    const Layout* l;
+    int over, pages;
+    f32 first;
+} Spread;
+
+/**
+ * node_client_rects callback: note whether a piece of text lies on two pages.
+ * @param ud (void*) Spread
+ * @param r (Rect)
+ * @return (void)
+ */
+static void on_two(void* ud, Rect r) {
+    Spread* s   = ud;
+    const f32 a = layout_block_start(s->l, r), z = layout_block_end(s->l, r);
+    const int one = (int)floorf((a + .01f) / 200), two = (int)floorf((z - .01f) / 200);
+    s->over += one != two;
+    s->pages = MAX(s->pages, two + 1);
+    s->first = MIN(s->first, a);
+}
+
+/**
+ * Vertical text: pages follow each other sideways, and no line is cut.
+ * @return (void)
+ */
+static void test_vertical(void) {
+    static const char* const modes[] = {"vertical-rl", "vertical-lr"};
+    for (size_t m = 0; m < ARRAY_LEN(modes); m++) {
+        Buf b = {0};
+        buf_puts(&b, S(Q "<style>html{writing-mode:"));
+        buf_puts(&b, str_c(modes[m]));
+        buf_puts(&b,
+                 S("}p{margin:0;font:10px/20px Ahem}</style><div style='width:15px'></div><p>"));
+        for (int i = 0; i < 25; i++)
+            buf_printf(&b, "<span id=l%d>x</span><br>", i);
+        buf_puts(&b, S("</p><div id=z style='break-before:page;width:10px'>z</div>"));
+        Page* p  = paged(buf_str(&b));
+        Spread s = {.l = p->l, .first = INFINITY};
+        for (int i = 0; i < 25; i++) {
+            char id[8];
+            snprintf(id, sizeof id, "l%d", i);
+            node_client_rects(p->l, &page_id(p, id)->n, on_two, &s);
+        }
+        CHECK(!s.over && s.pages == 3 && s.first < 200);
+        CHECK(layout_page_count(p->l) == 4);
+        const Rect one = layout_page_rect(p->l, 0), two = layout_page_rect(p->l, 1);
+        CHECK(one.w == 200 && one.h == 100 && two.x == one.x + (m ? 200 : -200) && two.y == 0);
+        const Rect z = box_page_rect(box_of(&page_id(p, "z")->n), false);
+        CHECK(fabsf(layout_block_start(p->l, z) - 600) < .02f);
+        page_free(p);
+        buf_free(&b);
+    }
+    Page* p      = paged(S(Q "<style>html{writing-mode:vertical-rl}</style>"
+                             "<canvas id=a width=400 height=50 style='display:block'></canvas>"));
+    const Box* a = box_of(&page_id(p, "a")->n);
+    CHECK(a->w == 200 && a->h == 25 && layout_page_count(p->l) == 1);
+    page_free(p);
+}
+
+/**
  * Test layout on pages.
  * @return (int)
  */
@@ -299,5 +429,7 @@ int main(void) {
     test_tables();
     test_containers();
     test_columns();
+    test_forced_inside();
+    test_vertical();
     TEST_DONE();
 }

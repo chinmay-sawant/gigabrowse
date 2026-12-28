@@ -180,7 +180,7 @@ static void stretch_height(const Flow* F, LBox* c, Space* sp) {
     const LBox* b = F->b;
     bool open     = b->b.kind == BOX_BLOCK && !b->b.establishes_bfc;
     sp->avail_h   = F->cbh + (open && b->pad.t + b->bor.t == 0 ? c->m.t : 0) +
-                  (open && b->pad.b + b->bor.b == 0 ? c->m.b : 0);
+                    (open && b->pad.b + b->bor.b == 0 ? c->m.b : 0);
 }
 
 /**
@@ -242,6 +242,8 @@ bool ly_place_float(Layout* L, LBox* c, Bfc* f, f32 x, f32 w, f32 y, f32 cbh, f3
         y = MAX(y, vec_last(&f->f).top);
     if (c->ps->clear)
         y = MAX(y, ly_float_clear(f, c->ps->clear));
+    if (f->pages)
+        y = MAX(y, ly_page_break(f, NULL, c, y));
     if (f->dry || mh <= f->frag_h)
         y += ly_frag_push(f, y, mh);
     bool left = c->ps->float_ == FLOAT_LEFT;
@@ -256,7 +258,7 @@ bool ly_place_float(Layout* L, LBox* c, Bfc* f, f32 x, f32 w, f32 y, f32 cbh, f3
     }
     if (room >= 0 && (y > y0 + 0.01f || mw > room + 0.01f))
         return false;
-    if (f->pages && y + mh > ly_frag_next(f, y) && ly_cuts(c)) {
+    if (f->pages && (L->has_page_breaks || y + mh > ly_frag_next(f, y)) && ly_cuts(c)) {
         sp.frag_h = f->frag_h;
         sp.frag_y = f->frag_y - y - c->m.t;
         sp.pages  = f->pages;
@@ -408,15 +410,32 @@ static bool breaks_at(const LBox* c, bool after) {
 }
 
 /**
+ * Tell whether a box asks for a new page after itself.
+ * @param c (const LBox*)
+ * @return (bool)
+ */
+static bool forces_after(const LBox* c) {
+    const int v = c->b.anonymous ? 0 : c->b.cs->break_after;
+    return v >= BREAK_PAGE && v <= BREAK_VERSO;
+}
+
+/**
  * The same where the cuts are between pages.
  * @param F (Flow*)
  * @param c (const LBox*)
  * @return (f32)
  */
 static f32 forced_page(Flow* F, const LBox* c) {
-    const LBox* prev = LB(c->b.prev);
-    while (prev && (prev->b.oof || prev->b.is_float || prev->b.kind == BOX_MARKER))
-        prev = LB(prev->b.prev);
+    const LBox* prev = NULL;
+    for (const LBox* at = c; at && !prev; at = ly_parent(at)) {
+        prev = LB(at->b.prev);
+        while (prev && (prev->b.oof || (prev->b.is_float && !forces_after(prev)) ||
+                        prev->b.kind == BOX_MARKER))
+            prev = LB(prev->b.prev);
+        const LBox* up = ly_parent(at);
+        if (!up || (up->b.kind != BOX_INLINE && !up->b.anonymous))
+            break;
+    }
     if (!prev)
         return -INFINITY;
     return ly_page_break(F->bfc, prev, c, F->by + F->y);
@@ -779,7 +798,7 @@ static f32 layout_beside_floats(Flow* F, LBox* c, const Space* sp, f32* pos) {
     c->m              = m;
     const bool auto_r = len_is_auto(c->ps->margin[SIDE_RIGHT]),
                autos  = auto_r || len_is_auto(c->ps->margin[SIDE_LEFT]);
-    const f32 x       = place_x(F, c, autos ? left : left - m.l,
+    const f32 x = place_x(F, c, autos ? left : left - m.l,
                           autos ? right : MAX(right + m.r, left + (rtl ? 0 : ly_pw(c))), ly_pw(c)) -
                   F->bx;
     if (auto_r)
@@ -894,6 +913,51 @@ static void flow_child(Flow* F, LBox* c) {
 }
 
 /**
+ * Lay the lines of a run out again when a cut leaves too few of them on one side of it.
+ * @param F (Flow*)
+ * @param r (RunCtx*) the run as it was laid out
+ * @param from (int)
+ * @param to (int)
+ * @param was (const LineSink*) the lines before the run
+ * @param y0 (f32) where the run began
+ * @param nf (size_t) the floats before the run
+ * @return (void)
+ */
+static void keep_lines(Flow* F, RunCtx* r, int from, int to, const LineSink* was, f32 y0,
+                       size_t nf) {
+    Bfc* bfc          = F->bfc;
+    const int n       = (int)(F->sink.lines.n - was->lines.n),
+              orphans = was->lines.n ? 1 : MAX(1, F->b->b.cs->orphans),
+              widows  = to < r->ifc->n ? 1 : MAX(1, F->b->b.cs->widows);
+    if (bfc->frag_h <= 0 || (!bfc->pages && bfc->f.n) || n <= 1)
+        return;
+    const Line* ln = F->sink.lines.p + was->lines.n;
+    int first = 0, last = 0;
+    for (int i = 1; i < n; i++)
+        if (ly_frag_top(bfc, F->by + ln[i].y) && ln[i].y > ln[i - 1].y) {
+            if (!first)
+                first = i;
+            last = i;
+        }
+    bfc->pushed |= first > 0;
+    const int cut = first && last > 0 && n - last < widows ? n - widows : 0;
+    if (first && (first < orphans || (last == first && n - last < widows && cut < orphans)))
+        F->b->lead_push = true;
+    else if (cut > 0 && (last == first || cut > first)) {
+        F->sink.lines.n  = was->lines.n;
+        F->sink.frags.n  = was->frags.n;
+        F->sink.runs.n   = was->runs.n;
+        F->sink.glyphs.n = was->glyphs.n;
+        F->sink.own.n    = was->own.n;
+        ly_float_rewind(bfc, nf);
+        r->first  = F->first_line;
+        r->trim_a = F->trim_a;
+        r->cut    = cut;
+        F->y      = ly_run_lines(r, from, to, y0);
+    }
+}
+
+/**
  * Make the lines of the items from..to, keeping orphans and widows together in columns.
  * @param F (Flow*)
  * @param f (Ifc*)
@@ -931,37 +995,10 @@ static void flow_lines(Flow* F, Ifc* f, int from, int to) {
                           .trim_z  = F->trim_z && (to >= f->n || ly_ifc_empty(f, to, f->n))};
     const LineSink was = F->sink;
     const f32 y0       = F->y;
-    Bfc* bfc           = F->bfc;
+    const size_t nf    = F->bfc->f.n;
     F->y               = ly_run_lines(&r, from, to, y0);
 
-    const int n       = (int)(F->sink.lines.n - was.lines.n),
-              orphans = was.lines.n ? 1 : MAX(1, F->b->b.cs->orphans),
-              widows  = to < f->n ? 1 : MAX(1, F->b->b.cs->widows);
-    if (bfc->frag_h > 0 && !bfc->f.n && n > 1) {
-        const Line* ln = F->sink.lines.p + was.lines.n;
-        int first = 0, last = 0;
-        for (int i = 1; i < n; i++)
-            if (ly_frag_top(bfc, F->by + ln[i].y) && ln[i].y > ln[i - 1].y) {
-                if (!first)
-                    first = i;
-                last = i;
-            }
-        bfc->pushed |= first > 0;
-        int cut = first && last > 0 && n - last < widows ? n - widows : 0;
-        if (first && (first < orphans || (last == first && n - last < widows && cut < orphans)))
-            F->b->lead_push = true;
-        else if (cut > 0 && (last == first || cut > first)) {
-            F->sink.lines.n  = was.lines.n;
-            F->sink.frags.n  = was.frags.n;
-            F->sink.runs.n   = was.runs.n;
-            F->sink.glyphs.n = was.glyphs.n;
-            F->sink.own.n    = was.own.n;
-            r.first          = F->first_line;
-            r.trim_a         = F->trim_a;
-            r.cut            = cut;
-            F->y             = ly_run_lines(&r, from, to, y0);
-        }
-    }
+    keep_lines(F, &r, from, to, &was, y0, nf);
     F->begun      = true;
     F->trim_a     = false;
     F->first_line = r.first;

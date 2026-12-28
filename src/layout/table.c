@@ -1822,22 +1822,25 @@ static void page_row(Table* t, const Sect* g, u32 r, f32 inner, Placed* at) {
     const f32 foot   = t->foot == g ? 0 : t->foot_h;
     if (forced >= at->y)
         next_page(t, at, forced, foot);
-    if (q->h <= f.frag_h - t->head_h - foot) {
+    const bool fits = q->h <= f.frag_h - t->head_h - foot;
+    if (fits) {
         Bfc probe      = f;
         const f32 down = ly_frag_push(&probe, at->y, q->h + foot);
         if (down > 0)
             next_page(t, at, at->y + down, foot);
-        return;
+        if (!t->L->has_page_breaks)
+            return;
     }
-    q->cut = true;
+    q->cut = !fits;
     for (u32 k = q->cell0; k < q->cell0 + q->ncells; k++) {
         Cell* c = &t->cells[k];
         if (c->rspan != 1 || c->b->orth)
             continue;
         const Space sp = cut_from(t, at->y, cell_space(t, c, inner));
         ly_layout(t->L, c->b, &sp);
-        c->cut = true;
-        q->h   = MAX(q->h, ly_ph(c->b));
+        c->cut = !fits || ly_ph(c->b) > q->h + 0.01f;
+        q->cut |= c->cut;
+        q->h = MAX(q->h, ly_ph(c->b));
     }
 }
 
@@ -1851,7 +1854,7 @@ static void page_row(Table* t, const Sect* g, u32 r, f32 inner, Placed* at) {
  */
 static f32 repeated(const Table* t, const Sect* g, int as) {
     f32 h = 0;
-    if (t->nsects < 2 || g->b->b.cs->display != as)
+    if (t->nsects < 2 || t->b->wm || g->b->b.cs->display != as)
         return 0;
     for (u32 r = g->row0; r < g->row0 + g->nrows; r++)
         h += t->rows[r].hidden ? 0 : t->rows[r].h + t->sy;
@@ -1883,8 +1886,8 @@ static void find_ends(Table* t) {
  */
 static void place_section(Table* t, const Sect* g, const Space* sp, f32 left, f32 inner,
                           Placed* at) {
-    const f32 y0 = at->y;
-    f32 end      = y0;
+    f32 y0  = at->y;
+    f32 end = y0;
     for (u32 r = g->row0; r < g->row0 + g->nrows; r++) {
         Row* q = &t->rows[r];
         if (t->paged && !q->hidden)
@@ -1894,6 +1897,8 @@ static void place_section(Table* t, const Sect* g, const Space* sp, f32 left, f3
                 .frag_h = sp->frag_h, .frag_y = sp->frag_y, .rows = sp->rows, .shortage = INFINITY};
             at->y += ly_frag_push(&f, at->y, q->h);
         }
+        if (r == g->row0)
+            y0 = at->y;
         q->y = at->y;
         put(q->b, 0, at->y - y0, inner, q->hidden ? 0 : q->h);
         if (q->b->ls->height.kind == LEN_PX)

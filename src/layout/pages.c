@@ -12,6 +12,8 @@ struct Pages {
     LayoutPages of;
     VEC(Page) v;
     bool set;
+    u8 wm;
+    f32 vw;
 };
 
 /**
@@ -24,7 +26,12 @@ struct Pages {
 static void add(Pages* p, Atom name, bool blank) {
     const f32 top = p->v.n ? vec_last(&p->v).top + vec_last(&p->v).h : 0;
     f32 w         = 0;
-    const f32 h   = p->of.size(p->of.ud, (int)p->v.n, name, blank, &w);
+    f32 h         = p->of.size(p->of.ud, (int)p->v.n, name, blank, &w);
+    if (p->wm) {
+        const f32 across = w;
+        w                = h;
+        h                = across;
+    }
     vec_push(&p->v, (Page){top, p->v.n + 1 < PAGES_MAX ? MAX(h, 8.f) : INFINITY, w, name, blank});
 }
 
@@ -155,6 +162,17 @@ static bool has_breaks(const LBox* c) {
 }
 
 /**
+ * Tell whether a break at the edge of a box is one at the edge of its first or last child.
+ * @param c (const LBox*)
+ * @return (bool)
+ */
+static bool passes_breaks(const LBox* c) {
+    return has_breaks(c) || c->b.kind == BOX_FLEX || c->b.kind == BOX_GRID ||
+           c->b.kind == BOX_TABLE_WRAPPER || c->b.kind == BOX_TABLE ||
+           c->b.kind == BOX_TABLE_SECTION;
+}
+
+/**
  * Return the name of the page a box begins or ends with.
  * @param c (const LBox*)
  * @param last (bool)
@@ -183,8 +201,7 @@ static int side_of(const LBox* c, bool after) {
         if (!c->b.anonymous && v >= BREAK_PAGE && v <= BREAK_VERSO &&
             (!found || found == BREAK_PAGE || !after))
             found = v == BREAK_PAGE && found ? found : v;
-        if (!has_breaks(c) && c->b.kind != BOX_TABLE_WRAPPER && c->b.kind != BOX_TABLE &&
-            c->b.kind != BOX_TABLE_SECTION)
+        if (!passes_breaks(c))
             break;
         c = end_child(c, after);
     }
@@ -253,6 +270,9 @@ static f32 head_height(Layout* L, const LBox* c) {
     f32 h = 0;
     for (int i = 0; c && i < 64; i++) {
         const ComputedStyle* s = c->ls;
+        const int inside       = c->b.anonymous ? 0 : c->b.cs->break_inside;
+        if ((inside == BREAK_AVOID || inside == BREAK_AVOID_PAGE) && s->height.kind == LEN_PX)
+            return h + len_resolve(s->margin[SIDE_TOP], 0) + s->height.v;
         h += len_resolve(s->margin[SIDE_TOP], 0) + s->border_w[SIDE_TOP] +
              len_resolve(s->padding[SIDE_TOP], 0);
         const LBox* k = has_breaks(c) ? end_child(c, false) : NULL;
@@ -266,22 +286,34 @@ static f32 head_height(Layout* L, const LBox* c) {
 }
 
 /**
+ * Return the box in the flow after c when no page may end between the two, or NULL.
+ * @param c (const LBox*)
+ * @return (const LBox*)
+ */
+static const LBox* kept_with(const LBox* c) {
+    const LBox* n = ly_next(c);
+    while (n && (n->b.oof || n->b.is_float))
+        n = ly_next(n);
+    if (!n)
+        return NULL;
+    const int a = c->b.anonymous ? 0 : c->b.cs->break_after,
+              b = n->b.anonymous ? 0 : n->b.cs->break_before;
+    return a == BREAK_AVOID || a == BREAK_AVOID_PAGE || b == BREAK_AVOID || b == BREAK_AVOID_PAGE
+               ? n
+               : NULL;
+}
+
+/**
  * Return the room that has to be left below a box, as no page may end between it and the next.
  * @param L (Layout*)
  * @param c (const LBox*)
  * @return (f32) 0 when a page may end there
  */
 f32 ly_keep_below(Layout* L, const LBox* c) {
-    const LBox* n = ly_next(c);
-    while (n && (n->b.oof || n->b.is_float))
-        n = ly_next(n);
-    if (!n)
-        return 0;
-    const int a = c->b.anonymous ? 0 : c->b.cs->break_after,
-              b = n->b.anonymous ? 0 : n->b.cs->break_before;
-    const bool kept =
-        a == BREAK_AVOID || a == BREAK_AVOID_PAGE || b == BREAK_AVOID || b == BREAK_AVOID_PAGE;
-    return kept ? head_height(L, n) : 0;
+    f32 h = 0;
+    for (int i = 0; i < 8 && (c = kept_with(c)); i++)
+        h += head_height(L, c);
+    return h;
 }
 
 /**
@@ -352,7 +384,7 @@ static void place_row(Layout* L, Bfc* f, Piece* v, int n, f32 y, bool again) {
         Space s        = c->key;
         c->y           = y;
         v[i].moved_end = y + h;
-        if (!ly_cuts(c) || y + h <= ly_frag_next(f, y) + 0.01f)
+        if (!ly_cuts(c) || (!L->has_page_breaks && y + h <= ly_frag_next(f, y) + 0.01f))
             continue;
         s.frag_h = f->frag_h;
         s.frag_y = f->frag_y - y;
@@ -394,7 +426,7 @@ void ly_page_items(Layout* L, LBox* b, Inner* in) {
     const Space* sp = in->sp;
     Bfc f = {.frag_h = sp->frag_h, .frag_y = sp->frag_y, .pages = sp->pages, .shortage = INFINITY};
     int n = 0;
-    if (!sp->pages || sp->frag_h <= 0 || b->wm || (b->b.kind != BOX_FLEX && b->b.kind != BOX_GRID))
+    if (!sp->pages || sp->frag_h <= 0 || (b->b.kind != BOX_FLEX && b->b.kind != BOX_GRID))
         return;
     EACH_CHILD (c, b)
         n += !c->b.oof;
@@ -411,16 +443,20 @@ void ly_page_items(Layout* L, LBox* b, Inner* in) {
         end[i] = &v[i];
     qsort(end, (size_t)n, sizeof *end, by_end);
     f32 more = 0;
-    for (int i = 0, k = 0; i < n;) {
+    for (int i = 0, k = 0, last = 0; i < n;) {
         int to = i + 1;
         while (to < n && v[to].y - v[i].y < 0.5f)
             to++;
         for (; k < n && end[k]->end <= v[i].y + 0.5f && end[k] < &v[i]; k++)
             more = MAX(more, end[k]->moved_end - end[k]->end);
-        f32 y = v[i].y + more;
+        f32 y            = v[i].y + more;
+        const LBox* prev = i ? v[i - 1].c : NULL;
+        for (int j = last; j < i; j++)
+            prev = side_of(v[j].c, true) ? v[j].c : prev;
         for (int j = i; i && j < to; j++)
-            if (side_of(v[i - 1].c, true) || side_of(v[j].c, false))
-                y = MAX(y, ly_page_break(&f, v[i - 1].c, v[j].c, v[i].y + more));
+            if (side_of(prev, true) || side_of(v[j].c, false))
+                y = MAX(y, ly_page_break(&f, prev, v[j].c, v[i].y + more));
+        last = i;
         place_row(L, &f, v + i, to - i, y, false);
         i = to;
     }
@@ -467,14 +503,51 @@ void layout_set_pages(Layout* L, const LayoutPages* of) {
  * @return (void)
  */
 void ly_pages_begin(Layout* L, Space* sp) {
-    if (!L->pages || L->root->wm)
+    if (!L->pages)
         return;
+    L->pages->wm  = L->root->wm;
+    L->pages->vw  = L->vw;
     L->pages->v.n = 0;
     L->pages->set = false;
     add(L->pages, edge_name(L->root, false), false);
     sp->frag_h = ly_page_room(L->pages);
     sp->pages  = L->pages;
     sp->page_w = ly_page_w(L->pages, 0);
+}
+
+/**
+ * Return how far along the pages a rectangle of the document begins.
+ * @param L (const Layout*)
+ * @param r (Rect)
+ * @return (f32)
+ */
+f32 layout_block_start(const Layout* L, Rect r) {
+    const u8 wm = L->pages ? L->pages->wm : 0;
+    return !wm ? r.y : wm == 1 ? L->pages->vw - r.x - r.w : r.x;
+}
+
+/**
+ * Return how far along the pages a rectangle of the document ends.
+ * @param L (const Layout*)
+ * @param r (Rect)
+ * @return (f32)
+ */
+f32 layout_block_end(const Layout* L, Rect r) {
+    return layout_block_start(L, r) + (L->pages && L->pages->wm ? r.w : r.h);
+}
+
+/**
+ * Return where in the document a page lies.
+ * @param L (const Layout*)
+ * @param i (int)
+ * @return (Rect)
+ */
+Rect layout_page_rect(const Layout* L, int i) {
+    const LayoutPage g = layout_page(L, i);
+    const u8 wm        = L->pages ? L->pages->wm : 0;
+    if (!wm)
+        return (Rect){0, g.top, g.w, g.h};
+    return (Rect){wm == 1 ? L->pages->vw - g.top - g.h : g.top, 0, g.h, g.w};
 }
 
 /**
@@ -488,9 +561,9 @@ int layout_page_count(const Layout* L) {
         return 0;
     for (LBox* b = L->root; b; b = ly_walk(b, L->root)) {
         if (b->b.kind != BOX_VIEWPORT && b->b.kind != BOX_INLINE && !b->cut && b->ph > 0)
-            end = MAX(end, b->ay + b->ph);
+            end = MAX(end, layout_block_end(L, (Rect){b->ax, b->ay, b->pw, b->ph}));
     }
-    end = MIN(end, L->root->ov.y + L->root->ov.h);
+    end = MIN(end, layout_block_end(L, L->root->ov));
     return (int)find(L->pages, MAX(end - 0.02f, 0)) + 1;
 }
 
