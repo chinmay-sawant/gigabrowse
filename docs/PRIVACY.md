@@ -21,7 +21,12 @@ Six of the fifteen ciphers are old, because the browser we name offers them. Fou
 
 ## Names
 
-- The server name is readable on the network, unless the DNS publishes Encrypted Client Hello keys (RFC 9849). Few servers do. The first connection through the system's name server may still show the name. Without keys a random stand-in is sent, so real ones do not stand out.
+- A site's name is hidden in the handshake only if its DNS publishes Encrypted Client Hello keys (RFC 9849). Few sites do. Without keys a random stand-in is sent, so real ones do not stand out.
+  - With encrypted DNS the keys are there for the first connection, unless their answer fails or comes more than 2 seconds after the addresses. A later lookup that gets no answer about them keeps the known ones.
+  - With the system's name server the lookup shows the name, and the first connection may show it too.
+  - A server with other keys sends new ones. A server that does not take part at all is refused, unless its certificate also covers the public name that the keys give: then it has turned the feature off, and the name is sent readable for up to an hour, as the standard says.
+- Still readable with keys: the server's address, the public name, times and amounts. A server limited to TLS 1.2 is one that does not take part.
+- No keys are used behind a proxy (it is told the name), for ports other than 443, for calls, or when the record with the keys points to another name. The connection to the encrypted name server shows that server's name.
 - **Encrypted DNS** is off until you choose a server: Quad9, Cloudflare, Google or your own. That server then learns your sites and IP address.
   - Questions carry only the name, padded to 128 bytes.
   - If the server does not answer, sites do not open. The browser does not fall back to the system.
