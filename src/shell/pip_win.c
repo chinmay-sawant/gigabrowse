@@ -9,8 +9,10 @@ static struct {
     HWND hwnd;
     HDC dc;
     HBITMAP bitmap;
+    HGDIOBJ old_bitmap;
     void* bits;
     int bw, bh;
+    int fade_ticks;
     POINT grab;
     bool dragging, moved, was_drag;
     f32 ratio;
@@ -22,7 +24,38 @@ static struct {
  * @return (f32)
  */
 static f32 scale_of(HWND hwnd) {
-    return (f32)(hwnd ? GetDpiForWindow(hwnd) : GetDpiForSystem()) / 96;
+    UINT dpi = hwnd ? GetDpiForWindow(hwnd) : GetDpiForSystem();
+    if (!dpi)
+        dpi = GetDpiForSystem();
+    return dpi ? (f32)dpi / 96.0f : 1.0f;
+}
+
+/**
+ * Return the non-client border width and height of the small window in device pixels.
+ * @param hwnd (HWND) may be NULL for the primary screen
+ * @param dw (int*)
+ * @param dh (int*)
+ * @return (void)
+ */
+static void frame_pad(HWND hwnd, int* dw, int* dh) {
+    const f32 k = scale_of(hwnd);
+    RECT pad    = {0, 0, 0, 0};
+    AdjustWindowRectExForDpi(&pad, WS_POPUP | WS_THICKFRAME, FALSE,
+                             WS_EX_TOPMOST | WS_EX_TOOLWINDOW, (UINT)(k * 96));
+    *dw = pad.right - pad.left;
+    *dh = pad.bottom - pad.top;
+}
+
+/**
+ * Keep the fade timer running for a few seconds after pointer activity so controls can fade out.
+ * @return (void)
+ */
+static void wake_fade(void) {
+    if (!win.hwnd)
+        return;
+    if (!win.fade_ticks)
+        SetTimer(win.hwnd, TOOL_TIMER, 250, NULL);
+    win.fade_ticks = 16;
 }
 
 /**
@@ -110,13 +143,16 @@ static void snap(void) {
  * @return (void)
  */
 static void bits_free(void) {
+    if (win.dc && win.old_bitmap)
+        SelectObject(win.dc, win.old_bitmap);
     if (win.dc)
         DeleteDC(win.dc);
     if (win.bitmap)
         DeleteObject(win.bitmap);
-    win.dc     = NULL;
-    win.bitmap = NULL;
-    win.bits   = NULL;
+    win.dc         = NULL;
+    win.bitmap     = NULL;
+    win.old_bitmap = NULL;
+    win.bits       = NULL;
     win.bw = win.bh = 0;
 }
 
@@ -128,18 +164,24 @@ static void bits_free(void) {
  */
 static void bits_size(int w, int h) {
     bits_free();
+    if (w < 1 || h < 1)
+        return;
     BITMAPINFO info = {.bmiHeader = {.biSize        = sizeof info.bmiHeader,
                                      .biWidth       = w,
                                      .biHeight      = -h,
                                      .biPlanes      = 1,
                                      .biBitCount    = 32,
                                      .biCompression = BI_RGB}};
-    win.dc          = CreateCompatibleDC(NULL);
-    win.bitmap      = CreateDIBSection(win.dc, &info, DIB_RGB_COLORS, &win.bits, NULL, 0);
-    if (win.bits) {
-        SelectObject(win.dc, win.bitmap);
-        win.bw = w, win.bh = h;
+    win.dc = CreateCompatibleDC(NULL);
+    win.bitmap =
+        win.dc ? CreateDIBSection(win.dc, &info, DIB_RGB_COLORS, &win.bits, NULL, 0) : NULL;
+    if (!win.dc || !win.bitmap || !win.bits) {
+        bits_free();
+        return;
     }
+    win.old_bitmap = SelectObject(win.dc, win.bitmap);
+    win.bw         = w;
+    win.bh         = h;
 }
 
 /**
@@ -182,13 +224,14 @@ static bool mouse_message(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         const f32 x = (f32)GET_X_LPARAM(lp) / k, y = (f32)GET_Y_LPARAM(lp) / k;
         if (win.dragging && (wp & MK_LBUTTON)) {
             POINT at;
-            GetCursorPos(&at);
             RECT frame;
-            GetWindowRect(hwnd, &frame);
-            const int nx = at.x - win.grab.x, ny = at.y - win.grab.y;
-            if (nx != frame.left || ny != frame.top) {
-                win.moved = true;
-                SetWindowPos(hwnd, NULL, nx, ny, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            if (GetCursorPos(&at) && GetWindowRect(hwnd, &frame)) {
+                const int nx = at.x - win.grab.x, ny = at.y - win.grab.y;
+                if (nx != frame.left || ny != frame.top) {
+                    win.moved = true;
+                    SetWindowPos(hwnd, NULL, nx, ny, 0, 0,
+                                 SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                }
             }
         } else if (wp & MK_LBUTTON)
             pip_mouse(PIP_DRAG, x, y);
@@ -203,10 +246,9 @@ static bool mouse_message(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         SetCapture(hwnd);
         const f32 k = scale_of(hwnd);
         RECT frame;
-        GetWindowRect(hwnd, &frame);
         POINT cur;
-        GetCursorPos(&cur);
-        win.grab     = (POINT){cur.x - frame.left, cur.y - frame.top};
+        if (GetWindowRect(hwnd, &frame) && GetCursorPos(&cur))
+            win.grab = (POINT){cur.x - frame.left, cur.y - frame.top};
         win.moved    = false;
         win.dragging = !pip_mouse(PIP_DOWN, (f32)GET_X_LPARAM(lp) / k, (f32)GET_Y_LPARAM(lp) / k);
         win.was_drag = win.dragging;
@@ -230,6 +272,35 @@ static bool mouse_message(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return true;
     default:
         return false;
+    }
+}
+
+/**
+ * Keep the client area in the picture's proportions while the user resizes the small window.
+ * @param hwnd (HWND)
+ * @param wp (WPARAM) WMSZ_* edge
+ * @param r (RECT*) outer window rect to adjust
+ * @return (void)
+ */
+static void keep_aspect(HWND hwnd, WPARAM wp, RECT* r) {
+    if (!(win.ratio > .05f && win.ratio < 20))
+        return;
+    int dw = 0, dh = 0;
+    frame_pad(hwnd, &dw, &dh);
+    const int cw = MAX((r->right - r->left) - dw, 1);
+    const int ch = MAX((r->bottom - r->top) - dh, 1);
+    if (wp == WMSZ_TOP || wp == WMSZ_BOTTOM) {
+        const int nw = MAX((int)(ch * win.ratio), 1) + dw;
+        if (wp == WMSZ_TOP)
+            r->left = r->right - nw;
+        else
+            r->right = r->left + nw;
+    } else {
+        const int nh = MAX((int)(cw / win.ratio), 1) + dh;
+        if (wp == WMSZ_TOPLEFT || wp == WMSZ_TOPRIGHT)
+            r->top = r->bottom - nh;
+        else
+            r->bottom = r->top + nh;
     }
 }
 
@@ -264,31 +335,24 @@ static LRESULT CALLBACK on_pip(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_GETMINMAXINFO: {
-        const f32 k          = scale_of(hwnd);
+        const f32 k = scale_of(hwnd);
+        int dw = 0, dh = 0;
+        frame_pad(hwnd, &dw, &dh);
         MINMAXINFO* info     = (MINMAXINFO*)lp;
-        info->ptMinTrackSize = (POINT){(LONG)(180 * k), (LONG)(180 / MAX(win.ratio, .05f) * k)};
+        info->ptMinTrackSize = (POINT){(LONG)(180 * k) + dw,
+                                       (LONG)(180 / MAX(win.ratio, .05f) * k) + dh};
         return 0;
     }
-    case WM_SIZING: {
-        if (!(win.ratio > .05f && win.ratio < 20))
-            return TRUE;
-        RECT* r     = (RECT*)lp;
-        const int w = r->right - r->left, h = r->bottom - r->top;
-        if (wp == WMSZ_TOP || wp == WMSZ_BOTTOM) {
-            const int nw = (int)(h * win.ratio);
-            if (wp == WMSZ_TOP)
-                r->left = r->right - nw;
-            else
-                r->right = r->left + nw;
-        } else {
-            const int nh = (int)(w / win.ratio);
-            if (wp == WMSZ_TOPLEFT || wp == WMSZ_TOPRIGHT)
-                r->top = r->bottom - nh;
-            else
-                r->bottom = r->top + nh;
-        }
+    case WM_SIZING:
+        keep_aspect(hwnd, wp, (RECT*)lp);
         return TRUE;
-    }
+    case WM_CAPTURECHANGED:
+        if ((HWND)lp != hwnd && win.dragging) {
+            win.dragging = false;
+            win.moved    = false;
+            pip_mouse(PIP_UP, 0, 0);
+        }
+        return 0;
     case WM_MOUSEMOVE:
     case WM_MOUSELEAVE:
     case WM_LBUTTONDOWN:
@@ -298,13 +362,16 @@ static LRESULT CALLBACK on_pip(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_TIMER:
         InvalidateRect(hwnd, NULL, FALSE);
+        if (win.fade_ticks > 0 && !--win.fade_ticks)
+            KillTimer(hwnd, TOOL_TIMER);
         return 0;
     case WM_CLOSE:
         pip_press(PIP_CLOSE);
         return 0;
     case WM_DESTROY:
         KillTimer(hwnd, TOOL_TIMER);
-        win.hwnd = NULL;
+        win.fade_ticks = 0;
+        win.hwnd       = NULL;
         bits_free();
         win.dragging = win.moved = win.was_drag = false;
         return 0;
@@ -353,7 +420,7 @@ void plat_pip_open(Rect r, bool at_place) {
                                   want.bottom - want.top, NULL, NULL, GetModuleHandleW(NULL), NULL);
     if (!win.hwnd)
         return;
-    SetTimer(win.hwnd, TOOL_TIMER, 250, NULL);
+    wake_fade();
     if (!drive_asks())
         ShowWindow(win.hwnd, SW_SHOWNOACTIVATE);
     placed();
@@ -395,8 +462,10 @@ void plat_pip_frame(const struct MediaFrame* f) {
  * @return (void)
  */
 void plat_pip_dirty(void) {
-    if (win.hwnd)
-        InvalidateRect(win.hwnd, NULL, FALSE);
+    if (!win.hwnd)
+        return;
+    wake_fade();
+    InvalidateRect(win.hwnd, NULL, FALSE);
 }
 
 /**
