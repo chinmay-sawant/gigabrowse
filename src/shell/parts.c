@@ -49,9 +49,7 @@ static bool away_note(Str dir, Str path) {
 }
 
 /**
- * Return the path for the unfinished file of a private download. It is in the folder, or, when it
- * could not move from there to its place at one stroke, as on another disk, beside that place and
- * on the list.
+ * Return the path of the unfinished file of a private download.
  * @param to (const char*) the file that it will be
  * @return (char*) of a file that is not there yet; NULL when neither can be had
  */

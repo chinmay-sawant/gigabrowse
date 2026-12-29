@@ -2408,9 +2408,7 @@ bool win_key(Win* w, const KeyInfo* k, bool dn) {
 }
 
 /**
- * Give a key that has gone down and may be a shortcut of the browser to the window, and tell
- * whether the command of the browser still is to run: not when an extension or the page has the
- * key, but for the ways out of a page, which are never given to extensions.
+ * Offer a key to the extension or page, and tell whether the browser command still runs.
  * @param w (Win*)
  * @param k (const KeyInfo*)
  * @param cmd (int) 0 when the browser has none for the key
