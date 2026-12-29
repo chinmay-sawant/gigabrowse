@@ -1531,6 +1531,8 @@ void tab_bury(Tab* t) {
     same_closed(t);
     if (t->win && t->win->drag.tab == t)
         t->win->drag.on = false;
+    if (t->win && t->win->drag.from == t)
+        t->win->drag.from = NULL;
     t->win = NULL;
     vec_push(&app.dead, t);
     plat_wake();

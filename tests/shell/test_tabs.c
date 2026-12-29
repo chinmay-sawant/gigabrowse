@@ -261,6 +261,27 @@ static void spaces(Win* w) {
 }
 
 /**
+ * Check that a drag does not keep the tab that was in front of it when that tab is closed.
+ * @param w (Win*)
+ * @return (void)
+ */
+static void drag_after_close(Win* w) {
+    start_over(w);
+    Tab* a = w->tabs.p[0];
+    Tab* b = win_open(w, S(""), true, -1);
+    Tab* c = win_open(w, S(""), true, -1);
+    drag_start(w, c, 100, 100, b);
+    win_close_tab(w, tabs_find(w, b));
+    CHECK(w->drag.from == NULL);
+    CHECK(!w->drag.on || w->drag.tab == c);
+    win_close_tab(w, tabs_find(w, c));
+    CHECK(!w->drag.on);
+    app_pump(1);
+    settle(w);
+    CHECK(tabs_find(w, a) >= 0);
+}
+
+/**
  * Check showing two tabs side by side: which has the input, moving the edge, ending it, dropping.
  * @param w (Win*)
  * @return (void)
@@ -536,6 +557,7 @@ int main(void) {
     tidying(w);
     spaces(w);
     split_view(w);
+    drag_after_close(w);
     preview(w);
     command_bar(w);
     blocker(w);
