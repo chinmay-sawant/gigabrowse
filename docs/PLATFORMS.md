@@ -108,7 +108,7 @@ A `foo_none.c` stands in for a missing `foo_mac.c`. It must refuse; nothing may 
 | | Linux and Windows | Where |
 |---|---|---|
 | Video and sound | none | `media_none.c` |
-| Video small window | Linux: none. Windows: `pip_win.c` | `pip_none.c` (Linux), `pip_win.c` (Windows) |
+| Video small window | Linux: none. Windows: `pip_win.c` (needs video from #1) | `pip_none.c` (Linux), `pip_win.c` (Windows) |
 | Camera, microphone, location, notifications | refused | `services.c` |
 | Spelling, printers | none (PDF saving works) | `printer_none.c` |
 | Calls, recording | not offered | `names_none.c`, `sock_none.c` |

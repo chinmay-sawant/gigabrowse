@@ -1,6 +1,8 @@
 #include "win32.h"
 
 #define PIP_CLASS L"GigaBrowsePip"
+#define PIP_STYLE (WS_POPUP | WS_THICKFRAME)
+#define PIP_EX (WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
 #define EDGE 16.0
 #define SNAP 90.0
 #define TOOL_TIMER 1
@@ -14,7 +16,7 @@ static struct {
     int bw, bh;
     int fade_ticks;
     POINT grab;
-    bool pressed, dragging, moved, was_drag;
+    bool pressed, dragging, moved, was_drag, sizing;
     f32 ratio;
 } g_win;
 
@@ -38,12 +40,10 @@ static f32 scale_of(HWND hwnd) {
  */
 static bool frame_rect(HWND hwnd, RECT* rect) {
     const RECT client = *rect;
-    if (AdjustWindowRectExForDpi(rect, WS_POPUP | WS_THICKFRAME, FALSE,
-                                 WS_EX_TOPMOST | WS_EX_TOOLWINDOW, (UINT)(scale_of(hwnd) * 96)))
+    if (AdjustWindowRectExForDpi(rect, PIP_STYLE, FALSE, PIP_EX, (UINT)(scale_of(hwnd) * 96)))
         return true;
     *rect = client;
-    return AdjustWindowRectEx(rect, WS_POPUP | WS_THICKFRAME, FALSE,
-                              WS_EX_TOPMOST | WS_EX_TOOLWINDOW) != 0;
+    return AdjustWindowRectEx(rect, PIP_STYLE, FALSE, PIP_EX) != 0;
 }
 
 /**
@@ -283,42 +283,59 @@ static void mouse_move(HWND hwnd, WPARAM wp, LPARAM lp) {
 }
 
 /**
+ * Start a pointer press on a button or begin dragging the small window.
+ * @param hwnd (HWND)
+ * @param lp (LPARAM)
+ * @return (void)
+ */
+static void mouse_down(HWND hwnd, LPARAM lp) {
+    cancel_mouse();
+    SetCapture(hwnd);
+    if (GetCapture() != hwnd)
+        return;
+    const f32 k = scale_of(hwnd);
+    RECT frame;
+    POINT cur;
+    g_win.pressed     = true;
+    g_win.moved       = false;
+    const bool button = pip_mouse(PIP_DOWN, (f32)GET_X_LPARAM(lp) / k, (f32)GET_Y_LPARAM(lp) / k);
+    g_win.dragging    = !button && GetWindowRect(hwnd, &frame) && GetCursorPos(&cur);
+    if (g_win.dragging)
+        g_win.grab = (POINT){cur.x - frame.left, cur.y - frame.top};
+    g_win.was_drag = g_win.dragging;
+}
+
+/**
  * Take what the pointer does on the small window.
  * @param hwnd (HWND)
  * @param msg (UINT)
  * @param wp (WPARAM)
  * @param lp (LPARAM)
- * @return (void)
+ * @return (bool) true when handled
  */
-static void mouse_message(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+static bool mouse_message(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
+    case WM_CAPTURECHANGED:
+        if ((HWND)lp != hwnd)
+            cancel_mouse();
+        return true;
+    case WM_CANCELMODE:
+        cancel_mouse();
+        if (GetCapture() == hwnd)
+            ReleaseCapture();
+        return true;
     case WM_MOUSEMOVE:
         mouse_move(hwnd, wp, lp);
-        return;
+        return true;
     case WM_MOUSELEAVE:
         pip_mouse(PIP_LEAVE, 0, 0);
-        return;
-    case WM_LBUTTONDOWN: {
-        cancel_mouse();
-        SetCapture(hwnd);
-        if (GetCapture() != hwnd)
-            return;
-        const f32 k = scale_of(hwnd);
-        RECT frame;
-        POINT cur;
-        g_win.pressed = true;
-        g_win.moved   = false;
-        const bool button =
-            pip_mouse(PIP_DOWN, (f32)GET_X_LPARAM(lp) / k, (f32)GET_Y_LPARAM(lp) / k);
-        g_win.dragging = !button && GetWindowRect(hwnd, &frame) && GetCursorPos(&cur);
-        if (g_win.dragging)
-            g_win.grab = (POINT){cur.x - frame.left, cur.y - frame.top};
-        g_win.was_drag = g_win.dragging;
-        return;
-    }
+        return true;
+    case WM_LBUTTONDOWN:
+        mouse_down(hwnd, lp);
+        return true;
     case WM_LBUTTONUP: {
         if (!g_win.pressed)
-            return;
+            return true;
         const f32 k = scale_of(hwnd);
         if (g_win.dragging && g_win.moved)
             plat_pip_shape(g_win.ratio);
@@ -327,16 +344,18 @@ static void mouse_message(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         pip_mouse(PIP_UP, (f32)GET_X_LPARAM(lp) / k, (f32)GET_Y_LPARAM(lp) / k);
         if (GetCapture() == hwnd)
             ReleaseCapture();
-        return;
+        return true;
     }
     case WM_LBUTTONDBLCLK:
         if (g_win.was_drag) {
             g_win.was_drag = false;
             pip_press(PIP_BACK);
+            return true;
         }
-        return;
+        mouse_down(hwnd, lp);
+        return true;
     default:
-        return;
+        return false;
     }
 }
 
@@ -357,8 +376,10 @@ static void keep_aspect(HWND hwnd, WPARAM wp, RECT* r) {
     const f32 ch        = MAX((f64)r->bottom - r->top - dh, 1) / k;
     const bool vertical = wp == WMSZ_TOP || wp == WMSZ_BOTTOM;
     const Rect size     = fitted(hwnd, vertical ? ch * g_win.ratio : cw, g_win.ratio);
-    const int nw        = MAX((int)(size.w * k), 1) + dw;
-    const int nh        = MAX((int)(size.h * k), 1) + dh;
+    if (rect_empty(size))
+        return;
+    const int nw = MAX((int)(size.w * k), 1) + dw;
+    const int nh = MAX((int)(size.h * k), 1) + dh;
     if (wp == WMSZ_TOP || wp == WMSZ_LEFT || wp == WMSZ_TOPLEFT || wp == WMSZ_BOTTOMLEFT)
         r->left = r->right - nw;
     else
@@ -389,6 +410,36 @@ static void dpi_changed(HWND hwnd, const RECT* r) {
 }
 
 /**
+ * Set the minimum and maximum track sizes of the small window for the current screen.
+ * @param hwnd (HWND)
+ * @param info (MINMAXINFO*)
+ * @return (void)
+ */
+static void size_limits(HWND hwnd, MINMAXINFO* info) {
+    const f32 k = scale_of(hwnd);
+    int dw = 0, dh = 0;
+    frame_pad(hwnd, &dw, &dh);
+    const Rect min  = fitted(hwnd, 180, g_win.ratio);
+    const RECT work = work_of(hwnd);
+    const Rect max  = fitted(hwnd, (f32)(work.right - work.left) / k, g_win.ratio);
+    if (rect_empty(min) || rect_empty(max))
+        return;
+    info->ptMinTrackSize = (POINT){MAX((LONG)(min.w * k), 1) + dw, MAX((LONG)(min.h * k), 1) + dh};
+    info->ptMaxTrackSize = (POINT){MAX((LONG)(max.w * k), 1) + dw, MAX((LONG)(max.h * k), 1) + dh};
+}
+
+/**
+ * Balance the modal resize loop wait if the small window was inside one.
+ * @return (void)
+ */
+static void end_size_move(void) {
+    if (!g_win.sizing)
+        return;
+    g_win.sizing = false;
+    w32_wait_end();
+}
+
+/**
  * Handle the messages of the small window.
  * @param hwnd (HWND)
  * @param msg (UINT)
@@ -397,6 +448,8 @@ static void dpi_changed(HWND hwnd, const RECT* r) {
  * @return (LRESULT)
  */
 static LRESULT CALLBACK on_pip(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (mouse_message(hwnd, msg, wp, lp))
+        return 0;
     switch (msg) {
     case WM_PAINT: {
         PAINTSTRUCT ps;
@@ -408,6 +461,8 @@ static LRESULT CALLBACK on_pip(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_ERASEBKGND:
         return 1;
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
     case WM_SIZE:
     case WM_MOVE:
         placed();
@@ -415,39 +470,21 @@ static LRESULT CALLBACK on_pip(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_DPICHANGED:
         dpi_changed(hwnd, (const RECT*)lp);
         return 0;
-    case WM_GETMINMAXINFO: {
-        const f32 k = scale_of(hwnd);
-        int dw = 0, dh = 0;
-        frame_pad(hwnd, &dw, &dh);
-        MINMAXINFO* info = (MINMAXINFO*)lp;
-        const Rect min   = fitted(hwnd, 180, g_win.ratio);
-        const RECT work  = work_of(hwnd);
-        const Rect max   = fitted(hwnd, (f32)(work.right - work.left) / k, g_win.ratio);
-        info->ptMinTrackSize =
-            (POINT){MAX((LONG)(min.w * k), 1) + dw, MAX((LONG)(min.h * k), 1) + dh};
-        info->ptMaxTrackSize =
-            (POINT){MAX((LONG)(max.w * k), 1) + dw, MAX((LONG)(max.h * k), 1) + dh};
+    case WM_GETMINMAXINFO:
+        size_limits(hwnd, (MINMAXINFO*)lp);
         return 0;
-    }
+    case WM_ENTERSIZEMOVE:
+        if (!g_win.sizing) {
+            g_win.sizing = true;
+            w32_wait_begin();
+        }
+        return 0;
+    case WM_EXITSIZEMOVE:
+        end_size_move();
+        return 0;
     case WM_SIZING:
         keep_aspect(hwnd, wp, (RECT*)lp);
         return TRUE;
-    case WM_CAPTURECHANGED:
-        if ((HWND)lp != hwnd)
-            cancel_mouse();
-        return 0;
-    case WM_CANCELMODE:
-        cancel_mouse();
-        if (GetCapture() == hwnd)
-            ReleaseCapture();
-        return 0;
-    case WM_MOUSEMOVE:
-    case WM_MOUSELEAVE:
-    case WM_LBUTTONDOWN:
-    case WM_LBUTTONUP:
-    case WM_LBUTTONDBLCLK:
-        mouse_message(hwnd, msg, wp, lp);
-        return 0;
     case WM_TIMER:
         if (wp != TOOL_TIMER)
             return DefWindowProcW(hwnd, msg, wp, lp);
@@ -459,6 +496,7 @@ static LRESULT CALLBACK on_pip(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         pip_press(PIP_CLOSE);
         return 0;
     case WM_DESTROY:
+        end_size_move();
         KillTimer(hwnd, TOOL_TIMER);
         g_win.fade_ticks = 0;
         g_win.hwnd       = NULL;
@@ -514,7 +552,7 @@ static bool place_window(Rect r, bool at_place) {
     const int x = at_place && isfinite(r.x) ? (int)CLAMP((f64)r.x + want.left, all.left, max_x)
                                             : MAX(all.left, max_x - edge);
     const int y = at_place && isfinite(r.y) ? (int)CLAMP((f64)r.y + want.top, all.top, max_y)
-                                            : MIN(all.top + edge, max_y);
+                                            : MAX(all.top, max_y - edge);
     return SetWindowPos(g_win.hwnd, NULL, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE) != 0;
 }
 
@@ -546,9 +584,8 @@ void plat_pip_open(Rect r, bool at_place) {
     g_win.ratio    = r.w / MAX(r.h, 1);
     PWin* front    = w32_front();
     const POINT at = start_at(front ? front->hwnd : NULL, r, at_place);
-    g_win.hwnd =
-        CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, PIP_CLASS, L"", WS_POPUP | WS_THICKFRAME,
-                        at.x, at.y, 1, 1, NULL, NULL, GetModuleHandleW(NULL), NULL);
+    g_win.hwnd = CreateWindowExW(PIP_EX, PIP_CLASS, L"", PIP_STYLE, at.x, at.y, 1, 1, NULL, NULL,
+                                 GetModuleHandleW(NULL), NULL);
     if (!g_win.hwnd) {
         pip_failed();
         return;

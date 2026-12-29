@@ -28,6 +28,33 @@ static HWND small_window(void) {
 }
 
 /**
+ * Verify that the first small window opens in the lower-right corner without activating.
+ * @return (void)
+ */
+static void check_first_corner(void) {
+    plat_pip_open((Rect){0, 0, 400, 225}, false);
+    HWND hwnd = small_window();
+    CHECK(hwnd != NULL);
+    if (!hwnd)
+        return;
+    CHECK((GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_NOACTIVATE) != 0);
+    CHECK(SendMessageW(hwnd, WM_MOUSEACTIVATE, 0, 0) == MA_NOACTIVATE);
+    RECT frame;
+    MONITORINFO mi = {.cbSize = sizeof mi};
+    CHECK(GetWindowRect(hwnd, &frame));
+    CHECK(GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi));
+    CHECK(frame.left >= mi.rcWork.left && frame.top >= mi.rcWork.top);
+    CHECK(frame.right <= mi.rcWork.right && frame.bottom <= mi.rcWork.bottom);
+    CHECK(mi.rcWork.right - frame.right < frame.left - mi.rcWork.left);
+    CHECK(mi.rcWork.bottom - frame.bottom < frame.top - mi.rcWork.top);
+    SendMessageW(hwnd, WM_ENTERSIZEMOVE, 0, 0);
+    SendMessageW(hwnd, WM_EXITSIZEMOVE, 0, 0);
+    SendMessageW(hwnd, WM_ENTERSIZEMOVE, 0, 0);
+    plat_pip_close();
+    CHECK(small_window() == NULL);
+}
+
+/**
  * Verify that an expired saved position and extreme picture ratio fit the current screen.
  * @return (void)
  */
@@ -143,6 +170,18 @@ static void check_capture(void) {
         SendMessageW(hwnd, WM_CANCELMODE, 0, 0);
         SendMessageW(hwnd, WM_LBUTTONUP, 0, middle);
         CHECK(av->paused && GetCapture() != hwnd);
+        const Rect logical = pip_size();
+        const f32 btn      = CLAMP(logical.w / 9, 26, 46);
+        const LPARAM more  = MAKELPARAM(
+            (int)((logical.w / 2 + btn * 1.4f) * client.right / logical.w), client.bottom / 2);
+        av->time = 5;
+        SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, more);
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, more);
+        CHECK(fabs(av->time - 15) < 1e-6);
+        SendMessageW(hwnd, WM_LBUTTONDBLCLK, MK_LBUTTON, more);
+        CHECK(GetCapture() == hwnd);
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, more);
+        CHECK(fabs(av->time - 25) < 1e-6 && GetCapture() != hwnd);
     }
     app_free();
     CHECK(small_window() == NULL);
@@ -155,6 +194,7 @@ static void check_capture(void) {
  */
 int main(void) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    check_first_corner();
     check_placement();
     check_gdi();
     check_capture();
