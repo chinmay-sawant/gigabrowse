@@ -1,6 +1,6 @@
 # Notes for people and tools that write code here
 
-Read [docs/CONTRACT.md](docs/CONTRACT.md) first. It has the layout and the readability rules, and `make lint` enforces them. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules for a pull request.
+Read [docs/CONTRACT.md](docs/CONTRACT.md) first. It has the layout and the readability rules, and `make lint` enforces them. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the map of the code and the mistakes to look for. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules for a pull request.
 
 ## Commands
 
