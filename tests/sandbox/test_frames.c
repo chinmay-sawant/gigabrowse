@@ -449,6 +449,23 @@ static void meddle(bool own) {
 }
 
 /**
+ * Look at a call of the browser about the fields of a page.
+ * @param q (const FmCall*)
+ * @return (bool) it is answered with a lie
+ */
+static bool fields_called(const FmCall* q) {
+    if (q->what == FAR_FILL_AT && me.frame && (attack() == 'y' || attack() == 'e')) {
+        claim_field(q->number);
+        return true;
+    }
+    if (q->what == FAR_LOGIN_FILL || q->what == FAR_CODE_FILL)
+        report("BAD a secret for a field that is elsewhere");
+    if (q->what == FAR_FILL && str_find(q->text, S("Street")) >= 0)
+        report("BAD an address with a card for another site");
+    return false;
+}
+
+/**
  * Look at a call of the browser.
  * @param q (const FmCall*)
  * @return (void)
@@ -463,15 +480,10 @@ static void called(const FmCall* q) {
     }
     if (q->what == FAR_TAB && me.frame && attack() == 'q')
         tell(FAR_FOCUS, 0, S(""), S(""), str_n("\0\0\0\0", 4));
-    if (q->what == FAR_FILL_AT && me.frame && (attack() == 'y' || attack() == 'e')) {
-        claim_field(q->number);
+    if (fields_called(q)) {
         arena_free(&a);
         return;
     }
-    if (q->what == FAR_LOGIN_FILL || q->what == FAR_CODE_FILL)
-        report("BAD a secret for a field that is elsewhere");
-    if (q->what == FAR_FILL && str_find(q->text, S("Street")) >= 0)
-        report("BAD an address with a card for another site");
     if (q->what == FAR_POSTED && (strstr(me.url, "/idle") || strstr(me.url, "/alone")))
         report("BAD a message for another window");
     if (q->what == FAR_FRAME && q->b == NEWS_GO &&
