@@ -1,4 +1,5 @@
 #include "far.h"
+#include "input.h"
 #include <openssl/crypto.h>
 
 /**
@@ -113,17 +114,25 @@ bool far_fill_at(Page* p, FillSpot* out) {
     static const size_t flags[] = {offsetof(FillSpot, card), offsetof(FillSpot, barred),
                                    offsetof(FillSpot, foreign)};
     FillSpot s;
-    p = far_typing(p);
-    if (!p->far->state.writes ||
-        !get_struct(p, FAR_FILL_AT, &s, sizeof s, flags, ARRAY_LEN(flags)) || !is_rect(s.r))
-        return false;
-    s.origin[sizeof s.origin - 1] = s.typed[sizeof s.typed - 1] = 0;
-    if (!p->far || (u32)s.kind >= FILL__N || !far_speaks_for(p->far->pr, str_c(s.origin)) ||
-        !utf8_valid(str_c(s.typed)))
-        return false;
-    far_place(p->far, &s.r.x, &s.r.y);
-    *out = s;
-    return true;
+    Page* at        = far_typing(p);
+    const bool away = at != p;
+    Browser* b      = p->b;
+    engine_enter(b);
+    bool ok = at->far->state.writes &&
+              get_struct(at, FAR_FILL_AT, &s, sizeof s, flags, ARRAY_LEN(flags)) && is_rect(s.r);
+    if (ok) {
+        s.origin[sizeof s.origin - 1] = s.typed[sizeof s.typed - 1] = 0;
+        ok = at->far && (u32)s.kind < FILL__N && far_speaks_for(at->far->pr, str_c(s.origin)) &&
+             utf8_valid(str_c(s.typed));
+    }
+    if (ok) {
+        if (away)
+            fill_judge(at->v, &s);
+        far_place(at->far, &s.r.x, &s.r.y);
+        *out = s;
+    }
+    engine_leave(b);
+    return ok;
 }
 
 /**
@@ -192,10 +201,12 @@ int far_fill(Page* p, const FillSpot* s, const Str values[FILL__N]) {
     Buf b      = {0};
     FmResult r = {0};
     p          = far_typing(p);
-    if (!memchr(s->origin, 0, sizeof s->origin) || !far_speaks_for(p->far->pr, str_c(s->origin)))
+    if (s->barred || !memchr(s->origin, 0, sizeof s->origin) ||
+        !far_speaks_for(p->far->pr, str_c(s->origin)))
         return 0;
     put_all(&(Str){(const char*)s, sizeof *s}, 1, &b);
-    put_all(values, FILL__N, &b);
+    for (int i = 0; i < FILL__N; i++)
+        put_all(s->foreign && i < FILL_CARD_NUMBER ? &(Str){0} : &values[i], 1, &b);
     far_call(p, (FmCall){.what = FAR_FILL, .text = buf_str(&b)}, &r, NULL, 0);
     wipe(&b);
     return (int)MIN(r.a, 1000);

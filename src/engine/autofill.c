@@ -419,6 +419,20 @@ static bool pays_in(View* v) {
 }
 
 /**
+ * Note for a field what it may be given by where its document is: whether it takes a card, whether
+ * that goes to another site, and whether it gets nothing.
+ * @param v (View*) of the field
+ * @param s (FillSpot*) with its kind; barred is added to
+ * @return (void)
+ */
+void fill_judge(View* v, FillSpot* s) {
+    const bool may = view_may_fill(v);
+    s->card        = of_card(s->kind);
+    s->foreign     = s->card && !may && pays_in(v);
+    s->barred |= !(may || s->foreign) || (s->card && !safe_way(v));
+}
+
+/**
  * Find the block of fields around the one that has the focus in a tab.
  * @param top (Page*)
  * @param f (Fields*)
@@ -460,16 +474,14 @@ bool page_fill_at(Page* top, FillSpot* out) {
     if (!field_drawn(v, e, &out->r) || v->site->ser.n >= sizeof out->origin)
         return false;
     memcpy(out->origin, v->site->ser.p, v->site->ser.n);
-    out->r       = (Rect){out->r.x * top->zoom, out->r.y * top->zoom, out->r.w * top->zoom,
-                          out->r.h * top->zoom};
-    out->page    = v->p->serial;
-    out->doc     = v->id;
-    out->at      = e;
-    out->kind    = (FillKind)f.at[at].kind;
-    out->card    = of_card(out->kind);
-    out->foreign = out->card && !view_may_fill(v) && pays_in(v);
-    out->barred =
-        !(view_may_fill(v) || out->foreign) || (out->card && !safe_way(v)) || field_sent_bare(v, e);
+    out->r      = (Rect){out->r.x * top->zoom, out->r.y * top->zoom, out->r.w * top->zoom,
+                         out->r.h * top->zoom};
+    out->page   = v->p->serial;
+    out->doc    = v->id;
+    out->at     = e;
+    out->kind   = (FillKind)f.at[at].kind;
+    out->barred = field_sent_bare(v, e);
+    fill_judge(v, out);
     for (int i = 0; i < f.n; i++)
         if (i == at ||
             (f.at[i].kind != FILL_CARD_CODE && control_mutable(f.at[i].e) && can_see(v, f.at[i].e)))

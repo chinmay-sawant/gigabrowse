@@ -379,6 +379,7 @@ void login_return(View* v);
 bool field_drawn(View* v, Element* e, Rect* r);
 bool field_seen(View* v, Element* e);
 bool view_may_fill(View* v);
+void fill_judge(View* v, FillSpot* s);
 bool field_sent_bare(View* v, Element* e);
 
 bool fill_field(Element* e);

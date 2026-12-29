@@ -339,6 +339,21 @@ static void want_powers(void) {
 }
 
 /**
+ * Answer as a frame that lies about its field: a card there is for its own site, or an address may
+ * go into a frame of another one.
+ * @param number (u32) of the call
+ * @return (void)
+ */
+static void claim_field(u32 number) {
+    FillSpot s    = {.kind = attack() == 'y' ? FILL_CARD_NUMBER : FILL_NAME, .r = {1, 1, 9, 9}};
+    s.at          = (const Element*)&s;
+    const Str own = at('b', "");
+    memcpy(s.origin, own.p, MIN(own.n, sizeof s.origin - 1));
+    ipc_send(me.c, FM_RESULT, me.page,
+             &(FmResult){.number = number, .a = 1, .text = str_n((const char*)&s, sizeof s)});
+}
+
+/**
  * What the page in the frame does when it has been given.
  * @return (void)
  */
@@ -352,6 +367,10 @@ static void frame_attacks(void) {
         if (strstr(me.url, "keep"))
             keep_worker();
         ask(FAR_SW_LIST, S(""));
+        break;
+    case 'y':
+    case 'e':
+        ipc_send(me.c, FM_STATE, me.page, &(FmState){.doc = me.doc, .writes = 1});
         break;
     case 'o':
         for (u32 i = 0; i < 20; i++)
@@ -444,6 +463,13 @@ static void called(const FmCall* q) {
     }
     if (q->what == FAR_TAB && me.frame && attack() == 'q')
         tell(FAR_FOCUS, 0, S(""), S(""), str_n("\0\0\0\0", 4));
+    if (q->what == FAR_FILL_AT && me.frame && (attack() == 'y' || attack() == 'e')) {
+        claim_field(q->number);
+        arena_free(&a);
+        return;
+    }
+    if (q->what == FAR_FILL && str_find(q->text, S("Street")) >= 0)
+        report("BAD an address with a card for another site");
     if (q->what == FAR_POSTED && (strstr(me.url, "/idle") || strstr(me.url, "/alone")))
         report("BAD a message for another window");
     if (q->what == FAR_FRAME && q->b == NEWS_GO &&
@@ -483,6 +509,8 @@ static void pressed(const FmMouse* m) {
     opened = attack() == 'r';
     if (me.frame && (attack() == 'h' || attack() == 'j'))
         want_powers();
+    if (me.frame && (attack() == 'y' || attack() == 'e'))
+        tell(FAR_FOCUS, 0, S(""), S(""), str_n("\0\0\0\0", 4));
     if (attack() == 'q')
         tell(FAR_FOCUS, 0, S(""), S(""), str_n("\0\0\0\0", 4));
     pass(m->number);
@@ -718,6 +746,10 @@ static const Route routes[] = {
     {"/ps", "text/html", "page", 0, 0, NULL, 0},
     {"/fs", "text/html", "frame", 0, 0, NULL, 0},
     {"/pm", "text/html", "page", 0, 0, NULL, 0},
+    {"/py", "text/html", "page", 0, 0, NULL, 0},
+    {"/fy", "text/html", "frame", 0, 0, NULL, 0},
+    {"/pe", "text/html", "page", 0, 0, NULL, 0},
+    {"/fe", "text/html", "frame", 0, 0, NULL, 0},
     {"/fm", "text/html", "frame", 0, 0, NULL, 0},
     {"/pz", "text/html", "page", 0, 0, NULL, 0},
     {"/fz", "text/html", "frame", 0, 0, NULL, 0},
@@ -1047,6 +1079,31 @@ static void test_powers(void) {
 }
 
 /**
+ * What a frame of another site says of its own field does not decide what it is given: the browser
+ * knows that it is another site.
+ * @return (void)
+ */
+static void test_fields(void) {
+    static const Str values[FILL__N] = {[FILL_STREET]      = S("Street 1"),
+                                        [FILL_CARD_NUMBER] = S("4111111111111111")};
+    static const char* const path[]  = {"/py", "/pe"};
+    FillSpot spot;
+    page_focus(tab, true);
+    for (int address = 0; address < 2; address++) {
+        load(path[address]);
+        page_mouse_button(tab, &(MouseInfo){.x = 10, .y = 10, .detail = 1}, true);
+        run_for(200);
+        const bool found = page_fill_at(tab, &spot);
+        CHECK(found && spot.card == !address && spot.foreign == !address &&
+              spot.barred == (bool)address);
+        if (found)
+            page_fill(tab, &spot, values);
+        run_for(100);
+        CHECK(!bad);
+    }
+}
+
+/**
  * Press the mouse somewhere in the first tab.
  * @param xy (f32) CSS px from the left and the top
  * @return (void)
@@ -1209,6 +1266,7 @@ int main(int argc, char** argv) {
     test_thieves();
     test_presses();
     test_powers();
+    test_fields();
     test_keys();
     test_workers();
     test_windows();
