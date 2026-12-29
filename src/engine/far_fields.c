@@ -136,6 +136,18 @@ bool far_fill_at(Page* p, FillSpot* out) {
 }
 
 /**
+ * Tell whether secrets for a field may be sent to the process of the page of a tab: the keys are
+ * there and not in a frame elsewhere, and the field is of a site of that process.
+ * @param p (Page*) of the tab
+ * @param s (const LoginSpot*)
+ * @return (bool)
+ */
+static bool own_field(Page* p, const LoginSpot* s) {
+    return far_typing(p) == p && memchr(s->origin, 0, sizeof s->origin) &&
+           far_speaks_for(p->far->pr, str_c(s->origin));
+}
+
+/**
  * page_login_fill of a page that is far.
  * @param p (Page*)
  * @param s (const LoginSpot*)
@@ -147,6 +159,8 @@ bool far_fill_at(Page* p, FillSpot* out) {
 LoginFilled far_login_fill(Page* p, const LoginSpot* s, Str user, Str pass, bool fresh) {
     Buf b      = {0};
     FmResult r = {0};
+    if (!own_field(p, s))
+        return FILLED_NOTHING;
     put_all((const Str[]){str_n((const char*)s, sizeof *s), user, pass}, 3, &b);
     far_call(p, (FmCall){.what = FAR_LOGIN_FILL, .a = fresh, .text = buf_str(&b)}, &r, NULL, 0);
     wipe(&b);
@@ -163,6 +177,8 @@ LoginFilled far_login_fill(Page* p, const LoginSpot* s, Str user, Str pass, bool
 LoginFilled far_code_fill(Page* p, const LoginSpot* s, Str code) {
     Buf b      = {0};
     FmResult r = {0};
+    if (!own_field(p, s))
+        return FILLED_NOTHING;
     put_all((const Str[]){str_n((const char*)s, sizeof *s), code}, 2, &b);
     far_call(p, (FmCall){.what = FAR_CODE_FILL, .text = buf_str(&b)}, &r, NULL, 0);
     wipe(&b);

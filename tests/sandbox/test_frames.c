@@ -468,6 +468,8 @@ static void called(const FmCall* q) {
         arena_free(&a);
         return;
     }
+    if (q->what == FAR_LOGIN_FILL || q->what == FAR_CODE_FILL)
+        report("BAD a secret for a field that is elsewhere");
     if (q->what == FAR_FILL && str_find(q->text, S("Street")) >= 0)
         report("BAD an address with a card for another site");
     if (q->what == FAR_POSTED && (strstr(me.url, "/idle") || strstr(me.url, "/alone")))
@@ -1098,6 +1100,11 @@ static void test_fields(void) {
               spot.barred == (bool)address);
         if (found)
             page_fill(tab, &spot, values);
+        LoginSpot login = {.code = !address};
+        const Str own   = str_c(spot.origin);
+        memcpy(login.origin, own.p, MIN(own.n, sizeof login.origin - 1));
+        CHECK(!page_code_fill(tab, &login, S("123456")));
+        CHECK(!page_login_fill(tab, &login, S("ann"), S("pw"), false));
         run_for(100);
         CHECK(!bad);
     }
