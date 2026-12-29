@@ -39,7 +39,7 @@ static bool is_wanted(Far* f, void* ud) {
  * @param number (u32)
  * @return (Far*) or NULL
  */
-static Far* by_number(const Page* top, u32 number) {
+Far* far_numbered(const Page* top, u32 number) {
     Wanted w = {.number = number};
     far_each(top, is_wanted, &w);
     return w.f;
@@ -52,7 +52,7 @@ static Far* by_number(const Page* top, u32 number) {
  */
 Page* far_typing(Page* top) {
     const FarTab* t = top->far->tab;
-    const Far* f    = t && t->focus != top->far->number ? by_number(top, t->focus) : NULL;
+    const Far* f    = t && t->focus != top->far->number ? far_numbered(top, t->focus) : NULL;
     return f ? f->p : top;
 }
 
@@ -123,7 +123,7 @@ static bool is_seen_at(const Far* f, const FmMouse* m) {
 static void moved_to(Far* f) {
     FarTab* t         = far_tab(f);
     const PageHost* h = far_host(f);
-    Far* was          = by_number(top_of(f->p), t->over);
+    Far* was          = far_numbered(top_of(f->p), t->over);
     if (was == f)
         return;
     if (was && far_up(was) && !was->pr->lost) {
@@ -161,7 +161,7 @@ void far_drag_over(Far* top, Far* f) {
     FarTab* t = f || top->tab ? far_tab(top) : NULL;
     if (!t)
         return;
-    Far* was   = by_number(top->p, t->dragged);
+    Far* was   = far_numbered(top->p, t->dragged);
     t->dragged = f ? f->number : 0;
     if (was && was != f && !was->pr->lost)
         far_post(was, (FmCall){.what = FAR_DRAG, .a = 1, .text = S("0\n")});

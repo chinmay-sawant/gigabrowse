@@ -9,7 +9,7 @@
 #define SANDBOXES false
 #endif
 
-static char top_page[900];
+static char top_page[900], nest_page[200], mid_page[200];
 static Route routes[] = {
     {"/in", "text/html",
      "<body style='margin:0;background:#00a000'><script>n = 0; say = w => parent.postMessage(w, "
@@ -17,12 +17,13 @@ static Route routes[] = {
      "p.coords.latitude), e => say('no ' + e.code)); onmessage = e => eval(e.data)</script>",
      0, 0, NULL, 0},
     {"/top", "text/html", top_page, 0, 0, NULL, 0},
-    {"/pay", "text/html",
-     "<body style=margin:0><input autocomplete=cc-number style='display:block;width:90px;"
-     "height:20px'><input autocomplete=cc-exp style='width:90px;height:20px'><script>onload = "
-     "() => parent.postMessage('ready', '*')</script>",
-     0, 0, NULL, 0},
     {"/long", "text/html", "<title>long</title><p style='height:900px'>one<p>two", 0, 0, NULL, 0},
+    {"/nest", "text/html", nest_page, 0, 0, NULL, 0},
+    {"/mid", "text/html", mid_page, 0, 0, NULL, 0},
+    {"/deep", "text/html",
+     "<body style='margin:0;height:200px'><script>ondragover = e => { e.preventDefault(); "
+     "top.document.querySelector('iframe').remove() }</script>",
+     0, 0, NULL, 0},
     {.path = NULL}};
 
 static struct {
@@ -297,6 +298,34 @@ static void test_code(Page* p) {
 }
 
 /**
+ * A frame that goes while it is asked about a drag is not looked at again: the inner frame, of the
+ * page's own site, takes away the frame around it as soon as something is dragged over it.
+ * @param b (Browser*)
+ * @return (void)
+ */
+static void test_drag_gone(Browser* b) {
+    char url[100];
+    i64 of[2]   = {0};
+    Surface* s  = surface_new(400, 300);
+    Page* p     = page_new(b, &host, 400, 300, 1);
+    const Str f = S("tests/engine/frames_test.c");
+    snprintf(url, sizeof url, "http://a.localhost:%d/nest", srv_port);
+    page_navigate(p, str_c(url));
+    for (int i = 0; i < 500 && page_frame_processes(p, of, 2) < 2; i++)
+        run_for(p, 10);
+    CHECK(page_frame_processes(p, of, 2) == 2);
+    for (int i = 0; i < 50; i++) {
+        run_for(p, 10);
+        page_paint(p, s);
+    }
+    page_drag(p, &(MouseInfo){.x = 50, .y = 50}, 2, &f, 1, S(""));
+    CHECK(gives(p, "'' + length", "0"));
+    CHECK(!page_frame_processes(p, of, 2));
+    page_free(p);
+    surface_free(s);
+}
+
+/**
  * Two browsers, as those of private windows are, have no process in common.
  * @param p (const Page*) of the first
  * @return (void)
@@ -333,6 +362,14 @@ int main(int argc, char** argv) {
              "top:10px;width:20px;height:20px;background:#f00'></div><iframe id=g width=50 "
              "height=50 src='http://b.localhost:%d/in'></iframe>",
              srv_port, srv_port);
+    snprintf(nest_page, sizeof nest_page,
+             "<body style=margin:0><iframe style=border:0 width=200 height=200 "
+             "src='http://b.localhost:%d/mid'></iframe>",
+             srv_port);
+    snprintf(mid_page, sizeof mid_page,
+             "<body style=margin:0><iframe style=border:0 width=200 height=200 "
+             "src='http://a.localhost:%d/deep'></iframe>",
+             srv_port);
     use_program(argv[0], "browser-child");
     Browser* b = browser_new(&(BrowserConfig){.insecure_test_mode = true});
     browser_use_processes(b, true);
@@ -344,6 +381,7 @@ int main(int argc, char** argv) {
     test_code(p);
     test_apart(p);
     test_card(p);
+    test_drag_gone(b);
     page_free(p);
     test_long(b);
     browser_free(b);

@@ -148,22 +148,26 @@ bool far_drag(Page* p, const MouseInfo* m, int phase, const Str* paths, int n, S
         MouseInfo at;
         return drag_one(p->far, m, phase, paths, n, text, &frame, &at);
     }
-    Far* f         = p->far;
     MouseInfo here = *m;
+    u32 on         = p->far->number;
     bool took      = false;
     engine_enter(p->b);
-    for (int i = 0; i < DEEP && f && !p->dead; i++) {
-        const bool framed = far_has_frames(top_of(f->p));
+    for (int i = 0; i < DEEP && !p->dead && p->far; i++) {
+        Far* f            = far_numbered(p, on);
+        const bool framed = far_has_frames(p);
         u32 frame;
         MouseInfo at;
+        if (!f || f->leaving)
+            break;
         if (phase == 2)
             f->acted = now_ms();
         took = drag_one(f, &here, framed && phase == 2 ? 0 : phase, paths, n, text, &frame, &at);
-        if (!p->far)
+        f    = p->far ? far_numbered(p, on) : NULL;
+        if (!f || f->leaving)
             break;
-        Far* in = frame ? far_under(f, frame, &here) : NULL;
+        const Far* in = frame ? far_under(f, frame, &here) : NULL;
         if (in) {
-            f    = in;
+            on   = in->number;
             here = at;
             continue;
         }
@@ -172,7 +176,7 @@ bool far_drag(Page* p, const MouseInfo* m, int phase, const Str* paths, int n, S
         break;
     }
     if (p->far)
-        far_drag_over(p->far, f);
+        far_drag_over(p->far, far_numbered(p, on));
     engine_leave(p->b);
     return took;
 }

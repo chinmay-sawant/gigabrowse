@@ -989,6 +989,31 @@ static void dragged(void) {
     in_frame("f.contentWindow", "got", "load");
 }
 
+/**
+ * A frame that goes while it is asked about a drag ends nothing: an inner frame of the page's own
+ * site takes away the frame around it as soon as something is dragged over it.
+ * @return (void)
+ */
+static void drag_gone(void) {
+    apart();
+    page("/deep", "<body style='margin:0;height:200px'><script>ondragover = e => { "
+                  "e.preventDefault(); top.document.querySelector('iframe').remove() }</script>");
+    page("/in", "<body style=margin:0><iframe src='~a~/deep' width=300 height=200 "
+                "style=border:0></iframe>" OBEYS);
+    page("/top", FRAMED);
+    for (int i = 0; i < 3; i++) {
+        go(text("~a~/top?%d", i));
+        long p[4];
+        await_frames(p, 2);
+        picture();
+        file_write(text("~dir~/drop.txt"), S("bytes"));
+        const Rect at = place("#f");
+        ask("drop %g %g %s", (double)(at.x + 50), (double)(at.y + 50), text("~dir~/drop.txt"));
+        expect("length", "0");
+        CHECK(!frames_of(0, p, 4));
+    }
+}
+
 static const Case cases[] = {
     RUN("a frame of another site has a process of its own", own_process),
     RUN("its picture is in that of the page", painted),
@@ -1022,6 +1047,7 @@ static const Case cases[] = {
     RUN("a window reaches the frames of its opener", reaches_frames),
     RUN("forms and links into a frame", sent_in),
     RUN("files dropped on a frame", dropped),
+    RUN("a frame that goes during a drag", drag_gone),
     RUN("an element dragged within a frame", dragged),
     RUN("lists, files and input methods in a frame", controls),
 };

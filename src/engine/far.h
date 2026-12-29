@@ -684,6 +684,7 @@ void far_tab_free(Far* f);
 bool far_on_path(const Far* f);
 bool far_passed(Far* f, u32 frame, Str bytes);
 bool far_focused(Far* f, u32 frame, Str bytes);
+Far* far_numbered(const Page* top, u32 number);
 Far* far_under(const Far* f, u32 frame, const MouseInfo* m);
 void far_drag_over(Far* top, Far* f);
 void far_post_all(Page* top, FmCall q);
