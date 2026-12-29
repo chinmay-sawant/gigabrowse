@@ -44,6 +44,15 @@ On macOS you need the Xcode command line tools (`xcode-select --install`).
 
 Other systems: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
+## Automation and MCP
+
+Two ways for a program on this computer to drive the browser:
+
+- `browser --mcp` connects an MCP client to the running browser on stdin and stdout. It stays off until you turn it on at `about:agents`; each right is asked for, and private windows, locked spaces and password and card fields are not reachable.
+- `browser --remote-debugging-port=0 --profile=DIR` opens the DevTools protocol on this computer only, for automation tools and MCP servers that speak that protocol. It prints an address of the form `ws://127.0.0.1:PORT/devtools/browser/SECRET`; give the tool that exact address (as its CDP endpoint). The plain `/json/version` path is refused without the secret.
+
+A driven browser reports `navigator.webdriver`. More in [docs/FEATURES.md](docs/FEATURES.md) and [docs/PRIVACY.md](docs/PRIVACY.md).
+
 ## Features
 
 - Sidebar tabs with pinned tabs, folders, spaces (each may have its own sign-ins and a lock) and split views.
