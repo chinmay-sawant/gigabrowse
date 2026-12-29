@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  pull_request:
+    types: [labeled]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: linux
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-ci'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OUT: build/linux-x86_64/release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y clang lld llvm make perl curl xz-utils
+      - uses: actions/cache@v4
+        with:
+          path: build/dl
+          key: dl-linux-${{ hashFiles('Makefile', 'src/net/openssl/**') }}
+          restore-keys: dl-linux-
+      - run: make openssl -j"$(nproc)"
+      - run: make lint langcheck
+      - run: |
+          make -j"$(nproc)" "$OUT/browser" "$OUT/browser-child" "$OUT/browser-child-jit" \
+            "$OUT/browser-child-net" "$OUT/tests/net/proxy_test" "$OUT/tests/net/doh_test" \
+            "$OUT/tests/net/http_test"
+      - run: |
+          for t in proxy_test doh_test http_test; do
+            "$OUT/tests/net/$t"
+          done

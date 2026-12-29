@@ -1,0 +1,70 @@
+"area: base":
+  - changed-files:
+      - any-glob-to-any-file: ["src/base/**", "src/unicode/**", "src/num/**", "tests/base/**"]
+
+"area: js":
+  - changed-files:
+      - any-glob-to-any-file: ["src/js/**", "src/regexp/**", "tests/js/**", "tests/regexp/**"]
+
+"area: net":
+  - changed-files:
+      - any-glob-to-any-file: ["src/net/**", "include/net.h", "tests/net/**"]
+
+"area: media":
+  - changed-files:
+      - any-glob-to-any-file:
+          ["src/media/**", "src/audio/**", "src/rtc/**", "tests/media/**", "tests/audio/**", "tests/rtc/**"]
+
+"area: render":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/css/**"
+          - "src/dom/**"
+          - "src/html/**"
+          - "src/layout/**"
+          - "src/paint/**"
+          - "src/text/**"
+          - "src/gfx/**"
+          - "src/image/**"
+          - "src/pdf/**"
+          - "src/pdfread/**"
+
+"area: gpu":
+  - changed-files:
+      - any-glob-to-any-file: ["src/glsl/**", "src/wgsl/**", "src/gpu/**", "tests/gpu/**"]
+
+"area: sandbox":
+  - changed-files:
+      - any-glob-to-any-file: ["src/sandbox/**", "src/ipc/**", "tests/sandbox/**"]
+
+"area: engine":
+  - changed-files:
+      - any-glob-to-any-file: ["src/web/**", "src/engine/**", "tests/engine/**", "tests/suite/**"]
+
+"area: shell":
+  - changed-files:
+      - any-glob-to-any-file: ["src/shell/**", "tests/shell/**"]
+
+"area: words":
+  - changed-files:
+      - any-glob-to-any-file: ["src/words/**"]
+
+"platform: windows":
+  - changed-files:
+      - any-glob-to-any-file: ["**/*_win.c", "**/*_win32.c", "**/*_win.h", "**/*windows*"]
+
+"platform: linux":
+  - changed-files:
+      - any-glob-to-any-file: ["**/*_linux.c", "**/*_linux.h", "**/*_posix.c"]
+
+"platform: android":
+  - changed-files:
+      - any-glob-to-any-file: ["**/*android*"]
+
+"documentation":
+  - changed-files:
+      - any-glob-to-any-file: ["docs/**", "README.md", "CONTRIBUTING.md", "AGENTS.md"]
+
+"build":
+  - changed-files:
+      - any-glob-to-any-file: ["Makefile", ".clang-format", ".github/**", "tools/**"]

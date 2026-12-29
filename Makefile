@@ -163,7 +163,7 @@ keep = @mkdir -p $(@D) && echo '$(1)' | cmp -s - $@ || echo '$(1)' > $@
 # Link into a new file and swap it in: running programs keep theirs, and a link that was cut short leaves none.
 link = $(CC) $(1) $(LDFLAGS) $(LDLIBS) -o $@.new && mv -f $@.new $@
 
-TOOLS := $(patsubst tools/%.c,%,$(call here,$(wildcard tools/*.c)))
+TOOLS := $(filter-out prcheck,$(patsubst tools/%.c,%,$(call here,$(wildcard tools/*.c))))
 ifneq ($(OS),mac)
 TOOLS := $(filter-out bundle release harden gen_cldr gen_tznames train pdfcmp browser-child-gpu browser-child-net gltest,$(TOOLS))
 endif

@@ -82,7 +82,8 @@ The full list is in [docs/LIMITS.md](docs/LIMITS.md).
 | [docs/SECURITY-PATTERNS.md](docs/SECURITY-PATTERNS.md) | known kinds of browser bugs, checked here |
 | [docs/EXTENSIONS.md](docs/EXTENSIONS.md) | what extensions can do |
 | [docs/SYNC.md](docs/SYNC.md) | how sync works |
-| [docs/CONTRACT.md](docs/CONTRACT.md) | rules for contributors, layout, tests |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | how to send a change |
+| [docs/CONTRACT.md](docs/CONTRACT.md) | code rules, layout, tests |
 | [docs/ENGINE.md](docs/ENGINE.md) | the engine |
 | [docs/PLATFORMS.md](docs/PLATFORMS.md) | building and porting to each system |
 | [docs/RELEASE.md](docs/RELEASE.md) | signing and shipping a release |
