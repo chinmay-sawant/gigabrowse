@@ -208,11 +208,13 @@ static void test_card(Page* p) {
     page_focus(p, true);
     page_settle(p);
     const MouseInfo m = {.x = 40, .y = 10, .button = 0};
-    page_mouse_button(p, &m, true);
-    page_mouse_button(p, &m, false);
-    FillSpot s = {0};
-    bool found = false;
+    FillSpot s        = {0};
+    bool found        = false;
     for (int i = 0; i < 300 && !found; i++) {
+        if (i % 50 == 0) {
+            page_mouse_button(p, &m, true);
+            page_mouse_button(p, &m, false);
+        }
         run_for(p, 10);
         found = page_fill_at(p, &s);
     }
