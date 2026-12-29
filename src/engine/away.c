@@ -740,6 +740,9 @@ static Page* tied(u32 tie) {
 void away_tied(u32 number, const FmCall* q) {
     FarView* v = far_view_of(number);
     if (q->b == TIE_HERE) {
+        for (size_t i = g_awaited.n; i-- > 0;)
+            if (!tied(g_awaited.p[i].tie))
+                vec_remove(&g_awaited, i);
         vec_push(&g_awaited, ((Awaited){number, q->a, q->c}));
     } else if (q->b == TIE_AWAY) {
         if (v)
