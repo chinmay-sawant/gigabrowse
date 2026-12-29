@@ -49,6 +49,14 @@ static Route routes[] = {
      HEAD "<form>" ROW "</form><script>a.onpaste=e=>{e.preventDefault();"
           "log.push(e.clipboardData.getData('text'))}</script>",
      0, 0, 0, 0},
+    {"/framed", "text/html",
+     HEAD "<script>got='';onmessage=e=>got=e.data;document.write('<iframe id=f src=//127.0.0.1:'"
+          "+location.port+'/inner>')</script>",
+     0, 0, 0, 0},
+    {"/inner", "text/html",
+     HEAD "<form>" ROW "</form><script>onmessage=()=>{a.focus();parent.postMessage('in','*')};"
+          "oninput=()=>parent.postMessage(" JOINED ",'*')</script>",
+     0, 0, 0, 0},
     {"/four", "text/html", HEAD "<input id=c name=otp maxlength=4>", 0, 0, 0, 0},
     {0}};
 
@@ -136,6 +144,22 @@ static void test_sites(void) {
 }
 
 /**
+ * A code that the system types into a frame of another site is typed as anything else is, and not
+ * spread over its fields.
+ * @return (void)
+ */
+static void test_frame(void) {
+    Win* w = app.wins.p[0];
+    visit("localhost", "/framed");
+    win_focus(w, FOCUS_PAGE);
+    EVAL("f.focus(),f.contentWindow.postMessage('go','*'),document.activeElement.id", "f");
+    EVAL("got", "in");
+    rest(60);
+    win_insert_text(w, S("771204"));
+    EVAL("got", "7");
+}
+
+/**
  * A pasted text with one link offers that link first.
  * @return (void)
  */
@@ -220,6 +244,7 @@ int main(void) {
     fx_start(routes);
     test_pages();
     test_sites();
+    test_frame();
     test_address();
     test_handoff();
     fx_end();

@@ -69,7 +69,7 @@ bool code_typed(Tab* t, Str s) {
     for (size_t i = 0; i < s.n; i++)
         if (!ch_digit(s.p[i]) && !ch_alpha(s.p[i]))
             return false;
-    PG(done = page_writes_code(t->page) && page_login_at(t->page, &at) &&
+    PG(done = page_writes_code(t->page) && page_login_at(t->page, &at) && !at.barred &&
               page_code_paste(t->page, &at, s, S("")));
     return done;
 }
